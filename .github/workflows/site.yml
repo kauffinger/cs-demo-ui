@@ -1,12 +1,33 @@
 name: site
 
-# The website; docs/ too, since the site renders the guide and validation from there.
+# The website; docs/ too, since the site renders the guide and validation from there. The report page runs
+# tools/history and the plugin's shot index as WebAssembly (tools/webreport), so their sources count too.
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/**", ".github/workflows/site.yml"]
+    paths:
+      - "site/**"
+      - "docs/**"
+      - ".github/workflows/site.yml"
+      - "tools/webreport/**"
+      - "tools/history/**"
+      - "tools/pins.txt"
+      - "plugin/cs2-server-plugin/hud_*"
+      - "launcher/core/**"
+      - "shared/text.*"
+      - "tests/index_dump.*"
   pull_request:
-    paths: ["site/**", "docs/**", ".github/workflows/site.yml"]
+    paths:
+      - "site/**"
+      - "docs/**"
+      - ".github/workflows/site.yml"
+      - "tools/webreport/**"
+      - "tools/history/**"
+      - "tools/pins.txt"
+      - "plugin/cs2-server-plugin/hud_*"
+      - "launcher/core/**"
+      - "shared/text.*"
+      - "tests/index_dump.*"
   workflow_dispatch:
 
 permissions:
@@ -46,3 +67,35 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  report:
+    name: Report page = native tools
+    runs-on: ubuntu-latest
+    env:
+      CXX: clang++
+      # saul/demofile-net's test demos (MIT), by commit: three short clips recorded on CS2 builds 14090 to 14197.
+      DEMOS_COMMIT: 11452744f0aa870e355796f218a13a321648e8c0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.node-version
+
+      - name: Build the WebAssembly
+        run: node tools/webreport/build.mjs
+
+      - name: Fetch the demos
+        run: |
+          git init -q out/demos
+          cd out/demos
+          git fetch -q --depth 1 --filter=blob:none https://github.com/saul/demofile-net "$DEMOS_COMMIT"
+          for demo in 14090 14150_ag2 14197; do git cat-file blob "FETCH_HEAD:demos/$demo.dem" > "$demo.dem"; done
+          sha256sum -c ../../tools/webreport/ci_demos.sha256
+
+      - name: Same history file, report and index rows
+        run: node tools/webreport/check.mjs out/demos/14090.dem out/demos/14150_ag2.dem out/demos/14197.dem

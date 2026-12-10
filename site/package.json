@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node ../tools/webreport/build.mjs --if-missing && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "check:movement": "node scripts/check-movement.mjs",

@@ -1170,8 +1170,8 @@ Fixed, 10 Dec 2026.
 
 Added, 10 Dec 2026 (branch `claude/web-report`). Proven against the native tools' Linux and Windows builds.
 
-- **What it is:** the site's `/report/` page (not linked yet) reads a dropped demo in a Web Worker and shows a
-  player's score, breakdown, practise line and bad first shots.
+- **What it is:** the site's `/report/` page reads a dropped demo in a Web Worker and shows a player's score,
+  breakdown, practise line and bad first shots.
 - **No rule is written a third time.** Two WebAssembly modules ([`tools/webreport`](../tools/webreport/build.mjs)):
   `history.wasm` is [`tools/history`](../tools/history/main.go) itself, built for the browser, and writes the history
   file; `rules.wasm` is the plugin's and launcher's own C++ (`hud_shot_index`, `hud_kills`, `summary`, the files the
@@ -1212,12 +1212,27 @@ Added, 10 Dec 2026 (branch `claude/web-report`). Proven against the native tools
   | `hltv-navi-falcons-m1` (`22581775`) | 293.0 MB | 353 | 142 | 8.4 s | 40.9 s | 42.3 s |
 
   MSVC's `report-native` writes its stdout with `\r\n`; `check.mjs` drops the `\r`, as it did for the CSV.
+- **By hand** (`m4/web-report/e2e`; the built site served locally, in the Claude desktop app's browser, Chromium
+  156): each demo given by a drop or the file picker, and every player's lines and bad shots on the page compared
+  with that `report-native`'s JSON. All equal:
+
+  | Demo | Size | Given | The page | `hud-history.exe` | Bad shots on the page |
+  | --- | --- | --- | --- | --- | --- |
+  | `hltv-navi-falcons-m1` (`22581775`) | 293.0 MB | dropped | 41.7 s | 8.7 s | 142 |
+  | `faceit-nuke` (`ba1cafbe`), in a 375 px window | 181.7 MB | file picker | 25.3 s | 5.4 s | 210 |
+  | `old-g2-navi-m2` (`9d3e6bb1`) | 460.0 MB | dropped | 44.1 s | 7.7 s | 177 |
+  | `hltv-navi-falcons-m1`, its first 20 MB | 20.0 MB | dropped | 2.8 s | 0.6 s | 22 |
+
+  The player list, the SteamID64 box ("Not in this demo." for an unknown one) and "Duels only" (exactly the duel
+  shots, for every player) work; a player without first shots gets the line for that; the cut demo gets "The demo
+  ends abruptly". At 375 px no row is wider than the window. A gzip and a zip file get the compressed message, and a
+  demo given after the messages reads as before. Not driven: Windows' file dialog and a drag from Explorer (a script
+  made the same events).
 - **Messages:** a file that isn't a demo, a CS:GO demo, a compressed file, a demo the parser stops on (the POV
   test demo of demofile-net panics `hud-history` too: `index out of range` in `onFrameDone`), and a demo without
   speeds (the 2023 demo: 0 first shots, as the native tool gives).
-- **Not covered:** Firefox, Safari, a phone; a build on macOS; Chromium's memory on Windows (`check.mjs` measures
-  it on Linux only).
-- **Not wired:** the site's build doesn't run `build.mjs` (`npm run build:report` does), so a deploy has the page
-  without its modules, and the page says the reader couldn't be loaded. CI's `report` job (build, then `check.mjs`
-  on the three clips) is in `tools/webreport/site.yml.patch`: the session couldn't push workflow files. Apply it
-  with `git apply`, then delete it.
+- **Deployed:** `npm run build` runs `build.mjs --if-missing` before Astro, so Cloudflare's build (Ubuntu 24.04,
+  Go 1.27.3) builds both modules on each deploy. CI's `site` workflow builds them the same way, and its `report` job
+  runs `check.mjs` on the three clips. Locally, `npm run build:report` rebuilds them after a change.
+- **Not covered:** Firefox, Safari, a real phone; a build on macOS; Chromium's memory on Windows (`check.mjs`
+  measures it on Linux only).
