@@ -1,6 +1,6 @@
 ---
 // The guide, in the Trails look: his run beside yours, how to watch a demo, how to read the panel, the limit on your
-// own scale, the homepage's game, and the controls. /guide/ and the lab's "Trails · You" both set it.
+// own scale, the homepage's game, and the controls.
 import { Image } from "astro:assets";
 import Band from "./Band.astro";
 import Trail from "./Trail.astro";
@@ -13,12 +13,6 @@ import { FIRST, LIMIT, MAX_SPEED, SPEED } from "../lib/trace";
 import panelParts from "../../../docs/images/how-to-use/panel-parts.png";
 import panelControls from "../../../docs/images/how-to-use/panel-controls.png";
 
-interface Props {
-  /** Leave out the VAC note, for a page whose FAQ answers it further down. */
-  noVacNote?: boolean;
-}
-
-const { noVacNote } = Astro.props;
 const his = plate();
 const shotSpeed = SPEED[0 - FIRST];
 const limitPct = Math.round((LIMIT / MAX_SPEED) * 100); // 34
@@ -29,7 +23,7 @@ const steps = [
   "Close CS2 when done. The panel is removed.",
 ];
 const notes = [
-  ...(noVacNote ? [] : ["VAC is off until CS2 closes. Start CS2 from Steam to play."]),
+  "VAC is off until CS2 closes. Start CS2 from Steam to play.",
   "Windows warns on first start? More info, Run anyway.",
   "The camera follows you. Someone else: <b>Camera follows: a player</b> in the window.",
   "CS:GO demos need the legacy CS:GO from your Steam library.",

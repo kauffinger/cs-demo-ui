@@ -1,6 +1,5 @@
-/* The homepage's game (src/components/ShotTiming.tsx) is styled with Tailwind. Trails · You gives it only the
-   utilities it uses, in the lab's colours and font, without Tailwind's base styles. Unlayered, so they hold against
-   the lab's reset. */
+/* The homepage's game (src/components/ShotTiming.tsx) is styled with Tailwind. The guide gives it only the utilities
+   it uses, in the Trails colours and font, without Tailwind's base styles. Unlayered, so they hold against reset.css. */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" source(none);
 @source "../components/ShotTiming.tsx";

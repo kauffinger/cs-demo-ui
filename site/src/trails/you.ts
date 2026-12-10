@@ -433,9 +433,9 @@ export function start() {
     drawGraph();
     if (plateBox?.classList.contains("has-run")) drawRun();
   });
-  // Not a shot: a press on a control, the HUD, the lab strip or the game. Decided when the press begins, as a drag in
-  // the game ends wherever the pointer is, and its click can land on the page.
-  const notAShot = "a, button, input, select, textarea, label, summary, .tyo-hud, .labsw, .tyo-try";
+  // Not a shot: a press on a control, the HUD or the game. Decided when the press begins, as a drag in the game ends
+  // wherever the pointer is, and its click can land on the page.
+  const notAShot = "a, button, input, select, textarea, label, summary, .tyo-hud, .tyo-try";
   let pressedOnControl = false;
   document.addEventListener("pointerdown", (e) => (pressedOnControl = !!(e.target as Element).closest(notAShot)), true);
   document.addEventListener("click", (e) => {

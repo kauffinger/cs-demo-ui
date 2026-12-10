@@ -1,4 +1,4 @@
-/* Trails: the look of the pages under the landing page (Guide, FAQ, How it's checked), from the lab's "Trails · You".
+/* Trails: the look of the pages under the landing page (Guide, FAQ, How it's checked).
    Your scroll is the strafe: your top speed this visit counts as his 215 u/s, so your limit is 34% of it. The script
    (you.ts) writes how far over your limit you are into --t (0 at the limit, 1 at your top), its square root into --r,
    the way the page moved into --dir, and your speed as a fraction of your top into --vf. Under your limit every word
@@ -1288,8 +1288,7 @@ html[data-tyo="bad"] .tyo .tyo-hud-fill { background: var(--bad); }
   }
 }
 
-/* Below 1000px the HUD becomes a strip along the bottom (above the lab's switcher, in the lab): state, speed, bar,
-   shoot. */
+/* Below 1000px the HUD becomes a strip along the bottom: state, speed, bar, shoot. */
 @media (max-width: 999px) {
   .tyo .tyo-hud {
     left: 0;
@@ -1301,9 +1300,6 @@ html[data-tyo="bad"] .tyo .tyo-hud-fill { background: var(--bad); }
     grid-template-columns: auto 1fr auto;
     align-items: center;
     column-gap: 12px;
-  }
-  .tyo:has(> .labsw) .tyo-hud {
-    bottom: 29px;
   }
   .tyo-js body.tyo > .tyo-hud {
     display: grid;
