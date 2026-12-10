@@ -1,0 +1,15 @@
+---
+import Base from "../layouts/Base.astro";
+import Report from "../components/Report.tsx";
+---
+
+<Base title="Demo report · COPE" description="Drop a CS2 demo: how many of your first shots were accurate, and how early each bad one was.">
+  <article class="wrap max-w-[800px] pt-12 pb-20 md:pt-16">
+    <h1 class="m-0 mb-6 text-[clamp(34px,5vw,52px)] leading-[1.05]">Demo report</h1>
+    <p class="mt-0 mb-8 max-w-[40em]">
+      How many of a player's first shots were accurate, and how early each bad one was. Each shot is judged by the
+      game's own record of it in the demo, by <a href="/validation/">the panel's rules</a>.
+    </p>
+    <Report client:only="react" />
+  </article>
+</Base>

@@ -6,3 +6,12 @@ go_toolchain = go1.27.3
 
 # The CS Demo Manager commit plugin/ was last synced from (UPSTREAM.md), named in THIRD-PARTY-NOTICES.md.
 upstream_commit = b46fe0d8879a07210359df47756e4ce99644187d
+
+# The C++ compiler of the site's report page (tools/webreport/build.mjs): the wasi-sdk release, and the SHA-256 of
+# its archive for each machine that builds the site.
+wasi_sdk = 25.0
+wasi_sdk_sha256_x86_64_linux = 52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c
+wasi_sdk_sha256_arm64_linux = 47fccad8b2498f2239e05e1115c3ffc652bf37e7de2f88fb64b2d663c976ce2d
+wasi_sdk_sha256_x86_64_windows = ebd4868f95a6e764bf29283e3bdf54df0df3902a29737176da9c17da218b939b
+wasi_sdk_sha256_x86_64_macos = 55e3ff3fee1a15678a16eeccba0129276c9f6be481bc9c283e7f9f65bf055c11
+wasi_sdk_sha256_arm64_macos = e1e529ea226b1db0b430327809deae9246b580fa3cae32d31c82dfe770233587

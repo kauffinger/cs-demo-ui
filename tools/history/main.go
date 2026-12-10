@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/csv"
 	"errors"
-	"flag"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"slices"
@@ -20,38 +20,6 @@ import (
 	msg "github.com/markus-wa/demoinfocs-golang/v6/pkg/demoinfocs/msg"
 	sendtables "github.com/markus-wa/demoinfocs-golang/v6/pkg/demoinfocs/sendtables"
 )
-
-func main() {
-	demoPath := flag.String("demo", "", "CS2 demo (.dem) to read")
-	outPath := flag.String("out", "", "history file to write")
-	csvPath := flag.String("csv", "", "also write the records as CSV, for checking")
-	repairPath := flag.String("repair-to", "", "instead: write a copy of the demo that CS2 can play, if it crashes "+
-		"CS2 as it is (repair.go); exit code 3 when it plays as it is")
-	flag.Parse()
-	if *demoPath != "" && *repairPath != "" && *outPath == "" {
-		started := time.Now()
-		err := repairDemo(*demoPath, *repairPath)
-		if errors.Is(err, errNoRepair) {
-			os.Exit(3)
-		}
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "history: repair:", err)
-			os.Exit(1)
-		}
-		fmt.Printf("%s: wrote %s with the first full packet's %s table moved to the saved string tables, %.1f s\n",
-			*demoPath, *repairPath, repairedTable, time.Since(started).Seconds())
-		return
-	}
-	if *demoPath == "" || *outPath == "" || *repairPath != "" {
-		flag.Usage()
-		os.Exit(2)
-	}
-
-	if err := run(*demoPath, *outPath, *csvPath); err != nil {
-		fmt.Fprintln(os.Stderr, "history:", err)
-		os.Exit(1)
-	}
-}
 
 // kHudBotKeyMark in the plugin.
 const botKeyBase = 0xB0700000000
@@ -625,18 +593,26 @@ func (t *track) notePunch(player *common.Player, tick int, pawnIndex uint16) {
 	t.hasPunch, t.punchBase, t.punchPawn = true, base, pawnIndex
 }
 
-func run(demoPath, outPath, csvPath string) (err error) {
-	started := time.Now()
-	in, err := os.Open(demoPath)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	info, err := in.Stat()
-	if err != nil {
-		return err
-	}
+// What a demo's history file holds, and the counts run prints.
+type history struct {
+	header         fileHeader
+	players        []playerEntry
+	rows           [][]record
+	table          []shotEntry
+	kills          []killEntry
+	kicks          []kickEntry
+	c              *collector
+	source         shotSource
+	unmatchedHurts int
+	isCutShort     bool
+}
 
+func (h *history) write(w io.Writer) error {
+	return writeFile(w, h.header, h.players, h.rows, h.table, h.kills, h.kicks)
+}
+
+// readDemo reads a demo of size bytes; name is for error messages.
+func readDemo(in io.Reader, size uint64, name string) (*history, error) {
 	parser := demoinfocs.NewParser(in)
 	defer parser.Close()
 
@@ -704,16 +680,16 @@ func run(demoPath, outPath, csvPath string) (err error) {
 
 	parseErr := parser.ParseToEnd(context.Background())
 	if parseErr != nil && !errors.Is(parseErr, demoinfocs.ErrUnexpectedEndOfDemo) {
-		return fmt.Errorf("parsing %s: %w", demoPath, parseErr)
+		return nil, fmt.Errorf("parsing %s: %w", name, parseErr)
 	}
 	if c.firstTick < 0 {
-		return fmt.Errorf("%s has no ticks with players", demoPath)
+		return nil, fmt.Errorf("%s has no ticks with players", name)
 	}
 
 	header := fileHeader{
 		firstTick: int32(c.firstTick),
 		tickCount: int32(c.lastTick - c.firstTick + 1),
-		demoSize:  uint64(info.Size()),
+		demoSize:  size,
 	}
 	if rate := parser.TickRate(); rate > 0 {
 		header.tickInterval = float32(1 / rate)
@@ -793,12 +769,34 @@ func run(demoPath, outPath, csvPath string) (err error) {
 		return a.tick == b.tick && a.playerIndex == b.playerIndex
 	})
 
+	return &history{header: header, players: players, rows: rows, table: table, kills: kills, kicks: kicks, c: c,
+		source: source, unmatchedHurts: unmatchedHurts, isCutShort: parseErr != nil}, nil
+}
+
+func run(demoPath, outPath, csvPath string) (err error) {
+	started := time.Now()
+	in, err := os.Open(demoPath)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	h, err := readDemo(in, uint64(info.Size()), demoPath)
+	if err != nil {
+		return err
+	}
+	header, players, rows, table, kills, kicks := h.header, h.players, h.rows, h.table, h.kills, h.kicks
+	c, source, unmatchedHurts := h.c, h.source, h.unmatchedHurts
+
 	partial := outPath + ".partial"
 	out, err := os.Create(partial)
 	if err != nil {
 		return err
 	}
-	writeErr := writeFile(out, header, players, rows, table, kills, kicks)
+	writeErr := h.write(out)
 	if closeErr := out.Close(); writeErr == nil {
 		writeErr = closeErr
 	}
@@ -859,7 +857,7 @@ func run(demoPath, outPath, csvPath string) (err error) {
 			fmt.Printf("  %s: %d\n", kind, c.counts[kind])
 		}
 	}
-	if parseErr != nil {
+	if h.isCutShort {
 		fmt.Println("  the demo ends abruptly")
 	}
 	return nil

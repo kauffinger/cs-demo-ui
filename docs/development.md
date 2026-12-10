@@ -53,6 +53,7 @@ Go code: `gofmt -w`.
 | Validation | HUD log vs an independent parser (`tools/reference`, demoinfocs-golang) on [`validation/corpus.json`](../validation/corpus.json): [validation.md](validation.md). |
 | Shot report | `python -I tools/shot_report.py manifest.json`: per shot and duel, over the line or not, how early, who won; tables and charts per demo group and player. `tools/watch_list.py` turns chosen duels into a playlist. [shot-report.md](shot-report.md). |
 | Weapon speeds | From CS2's weapon data. [`weapons.yml`](../.github/workflows/weapons.yml) checks nightly and proposes changes on `weapons/update`. By hand (commit ≥ 3 days old): `python -I tools/gen_weapon_speeds.py --commit <GameTracking-CS2 sha>`. |
+| [`tools/webreport`](../tools/webreport/build.mjs) | The site's report page. `node tools/webreport/build.mjs` builds `history.wasm` (tools/history for the browser, without network code) and `rules.wasm` (the plugin's shot index and the launcher's summary) into `site/public/report`; `node tools/webreport/check.mjs [--browser] a.dem` proves the page equal to the native tools ([validation.md](validation.md), 71). |
 | [`third_party.py`](../tools/third_party.py) | Writes `THIRD-PARTY-NOTICES.md` (CI checks it's current) and each release's SBOM. `go-check` checks `hud-history.exe` links exactly the listed Go modules (licences in `tools/history/licences`). |
 
 Example preview:

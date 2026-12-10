@@ -17,3 +17,6 @@ dist/
 
 # Python bytecode
 __pycache__/
+
+# The report page's WebAssembly, built by tools/webreport/build.mjs.
+site/public/report/

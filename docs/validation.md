@@ -247,6 +247,7 @@ Test runs that aren't a finding's proof.
 | [68](#68-cs2-14201-needs-no-change) | CS2 1.42.0.1 needs no change | Checked | |
 | [69](#69-what-the-victims-screen-showed-of-the-killer) | What the victim's screen showed of the killer | Added | `hud_kills.h` |
 | [70](#70-on-cs2-14197-the-check-not-the-panel-fell-a-tick-behind) | The check, not the panel, a tick behind on 1.41.9.7 | Fixed | `tools/check_player_clock.py` |
+| [71](#71-the-report-page-reads-a-demo-in-the-browser) | The report page reads a demo in the browser: the reader is proven equal, the rules' build is not run yet | Added | `tools/webreport` |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -1164,3 +1165,60 @@ Fixed, 10 Dec 2026.
   ([`tools/check_player_clock.py`](../tools/check_player_clock.py)). On 55's 16 runs at 1x (1.41.9.6) it reads as
   before: the same tick on 92.4% of 29,889 moving rows, one past on 7.0%.
 - **Not logged:** the panel on a tick's later frames: the tick log has only the first.
+
+### 71. The report page reads a demo in the browser
+
+Added, 10 Dec 2026 (branch `claude/web-report`). The reader half is proven; the rules half is built by a script that
+has not run yet.
+
+- **What it is:** the site's `/report/` page (not linked yet) reads a dropped demo in a Web Worker and shows a
+  player's score, breakdown, practise line and bad first shots.
+- **No rule is written a third time.** Two WebAssembly modules ([`tools/webreport`](../tools/webreport/build.mjs)):
+  `history.wasm` is [`tools/history`](../tools/history/main.go) itself, built for the browser, and writes the history
+  file; `rules.wasm` is the plugin's and launcher's own C++ (`hud_shot_index`, `hud_kills`, `summary`, the files the
+  unit tests build), which reads that file as the panel does. `report.cpp` only prints their results as JSON; the
+  page's timing text is `HudFormatShotTiming`'s, its lines `SummaryBreakdown`'s and `PractiseLine`'s, its percent
+  `ScorePercent`'s. The Go report (`tools/shotreport`) is not used.
+- **Change to `tools/history`:** `run` is split into `readDemo` (a reader in, the tables out) and the file writing;
+  `main` moved to `main_cli.go`; `main_js.go` is the browser's entry. The native tool's history file is the same
+  bytes as before on 4 demos (the 2023 demo and the three clips below).
+- **Proven here (Linux, Go 1.27.3, Node 22.23, Chromium 158):** the history file from `history.wasm` is byte for
+  byte the native `hud-history`'s:
+
+  | Demo | Size | Native | Node | Chromium | Chromium's memory, peak over idle |
+  | --- | --- | --- | --- | --- | --- |
+  | pracc 2026, de_nuke (`71101377`) | 410.8 MB | 9.1 s | 44.0 s | 45.5 s | 445 MB |
+  | xplay 2026, de_mirage (`6a0dadb0`) | 223.5 MB | 8.9 s | 34.5 s | 35.3 s | 342 MB |
+  | matchmaking 2023, de_mirage (`84a1a419`) | 60.6 MB | 2.5 s | 9.1 s | 10.2 s | 260 MB |
+  | three clips, builds 14090 to 14197 | under 1 MB | 0.1 s | 0.2 to 0.6 s | 0.6 s (one of them) | 111 MB |
+
+  The first two are from CS Demo Analyzer's public test demos, the third from demoparser's, the clips from
+  demofile-net's. Memory is the resident memory of Chromium's processes (`check.mjs --history-only --browser`). The
+  only requests were GETs to the page's own site. The module measured was built by hand with the pinned toolchain,
+  without the build script's cut of the parser's broadcast reader: 15.5 MB.
+- **Also checked here:** `report-native` (the same C++, built with clang for Linux) on the two 2026 demos: 772 and
+  618 first shots, 20 players with shots. The page, given that JSON through a stand-in worker, draws every
+  player's percent, score, breakdown, practise line and all 594 bad first shots as the JSON has them. The JSON's
+  rows are `tests/index_dump.cpp`'s rows on both demos, the three clips and `tests/fixtures/history.hudhist`. The
+  page's in-memory file (the few WASI calls `fopen` and `fread` make) served a WASI test program the whole file,
+  seeks and a missing file correctly.
+- **Messages:** a file that isn't a demo, a CS:GO demo, a compressed file, a demo the parser stops on (the POV
+  test demo of demofile-net panics `hud-history` too: `index out of range` in `onFrameDone`), and a demo without
+  speeds (the 2023 demo: 0 first shots, as the native tool gives).
+- **Not done:** `tools/webreport/build.mjs` never ran: this session wasn't allowed to run a WebAssembly C++
+  compiler (wasi-sdk 25, pinned in `tools/pins.txt` by its archives' SHA-256). So `rules.wasm` was never built, the
+  page never ran end to end and the network-code check of `history.wasm` never ran. CI's `report` job (build, then
+  `check.mjs` on the three clips) is in `tools/webreport/site.yml.patch`: this session can't push workflow files.
+  Apply it with `git apply`, then delete it.
+  To finish:
+
+  ```bash
+  node tools/webreport/build.mjs
+  cd site && npm run build && cd ..
+  node tools/webreport/check.mjs --browser demo.dem
+  ```
+
+  `check.mjs` must print `same` for the history file, the report JSON, the index rows and the page. On Windows,
+  `--history-exe out\history\hud-history.exe` and `--index-csv` (rows from `hud_tests.exe --index`) compare with
+  the MSVC builds, which no run here covers.
+- **Not measured:** an HLTV demo (hltv.org isn't reachable from here); Firefox and Safari; a phone.

@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "check:movement": "node scripts/check-movement.mjs",
-    "check:memory": "astro build && node scripts/check-memory.mjs"
+    "check:memory": "astro build && node scripts/check-memory.mjs",
+    "build:report": "node ../tools/webreport/build.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.10",

@@ -63,4 +63,5 @@ numbered finding in `docs/validation.md` with its numbers.
 ## Where things are
 
 `docs/validation.md` (findings and proof), `docs/measurement-spec.md` (what is measured), `docs/history.md` (graph
-history after seeks), `docs/shot-report.md`, `docs/how-to-use.md` (user guide), `UPSTREAM.md` (subtree sync).
+history after seeks), `docs/shot-report.md`, `docs/how-to-use.md` (user guide), `UPSTREAM.md` (subtree sync). The site's
+report page: `tools/webreport` (build and equality check), `site/src/lib/report`.

@@ -11,9 +11,9 @@ def read(path):
 
 class HistoryExitCodeInSync(unittest.TestCase):
     def test_no_repair_code(self):
-        history = read(ROOT / "tools" / "history" / "main.go")
+        history = read(ROOT / "tools" / "history" / "main_cli.go")
         written = re.search(r"errors\.Is\(err,\s*errNoRepair\)\s*\{\s*os\.Exit\((\d+)\)", history)
-        self.assertTrue(written, "errNoRepair's os.Exit not found in tools/history/main.go")
+        self.assertTrue(written, "errNoRepair's os.Exit not found in tools/history/main_cli.go")
         expected = re.search(r"\bkHistoryNoRepairCode\s*=\s*(\d+)\s*;", read(ROOT / "launcher" / "src" / "main.cpp"))
         self.assertTrue(expected, "kHistoryNoRepairCode not found in launcher/src/main.cpp")
         self.assertEqual(written.group(1), expected.group(1))
