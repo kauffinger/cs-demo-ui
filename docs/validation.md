@@ -1233,6 +1233,10 @@ Added, 10 Dec 2026 (branch `claude/web-report`). Proven against the native tools
   speeds (the 2023 demo: 0 first shots, as the native tool gives).
 - **Deployed:** `npm run build` runs `build.mjs --if-missing` before Astro, so Cloudflare's build (Ubuntu 24.04,
   Go 1.27.3) builds both modules on each deploy. CI's `site` workflow builds them the same way, and its `report` job
-  runs `check.mjs` on the three clips. Locally, `npm run build:report` rebuilds them after a change.
+  runs `check.mjs` on the three clips. Locally, `npm run build:report` rebuilds them after a change. The PR's
+  Cloudflare preview (`ce5cf53`) served both modules as the bytes above, and the page's scripts as the local build's;
+  given `hltv-navi-falcons-m1` through its file input (Playwright, Chromium 159), it drew every player as
+  `report-native`'s JSON has them (42.5 s), with no request to another site. The page's own policy
+  (`default-src 'self'`) allows none.
 - **Not covered:** Firefox, Safari, a real phone; a build on macOS; Chromium's memory on Windows (`check.mjs`
   measures it on Linux only).
