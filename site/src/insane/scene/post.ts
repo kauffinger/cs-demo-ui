@@ -116,11 +116,11 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   // The samples go when adapt() lowers the ratio on a slow machine.
   const msaa =
     pr < 1.25 ? new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples: 4 }) : null;
-  const buffer = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, {
-    type: THREE.HalfFloatType,
-    depthBuffer: !msaa,
-  });
+  const buffer = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, depthBuffer: false });
   const composer = new EffectComposer(renderer, buffer);
+  // Without MSAA the scene renders into the read buffer, renderTarget2: the frame's two swaps (output, final) bring it
+  // back there every frame. The write buffer only takes full-screen passes, so only the read buffer needs depth.
+  composer.renderTarget2.depthBuffer = !msaa;
   let resolve: ShaderPass | null = null;
   if (msaa) {
     composer.addPass(new TargetRenderPass(scene, camera, msaa));
@@ -142,7 +142,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   );
   highPass.needsUpdate = true;
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  const output = new OutputPass();
+  composer.addPass(output);
   const finalPass = new ShaderPass(FinalShader);
   composer.addPass(finalPass);
   const final = finalPass.uniforms as unknown as FinalUniforms;
@@ -176,6 +177,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       msaa?.dispose();
       resolve?.dispose();
       bloom.dispose();
+      highPass.dispose(); // UnrealBloomPass.dispose() leaves it
+      output.dispose();
       finalPass.dispose();
     },
   };

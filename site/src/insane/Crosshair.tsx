@@ -38,6 +38,14 @@ export default function Crosshair({ speedRef, hot, keys = false, centered = fals
     let speed = 0;
     let raf = 0;
     let shown = false;
+    // The loop sleeps while nothing moves. Its first frame after waking takes the last frame interval it saw.
+    let frameMs = 1000 / 60;
+    let waking = false;
+    const wake = () => {
+      if (raf) return;
+      waking = true;
+      raf = requestAnimationFrame(loop);
+    };
 
     const onMove = (e: PointerEvent) => {
       x = e.clientX;
@@ -52,6 +60,7 @@ export default function Crosshair({ speedRef, hot, keys = false, centered = fals
       // The console has the system cursor; everywhere else the crosshair.
       el.classList.toggle("gone", target?.closest(".console") != null);
       el.classList.toggle("ui", target?.closest(UI) != null);
+      wake();
     };
     // Only when the pointer leaves the window, not when it crosses between elements.
     const onOut = (e: MouseEvent) => {
@@ -61,9 +70,11 @@ export default function Crosshair({ speedRef, hot, keys = false, centered = fals
     };
 
     const loop = (now: number) => {
+      raf = 0;
       if (keys) speed = speedRef.current;
       else {
-        const dt = Math.max(1, now - lastT);
+        if (!waking) frameMs = Math.max(1, now - lastT);
+        const dt = frameMs;
         const px = Math.hypot(x - lastX, y - lastY);
         const instant = Math.min(260, ((px / dt) * 1000) / PX_PER_UNIT);
         // Rise fast, settle like a player decelerating.
@@ -71,9 +82,11 @@ export default function Crosshair({ speedRef, hot, keys = false, centered = fals
         if (speed < 0.5) speed = 0;
         speedRef.current = speed;
       }
+      const moved = x !== lastX || y !== lastY;
       lastX = x;
       lastY = y;
       lastT = now;
+      waking = false;
 
       if (centeredRef.current) {
         x = window.innerWidth / 2;
@@ -87,7 +100,8 @@ export default function Crosshair({ speedRef, hot, keys = false, centered = fals
       el.style.setProperty("--gap", `${gap}px`);
       el.style.setProperty("--xc", color);
       if (label.current) label.current.textContent = `${Math.round(speed)} u/s`;
-      raf = requestAnimationFrame(loop);
+      // Round mode's speed comes from the keys, so it runs every frame; here only until the spread has settled.
+      if (keys || centeredRef.current || moved || speed !== 0) raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     window.addEventListener("pointermove", onMove, { passive: true });

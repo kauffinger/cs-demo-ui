@@ -7,7 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "check:movement": "node scripts/check-movement.mjs"
+    "check:movement": "node scripts/check-movement.mjs",
+    "check:memory": "astro build && node scripts/check-memory.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.10",
@@ -26,6 +27,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
+    "playwright": "1.63.0",
     "typescript": "6.0.3",
     "wrangler": "4.171.0"
   }

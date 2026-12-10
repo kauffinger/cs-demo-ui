@@ -44,7 +44,8 @@ export interface AudioOptions {
 interface Layer {
   out: GainNode;
   sources: AudioScheduledSourceNode[];
-  schedule?: (until: number) => void;
+  /** Books the layer's events up to `until`; events before `from` are passed over, not played. */
+  schedule?: (until: number, from: number) => void;
   stopping: boolean;
 }
 
@@ -459,7 +460,7 @@ class Voices {
     sources.push(o);
   }
 
-  private bed(sources: AudioScheduledSourceNode[], out: GainNode, schedule?: (until: number) => void): Layer {
+  private bed(sources: AudioScheduledSourceNode[], out: GainNode, schedule?: Layer["schedule"]): Layer {
     out.connect(this.amb);
     const t = this.ctx.currentTime;
     for (const s of sources) {
@@ -534,10 +535,12 @@ class Voices {
     hb.connect(out);
     const start = t + 0.4;
     let next = start;
-    const layer = this.bed(src, out, (until) => {
+    const layer = this.bed(src, out, (until, from) => {
       while (next < until && !layer.stopping) {
-        this.thump(next, hb, 68, 42, 0.08, 0.3, 0.16);
-        this.thump(next + 0.17, hb, 62, 40, 0.08, 0.19, 0.18);
+        if (next >= from) {
+          this.thump(next, hb, 68, 42, 0.08, 0.3, 0.16);
+          this.thump(next + 0.17, hb, 62, 40, 0.08, 0.19, 0.18);
+        }
         next += Math.max(0.62, 0.85 - (next - start) * 0.012);
       }
     });
@@ -611,27 +614,29 @@ class Voices {
 
     let step = 0;
     let next = t + 0.1;
-    const layer = this.bed(src, out, (until) => {
+    const layer = this.bed(src, out, (until, from) => {
       while (next < until && !layer.stopping) {
         const s = step % 16;
         const bar = Math.floor(step / 16) % CHORDS.length;
         const at = next;
         if (s === 0) {
           CHORDS[bar].forEach((f, i) => {
-            for (const o of padOsc[i]) o.frequency.setTargetAtTime(f, at, 0.04);
+            for (const o of padOsc[i]) o.frequency.setTargetAtTime(f, Math.max(at, from), 0.04);
           });
         }
-        if (s % 4 === 0) {
-          this.thump(at, out, 160, 46, 0.09, 0.75, 0.32);
-          this.burst(at, out, [this.filter("highpass", 2000)], 0.1, 0.0005, 0.006);
-          pump.gain.setValueAtTime(0.4, at);
-          pump.gain.setTargetAtTime(1, at + 0.01, 0.08);
+        if (at >= from) {
+          if (s % 4 === 0) {
+            this.thump(at, out, 160, 46, 0.09, 0.75, 0.32);
+            this.burst(at, out, [this.filter("highpass", 2000)], 0.1, 0.0005, 0.006);
+            pump.gain.setValueAtTime(0.4, at);
+            pump.gain.setTargetAtTime(1, at + 0.01, 0.08);
+          }
+          if (s % 4 === 2) this.burst(at, hatPan, [this.filter("highpass", 7500)], 0.13, 0.001, s === 14 ? 0.14 : 0.045);
+          else if (s % 2 === 1) this.burst(at, hatPan, [this.filter("highpass", 9000)], 0.035, 0.001, 0.025);
+          if (s === 4 || s === 12) this.burst(at, clap, [this.filter("bandpass", 1500, 1.2)], 0.2, 0.002, 0.14);
+          const semi = BASS_PATTERN[s];
+          if (semi !== null) this.bassNote(at, BASS_ROOTS[bar] * 2 ** (semi / 12), bassBus);
         }
-        if (s % 4 === 2) this.burst(at, hatPan, [this.filter("highpass", 7500)], 0.13, 0.001, s === 14 ? 0.14 : 0.045);
-        else if (s % 2 === 1) this.burst(at, hatPan, [this.filter("highpass", 9000)], 0.035, 0.001, 0.025);
-        if (s === 4 || s === 12) this.burst(at, clap, [this.filter("bandpass", 1500, 1.2)], 0.2, 0.002, 0.14);
-        const semi = BASS_PATTERN[s];
-        if (semi !== null) this.bassNote(at, BASS_ROOTS[bar] * 2 ** (semi / 12), bassBus);
         next += STEP;
         step++;
       }
@@ -681,6 +686,12 @@ class Engine implements AudioEngine {
   private unlocking: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private disposed = false;
+  private away = false;
+  /** Between the beds and the master: silent while a UI sound wakes the context during an away spell. */
+  private awayGain: GainNode | null = null;
+  private napTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Rhythmic events before this time were due while away: they are passed over, not played late. */
+  private skipBefore = 0;
   private isMuted = false;
   private stage: Stage | null = null;
   private pending: Stage | null = null;
@@ -722,7 +733,9 @@ class Engine implements AudioEngine {
     master.gain.value = this.isMuted ? 0 : MASTER;
     master.connect(comp);
     const amb = ctx.createGain();
-    amb.connect(master);
+    const awayGain = ctx.createGain();
+    amb.connect(awayGain).connect(master);
+    this.awayGain = awayGain;
     // Two-tap feedback echo: a hard wall left, a farther one right.
     const echo = ctx.createGain();
     for (const [time, fb, side] of [
@@ -752,8 +765,55 @@ class Engine implements AudioEngine {
     this.v = new Voices(ctx, master, amb, echo);
     if (ctx instanceof AudioContext && ctx.state !== "running") await ctx.resume();
     if (this.disposed) return;
-    this.timer = setInterval(() => this.tick(), 25);
+    if (this.away) this.sleep();
+    else this.timer = setInterval(() => this.tick(), 25);
     if (this.pending) this.ambient(this.pending);
+  }
+
+  setAway(away: boolean): void {
+    if (away === this.away) return;
+    this.away = away;
+    if (!this.v || this.disposed) return;
+    if (away) this.sleep();
+    else this.wake();
+  }
+
+  /** Nothing scheduled, nothing rendered: the context is suspended and the scheduler stopped. */
+  private sleep(): void {
+    if (this.timer !== null) clearInterval(this.timer);
+    this.timer = null;
+    if (this.napTimer !== null) clearTimeout(this.napTimer);
+    this.napTimer = null;
+    const ctx = this.ctx;
+    if (ctx instanceof AudioContext) void ctx.suspend();
+  }
+
+  private wake(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (this.napTimer !== null) clearTimeout(this.napTimer);
+    this.napTimer = null;
+    this.awayGain?.gain.setValueAtTime(1, ctx.currentTime);
+    this.skipBefore = ctx.currentTime;
+    if (this.nextStep !== 0 && this.nextStep < ctx.currentTime) this.nextStep = ctx.currentTime + 0.02;
+    if (ctx instanceof AudioContext) void ctx.resume();
+    if (this.timer === null) this.timer = setInterval(() => this.tick(), 25);
+    this.tick();
+  }
+
+  /** A UI sound while away (a hover over a section's link): the context runs for it with the beds silent, then
+   *  sleeps again. Long enough for the longest one-shot, the flashbang's ring. */
+  private nap(): void {
+    const ctx = this.ctx;
+    if (!(ctx instanceof AudioContext)) return;
+    if (this.napTimer === null) {
+      this.awayGain?.gain.setValueAtTime(0, ctx.currentTime);
+      void ctx.resume();
+    } else clearTimeout(this.napTimer);
+    this.napTimer = setTimeout(() => {
+      this.napTimer = null;
+      if (this.away && !this.disposed) void ctx.suspend();
+    }, 5000);
   }
 
   setMuted(muted: boolean): void {
@@ -818,9 +878,9 @@ class Engine implements AudioEngine {
 
   private tick(): void {
     const v = this.v;
-    if (!v) return;
+    if (!v || this.away) return;
     const until = v.ctx.currentTime + this.lookahead;
-    for (const layer of this.layers.values()) layer.schedule?.(until);
+    for (const layer of this.layers.values()) layer.schedule?.(until, this.skipBefore);
     while (this.nextStep !== 0 && this.nextStep < until) {
       const k = Math.min(this.speed / 215, 1.15);
       v.footstep(this.nextStep, 0.8 * Math.min(1, k ** 1.2), this.stepLeft);
@@ -830,7 +890,9 @@ class Engine implements AudioEngine {
   }
 
   private now(): number | null {
-    return this.v ? this.v.ctx.currentTime + 0.005 : null;
+    if (!this.v) return null;
+    if (this.away) this.nap();
+    return this.v.ctx.currentTime + 0.005;
   }
 
   private lastShot = -1;
@@ -886,6 +948,8 @@ class Engine implements AudioEngine {
     this.disposed = true;
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
+    if (this.napTimer !== null) clearTimeout(this.napTimer);
+    this.napTimer = null;
     const ctx = this.ctx;
     if (ctx) {
       const now = ctx.currentTime;

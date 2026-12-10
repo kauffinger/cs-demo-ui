@@ -22,6 +22,7 @@ const MAG = 30;
 const RELOAD_MS = 2400;
 const POSTURE_MS = 3 * 60 * 1000; // on the page this long, once a visit
 const STREAK = 10; // accurate first shots in a row for "DATA IS SEXY"
+const CONTEXT_WAIT_MS = 5000; // a lost WebGL context this long, with the tab in view: the plain hero instead
 // Where each round of a spray goes, in px at 900 px tall, relative to the crosshair: up for the first ten,
 // then a sway left and right. Our own pattern, in the spirit of a rifle's.
 const RECOIL: [number, number][] = [
@@ -89,7 +90,14 @@ function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Insane mode, until WebGL is gone for good: then the page's plain hero. */
 export default function Insane() {
+  const [plain, setPlain] = useState(false);
+  const toPlain = useCallback(() => setPlain(true), []);
+  return plain ? null : <Live onPlain={toPlain} />;
+}
+
+function Live({ onPlain }: { onPlain: () => void }) {
   const reduced = useRef(prefersReducedMotion());
   const startRevealed = useRef(
     ROUND || reduced.current || location.hash.length > 1 || sessionStorage.getItem("csdu-intro") === "seen",
@@ -114,6 +122,12 @@ export default function Insane() {
   const [flash, setFlash] = useState(0);
   const [scroll, setScroll] = useState(0);
   const [webgl, setWebgl] = useState(true);
+  const [lost, setLost] = useState(false);
+  const [hidden, setHidden] = useState(() => document.hidden);
+  // A hidden tab, or the scene scrolled out of view: no frames, no sound scheduling, no ticking timers.
+  const away = hidden || scroll >= 1;
+  const awayRef = useRef(away);
+  awayRef.current = away;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scene = useRef<SceneHandle | null>(null);
@@ -202,13 +216,29 @@ export default function Insane() {
   useEffect(() => {
     let alive = true;
     import("./audio").then(({ createAudio }) => {
-      if (alive) audio.current = createAudio();
+      if (!alive) return;
+      audio.current = createAudio();
+      audio.current.setAway(awayRef.current);
     });
     return () => {
       alive = false;
       audio.current?.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    const onVisibility = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  useEffect(() => audio.current?.setAway(away), [away]);
+
+  // A lost WebGL context: the gradient while three.js waits for it, the plain hero if it doesn't come back.
+  useEffect(() => {
+    if (!lost || hidden) return;
+    const t = setTimeout(onPlain, CONTEXT_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [lost, hidden, onPlain]);
 
   // The 3D scene, loaded after the intro text has painted.
   useEffect(() => {
@@ -224,6 +254,7 @@ export default function Insane() {
           reducedMotion: reduced.current,
           cards: CARDS,
           round: ROUND,
+          onContext: (ok) => setLost(!ok),
           onEnemyFire: (hit) => {
             const g = game.current;
             if (!g || g.status !== "live") return;
@@ -394,33 +425,41 @@ export default function Insane() {
     return () => document.removeEventListener("pointerover", onOver);
   }, []);
 
-  // The kill feed.
+  // The kill feed. It waits while away and goes on from the same line.
+  const feedAt = useRef(0);
   useEffect(() => {
-    if (stage !== "reveal" || ROUND) return;
-    let i = 0;
-    pushFeed(FEED[i++]);
-    const timer = window.setInterval(() => pushFeed(FEED[i++ % FEED.length]), 2600);
+    if (stage !== "reveal" || ROUND) {
+      feedAt.current = 0;
+      return;
+    }
+    if (away) return;
+    if (feedAt.current === 0) pushFeed(FEED[feedAt.current++]);
+    const timer = window.setInterval(() => pushFeed(FEED[feedAt.current++ % FEED.length]), 2600);
     return () => window.clearInterval(timer);
-  }, [stage, pushFeed]);
+  }, [stage, pushFeed, away]);
 
   // Posture check: a radio line after a few minutes on the page, once a visit. Hidden time doesn't count.
   const postureCheck = useCallback(() => {
     audio.current?.radio();
     setPosture(true);
   }, []);
+  const postureLeft = useRef(POSTURE_MS);
   useEffect(() => {
-    if (stage !== "reveal" || sessionStorage.getItem("cope-posture")) return;
-    let left = POSTURE_MS;
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      left -= 1000;
-      if (left > 0) return;
-      window.clearInterval(timer);
+    if (stage !== "reveal") {
+      postureLeft.current = POSTURE_MS;
+      return;
+    }
+    if (hidden || sessionStorage.getItem("cope-posture")) return;
+    const from = performance.now();
+    const timer = window.setTimeout(() => {
       sessionStorage.setItem("cope-posture", "done");
       postureCheck();
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [stage, postureCheck]);
+    }, postureLeft.current);
+    return () => {
+      window.clearTimeout(timer);
+      postureLeft.current = Math.max(0, postureLeft.current - (performance.now() - from));
+    };
+  }, [stage, postureCheck, hidden]);
   useEffect(() => {
     if (!posture) return;
     const timer = window.setTimeout(() => setPosture(false), 9000);
@@ -431,37 +470,51 @@ export default function Insane() {
   useEffect(() => {
     if (stage !== "reveal" || reduced.current || !planted || ROUND) return;
     let left = BOMB_SECONDS * 1000;
-    let last = performance.now();
+    let last: number | null = performance.now();
     let nextBeep = 0;
     let raf = 0;
     let done = false;
+    const counting = () => !document.hidden && window.scrollY < window.innerHeight * 0.5;
     const loop = (now: number) => {
-      const dt = now - last;
+      raf = 0;
+      const dt = last === null ? 0 : now - last;
+      // Out of sight the clock stops, and so do its frames; resume() starts them again.
+      if (!counting()) {
+        last = null;
+        return;
+      }
       last = now;
-      if (!document.hidden && window.scrollY < window.innerHeight * 0.5) {
-        left -= dt;
-        if (left <= BEEP_FROM) {
-          nextBeep -= dt;
-          if (nextBeep <= 0) {
-            audio.current?.beep();
-            nextBeep = left > 5000 ? 1000 : left > 2000 ? 500 : 220;
-          }
+      left -= dt;
+      if (left <= BEEP_FROM) {
+        nextBeep -= dt;
+        if (nextBeep <= 0) {
+          audio.current?.beep();
+          nextBeep = left > 5000 ? 1000 : left > 2000 ? 500 : 220;
         }
-        setBomb(Math.max(0, Math.ceil(left / 1000)));
-        if (left <= 0) {
-          done = true;
-          audio.current?.slam();
-          audio.current?.flashbang();
-          scene.current?.fire();
-          setBoom(true);
-          window.setTimeout(() => setBoom(false), 3200);
-          setPlanted(false);
-        }
+      }
+      setBomb(Math.max(0, Math.ceil(left / 1000)));
+      if (left <= 0) {
+        done = true;
+        audio.current?.slam();
+        audio.current?.flashbang();
+        scene.current?.fire();
+        setBoom(true);
+        window.setTimeout(() => setBoom(false), 3200);
+        setPlanted(false);
       }
       if (!done) raf = requestAnimationFrame(loop);
     };
+    const resume = () => {
+      if (!raf && !done && counting()) raf = requestAnimationFrame(loop);
+    };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    window.addEventListener("scroll", resume, { passive: true });
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [stage, planted, plants]);
 
   // Shooting in the reveal. Holding the button sprays: 600 rounds a minute, 30 to a magazine, each round kicked
@@ -993,7 +1046,7 @@ export default function Insane() {
   return (
     <div className={`insane-root stage-${stage}${chaos ? " chaos" : ""}`}>
       <canvas ref={canvasRef} className="insane-canvas" aria-hidden="true" />
-      {!webgl && <div className="insane-fallback" />}
+      {(!webgl || lost) && <div className="insane-fallback" />}
       <div className="insane-grain" aria-hidden="true" />
       <div className="insane-scan" aria-hidden="true" />
 

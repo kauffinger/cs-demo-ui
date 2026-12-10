@@ -39,6 +39,8 @@ export interface SceneOptions {
   round?: boolean;
   /** Round mode: a cutout fired at the player; `hit` if the round hit. */
   onEnemyFire?: (hit: boolean) => void;
+  /** The WebGL context was lost (false) or came back (true). */
+  onContext?: (ok: boolean) => void;
 }
 
 /** A monitor with a joke on it: the beige COPE set, the "?" set, the spreadsheet. */
@@ -90,6 +92,9 @@ export interface AudioEngine {
   readonly unlocked: boolean;
   setMuted(muted: boolean): void;
   readonly muted: boolean;
+  /** The tab is hidden or the scene scrolled away: the context sleeps and nothing is scheduled. UI sounds still
+   *  play. */
+  setAway(away: boolean): void;
   /** Ambient bed per stage: wind and a low drone, tension rising through the intro, a groove in the reveal. */
   ambient(stage: Stage): void;
   /** Footsteps that slow with speed (u/s); 0 stops them. */

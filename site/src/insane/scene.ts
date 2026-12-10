@@ -80,7 +80,9 @@ const FOG_REVEAL = new THREE.Color(0x1d0b2c);
 
 export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): SceneHandle {
   const reduced = opts.reducedMotion;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  // The frame reaches the canvas as one full-screen pass, so the canvas needs no depth buffer; capture mode's layer
+  // renders draw the scene straight into it and keep one.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: !!CAPTURE, powerPreference: "high-performance" });
   // Pixel ratio: capped, and lowered further if frames run slow.
   const prMax = Math.min(window.devicePixelRatio || 1, reduced ? 1 : 1.5);
   let pr = prMax;
@@ -242,9 +244,50 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     rayOk = false;
     setHover(null);
   };
-  const onVisibility = () => {
-    last = null;
+  const onVisibility = () => (document.hidden ? stop() : wake());
+  // A lost context (a GPU reset, or the driver taking its memory back) stops the frames. three.js asks for it back and
+  // rebuilds its GL objects when it returns; then they start again.
+  let lost = false;
+  // A page in the back/forward cache keeps its context, and Chrome caches up to six pages: hundreds of megabytes of GPU
+  // memory each. The context goes while the page is cached and comes back when it is shown. Its lost event can come
+  // after the page is shown again, and the context can only come back after that event.
+  const loseContext = renderer.getContext().getExtension("WEBGL_lose_context");
+  let cached: "hidden" | "shown" | null = null;
+  const comeBack = () => {
+    loseContext?.restoreContext();
+    // Not back within a second: a lost context like any other.
+    setTimeout(() => {
+      if (cached !== "shown" || disposed) return;
+      cached = null;
+      opts.onContext?.(false);
+    }, 1000);
   };
+  const onLost = () => {
+    lost = true;
+    stop();
+    if (!cached) opts.onContext?.(false);
+    else if (cached === "shown") comeBack();
+  };
+  const onRestored = () => {
+    lost = false;
+    cached = null;
+    opts.onContext?.(true);
+    wake();
+  };
+  const onPageHide = (e: PageTransitionEvent) => {
+    if (!e.persisted || lost || cached || !loseContext) return;
+    cached = "hidden";
+    loseContext.loseContext();
+  };
+  const onPageShow = (e: PageTransitionEvent) => {
+    if (!e.persisted || cached !== "hidden") return;
+    cached = "shown";
+    if (lost) comeBack();
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
   if (!CAPTURE) {
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("click", onClick);
@@ -574,12 +617,27 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     }
   }
 
-  function loop(now: number) {
+  // Frames run only while the scene can be seen: not in a hidden tab, not scrolled away, with a context to draw into.
+  // Otherwise the loop stops instead of idling, and wake() starts it again.
+  let running = false;
+  const seen = () => !disposed && !lost && !document.hidden && scroll < 1;
+  function wake() {
+    if (running || CAPTURE || !seen()) return;
+    running = true;
+    last = null;
     raf = requestAnimationFrame(loop);
-    if (document.hidden || scroll >= 1) {
-      last = null;
+  }
+  function stop() {
+    running = false;
+    last = null;
+    cancelAnimationFrame(raf);
+  }
+  function loop(now: number) {
+    if (!seen()) {
+      stop();
       return;
     }
+    raf = requestAnimationFrame(loop);
     const raw = last === null ? 1 / 60 : (now - last) / 1000;
     const dt = clamp(raw, 0, 0.1);
     if (last !== null && raw < 0.5) adapt(raw);
@@ -587,7 +645,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     step(dt);
     post.render();
   }
-  if (!CAPTURE) raf = requestAnimationFrame(loop);
+  wake();
 
   const handle: SceneHandle = {
     setStage(next: Stage) {
@@ -716,6 +774,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     },
     setScroll(progress: number) {
       scroll = clamp(progress, 0, 1);
+      if (scroll >= 1) stop();
+      else wake();
     },
     resize(width: number, height: number) {
       size(width, height);
@@ -723,12 +783,16 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     dispose() {
       if (disposed) return;
       disposed = true;
-      cancelAnimationFrame(raf);
+      stop();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("click", onClick);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
       const textures = new Set<THREE.Texture>();
       const materials = new Set<THREE.Material>();
       scene.traverse((o) => {
