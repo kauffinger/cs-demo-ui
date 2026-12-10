@@ -1,0 +1,917 @@
+/* Lab variation "Tick 195303": a decoded demo on a phosphor CRT. Crisp, no glows: scanlines, a vignette, an RGB
+   split on the big type with zero-blur shadows. Green, amber and red keep the panel's meaning. */
+
+.lab-tick {
+  --bg: #030503;
+  --ink: #c8f2a0;
+  --hi: #effee0;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --mid: #8fc066;
+  --dim: #6f9a4b;
+  --faint: #2c4221;
+  --hair: #1a2914;
+  --vt: "VT323", ui-monospace, monospace;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --split: -2px 0 0 rgb(239 75 63 / 0.6), 2px 0 0 rgb(70 190 255 / 0.5);
+
+  --gutter: 236px;
+  --hexw: 292px;
+  --pad: 40px;
+
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.6 var(--mono);
+  font-variant-ligatures: none;
+}
+
+.lab-tick ::selection {
+  background: var(--ok);
+  color: #000;
+}
+
+/* The tube: scanlines over everything, dark corners, a slow refresh band. */
+.lab-tick::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, rgb(0 0 0 / 0.24) 2px 3px);
+}
+.lab-tick::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  pointer-events: none;
+  background: radial-gradient(130% 100% at 50% 50%, transparent 62%, rgb(0 0 0 / 0.7) 100%);
+}
+.lab-tick .tk-roll {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: -25vh;
+  height: 22vh;
+  z-index: 58;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(163 227 91 / 0.035) 60%, rgb(163 227 91 / 0.06) 96%, transparent);
+  animation: tk-roll 9s linear infinite;
+}
+@keyframes tk-roll {
+  to {
+    transform: translateY(150vh);
+  }
+}
+
+/* Links and code */
+.lab-tick a {
+  color: var(--hi);
+  text-decoration: underline;
+  text-decoration-color: var(--dim);
+  text-underline-offset: 3px;
+}
+.lab-tick a:hover {
+  text-decoration-color: var(--hi);
+}
+.lab-tick a:focus-visible {
+  outline: 2px solid var(--ok);
+  outline-offset: 2px;
+}
+.lab-tick code {
+  font: inherit;
+  color: var(--hi);
+}
+.lab-tick b {
+  color: var(--hi);
+  font-weight: 700;
+}
+.lab-tick .tk-p {
+  color: var(--ok);
+}
+.lab-tick .tk-dim {
+  color: var(--dim);
+}
+
+/* The file: one row per tick */
+.lab-tick .tk {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 var(--pad) 120px;
+}
+.lab-tick .tk-row {
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr) var(--hexw);
+  column-gap: 40px;
+  border-top: 1px solid var(--hair);
+}
+.lab-tick .tk-c {
+  position: relative;
+  min-width: 0;
+  padding: 44px 0 48px;
+}
+.lab-tick .tk-quiet .tk-c {
+  padding: 18px 0;
+}
+
+/* Gutter: tick, message type, speed and keys at that tick */
+.lab-tick .tk-g {
+  border-right: 1px solid var(--faint);
+}
+.lab-tick .tk-g-in {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 5px;
+  padding: 16px 20px 16px 0;
+}
+.lab-tick .tk-g-t {
+  font: 400 30px/0.9 var(--vt);
+  color: var(--mid);
+  letter-spacing: 0.02em;
+}
+.lab-tick .tk-g-m {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.lab-tick .tk-g-s {
+  display: grid;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.lab-tick .tk-g-bar {
+  width: 100%;
+  height: 6px;
+  overflow: visible;
+}
+.lab-tick .tk-g-track {
+  fill: var(--faint);
+}
+.lab-tick .tk-g-lim {
+  stroke: var(--hi);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.lab-tick .is-warn .tk-g-fill {
+  fill: var(--warn);
+}
+.lab-tick .is-ok .tk-g-fill {
+  fill: var(--ok);
+}
+.lab-tick .tk-g-v {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--mid);
+}
+.lab-tick .is-warn .tk-g-v {
+  color: var(--warn);
+}
+.lab-tick .is-ok .tk-g-v {
+  color: var(--ok);
+}
+.lab-tick .tk-g-k {
+  color: var(--hi);
+  letter-spacing: 0.08em;
+}
+.lab-tick .tk-shot .tk-g {
+  background: var(--ok);
+  border-right-color: var(--ok);
+}
+.lab-tick .tk-shot .tk-g-in {
+  padding-left: 14px;
+}
+.lab-tick .tk-shot .tk-g * {
+  color: #000;
+}
+.lab-tick .tk-shot .tk-g-track,
+.lab-tick .tk-shot .tk-g-fill {
+  fill: #000;
+}
+.lab-tick .tk-shot .tk-g-lim {
+  stroke: #000;
+}
+.lab-tick .tk-g-shot {
+  margin-top: 6px;
+  font: 400 26px/0.9 var(--vt);
+}
+
+/* Bytes */
+.lab-tick .tk-x {
+  margin: 0;
+  padding: 20px 0;
+  overflow: hidden;
+  font: 400 11px/1.55 var(--mono);
+  color: var(--faint);
+  white-space: pre;
+  text-align: left;
+}
+
+/* Type */
+.lab-tick .tk-cmd {
+  margin-bottom: 10px;
+  color: var(--mid);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.lab-tick .tk-h1 {
+  margin: -0.06em 0 0 -0.04em;
+  font: 400 clamp(150px, 22vw, 330px) / 0.74 var(--vt);
+  text-transform: uppercase;
+  color: var(--hi);
+  text-shadow: -4px 0 0 rgb(239 75 63 / 0.6), 4px 0 0 rgb(70 190 255 / 0.5);
+  letter-spacing: -0.01em;
+}
+.lab-tick .tk-lead {
+  max-width: 30em;
+  margin-top: 28px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.lab-tick .tk-h2 {
+  margin: 0 0 28px -0.04em;
+  font: 400 clamp(64px, 7.4vw, 112px) / 0.8 var(--vt);
+  text-transform: uppercase;
+  color: var(--hi);
+  text-shadow: var(--split);
+}
+.lab-tick .tk-h3 {
+  margin: 4px 0 12px;
+  font: 400 clamp(32px, 3.2vw, 44px) / 0.95 var(--vt);
+  color: var(--hi);
+}
+.lab-tick .tk-body {
+  max-width: 40em;
+  margin-bottom: 20px;
+}
+.lab-tick .tk-body:last-child {
+  margin-bottom: 0;
+}
+
+/* Header and nav */
+.lab-tick .tk-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "brand meaning spark" "brand file spark";
+  align-items: center;
+  column-gap: 20px;
+}
+.lab-tick .tk-brand {
+  grid-area: brand;
+  font: 400 54px/0.8 var(--vt);
+  color: var(--hi);
+  text-decoration: none;
+  text-shadow: var(--split);
+}
+.lab-tick .tk-meaning {
+  grid-area: meaning;
+  align-self: end;
+  font-size: 13px;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lab-tick .tk-file {
+  grid-area: file;
+  align-self: start;
+  font-size: 12px;
+  color: var(--dim);
+}
+.lab-tick .tk-spark {
+  grid-area: spark;
+  width: 312px;
+  height: 40px;
+  overflow: visible;
+}
+.lab-tick .tk-spark rect.is-warn {
+  fill: var(--warn);
+}
+.lab-tick .tk-spark rect.is-ok {
+  fill: var(--ok);
+}
+.lab-tick .tk-spark rect.is-shot {
+  fill: var(--hi);
+}
+.lab-tick .tk-spark-shot {
+  stroke: var(--hi);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.lab-tick .tk-spark-lim {
+  stroke: var(--hi);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab-tick .tk-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  font-size: 15px;
+}
+.lab-tick .tk-nav a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.lab-tick .tk-nav a:hover,
+.lab-tick .tk-nav a:focus-visible {
+  background: var(--ok);
+  color: #000;
+  outline: none;
+}
+.lab-tick .tk-nav a:hover .tk-p,
+.lab-tick .tk-nav a:focus-visible .tk-p {
+  color: #000;
+}
+.lab-tick .tk-nav a[aria-current="page"] {
+  color: var(--hi);
+  text-decoration: underline;
+  text-decoration-color: var(--ok);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.lab-tick .tk-nav-dl {
+  color: var(--ok) !important;
+}
+
+/* Download */
+.lab-tick .tk-dl {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 0 24px;
+  padding: 10px 22px 12px;
+  background: var(--ok);
+  color: #000;
+  text-decoration: none;
+}
+.lab-tick .tk-dl-word {
+  font: 400 60px/0.8 var(--vt);
+  text-transform: uppercase;
+}
+.lab-tick .tk-dl-word::after {
+  content: " ↓";
+}
+.lab-tick .tk-dl-url {
+  font-size: 13px;
+}
+.lab-tick .tk-dl:hover,
+.lab-tick .tk-dl:focus-visible {
+  background: var(--hi);
+  outline: 2px solid var(--ok);
+  outline-offset: 4px;
+}
+
+/* Lists as console output */
+.lab-tick .tk-steps li,
+.lab-tick .tk-parts li,
+.lab-tick .tk-notes li,
+.lab-tick .tk-binds li {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--faint);
+}
+.lab-tick .tk-steps li:first-child,
+.lab-tick .tk-parts li:first-child,
+.lab-tick .tk-binds li:first-child {
+  border-top: 1px dashed var(--faint);
+}
+.lab-tick .tk-steps {
+  font-size: 18px;
+}
+.lab-tick .tk-n {
+  color: var(--ok);
+}
+.lab-tick .tk-notes li {
+  grid-template-columns: 2ch minmax(0, 1fr);
+  border: 0;
+  padding: 5px 0;
+}
+.lab-tick .tk-mark {
+  color: var(--dim);
+}
+.lab-tick .tk-notes .is-warn .tk-mark {
+  color: var(--warn);
+}
+.lab-tick .tk-binds li {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.lab-tick .tk-bind {
+  color: var(--mid);
+}
+.lab-tick .tk-bind b {
+  color: #000;
+  background: var(--hi);
+  padding: 0 0.35em;
+  font-weight: 700;
+}
+.lab-tick .tk-more {
+  margin-top: 24px;
+}
+
+/* Pictures through the phosphor */
+.lab-tick .tk-split {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+.lab-tick .tk-crt {
+  position: relative;
+  display: block;
+  border: 1px solid var(--dim);
+  background: #000;
+  text-decoration: none;
+}
+.lab-tick .tk-crt img {
+  width: 100%;
+  filter: grayscale(1) contrast(1.35) brightness(0.74) sepia(1) hue-rotate(50deg) saturate(2.1);
+  transition: filter 0.25s steps(4);
+}
+.lab-tick .tk-crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, rgb(0 0 0 / 0.35) 2px 3px);
+}
+.lab-tick .tk-crt:hover img,
+.lab-tick .tk-crt:focus-visible img {
+  filter: none;
+}
+.lab-tick .tk-crt-tag {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  padding: 2px 8px;
+  background: var(--dim);
+  color: #000;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.lab-tick .tk-crt:hover .tk-crt-tag,
+.lab-tick .tk-crt:focus-visible .tk-crt-tag {
+  background: var(--hi);
+}
+
+/* The counter-strafe, one tick per row */
+.lab-tick .tk-speed .tk-c,
+.lab-tick .tk-shot .tk-c {
+  padding: 14px 0 16px;
+}
+.lab-tick .tk-spd-box {
+  position: relative;
+  margin-top: -14px;
+  padding-top: 14px;
+}
+.lab-tick .tk-speed .tk-spd-box {
+  margin-bottom: -16px;
+  padding-bottom: 16px;
+}
+.lab-tick .tk-spd-box::before {
+  /* The AK-47's limit, the same x in every row: a dashed line down the strafe. */
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% * 73.1 / 215);
+  border-left: 2px dashed var(--hi);
+}
+.lab-tick .tk-lim {
+  position: absolute;
+  top: 12px;
+  left: calc(100% * 73.1 / 215 + 10px);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--hi);
+}
+.lab-tick .tk-spd {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.lab-tick .tk-spd-u,
+.lab-tick .tk-spd-note {
+  position: relative;
+  padding: 2px 6px;
+  margin: 0 -6px;
+  background: var(--bg);
+}
+.lab-tick .tk-spd-note {
+  margin-left: auto;
+  text-align: right;
+}
+.lab-tick .tk-spd-n {
+  font: 400 clamp(72px, 8vw, 120px) / 0.8 var(--vt);
+}
+.lab-tick .is-warn .tk-spd-n,
+.lab-tick .tk-spd.is-warn {
+  color: var(--warn);
+}
+.lab-tick .is-ok .tk-spd-n,
+.lab-tick .tk-spd.is-ok {
+  color: var(--ok);
+}
+.lab-tick .tk-spd-u {
+  font-size: 13px;
+}
+.lab-tick .tk-spd-note {
+  font-size: 15px;
+  color: var(--ink);
+}
+.lab-tick .tk-spd-bar {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 10px;
+}
+.lab-tick .tk-spd-bar .is-warn {
+  fill: var(--warn);
+}
+.lab-tick .tk-spd-bar .is-ok {
+  fill: var(--ok);
+}
+.lab-tick .tk-spd-shot .tk-spd-n {
+  font-size: clamp(110px, 12vw, 180px);
+}
+
+/* Verdicts */
+.lab-tick .tk-v {
+  display: inline-block;
+  padding: 0.1em 0.4em 0;
+  font: 400 1.4em/1 var(--vt);
+  letter-spacing: 0.04em;
+  color: #000;
+  vertical-align: baseline;
+}
+.lab-tick .tk-v.is-ok {
+  background: var(--ok);
+}
+.lab-tick .tk-v.is-warn {
+  background: var(--warn);
+}
+.lab-tick .tk-v.is-bad {
+  background: var(--bad);
+}
+.lab-tick .tk-verdict-line {
+  margin: 30px 0 36px;
+  font: 400 clamp(34px, 4vw, 56px) / 1 var(--vt);
+  color: var(--ok);
+}
+.lab-tick .tk-verdict-line .tk-v {
+  font-size: 1em;
+  margin-right: 0.3em;
+}
+.lab-tick .tk-verdicts {
+  width: 100%;
+  max-width: 640px;
+}
+.lab-tick .tk-verdicts caption {
+  padding-bottom: 10px;
+  text-align: left;
+  color: var(--mid);
+  font-size: 14px;
+}
+.lab-tick .tk-verdicts caption::before {
+  content: "] ";
+  color: var(--ok);
+}
+.lab-tick .tk-verdicts th,
+.lab-tick .tk-verdicts td {
+  padding: 10px 0;
+  border-top: 1px dashed var(--faint);
+  text-align: left;
+  font-weight: 400;
+}
+.lab-tick .tk-verdicts tr:last-child > * {
+  border-bottom: 1px dashed var(--faint);
+}
+.lab-tick .tk-verdicts th {
+  width: 11ch;
+  font-size: 18px;
+}
+
+.lab-tick .tk-timings {
+  display: grid;
+  gap: 18px;
+}
+.lab-tick .tk-timings div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+.lab-tick .tk-timings dt {
+  font: 400 clamp(36px, 4vw, 54px) / 0.9 var(--vt);
+}
+.lab-tick .tk-timings dt.is-ok {
+  color: var(--ok);
+}
+.lab-tick .tk-timings dt.is-warn {
+  color: var(--warn);
+}
+.lab-tick .tk-timings dd {
+  margin: 0;
+  color: var(--ink);
+}
+.lab-tick .tk-timings dd::before {
+  content: "→ ";
+  color: var(--dim);
+}
+
+/* Three cameras */
+.lab-tick .tk-ex {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.lab-tick .tk-ex figcaption {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.lab-tick .tk-ex-cap {
+  white-space: nowrap;
+}
+.lab-tick .tk-ex .tk-v {
+  font-size: 22px;
+}
+
+/* How it's checked */
+.lab-tick .tk-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 36px;
+  margin-top: 36px;
+  align-items: end;
+}
+.lab-tick .tk-stats div {
+  display: contents;
+}
+.lab-tick .tk-stats dt {
+  font: 400 clamp(90px, 11vw, 170px) / 0.8 var(--vt);
+  color: var(--hi);
+  text-shadow: var(--split);
+  text-align: right;
+}
+.lab-tick .tk-stats dd {
+  margin: 0 0 0.6em;
+  color: var(--ink);
+  padding-bottom: 6px;
+}
+
+.lab-tick .tk-find {
+  width: 100%;
+  font-size: 14px;
+}
+.lab-tick .tk-find th {
+  padding: 0 16px 8px 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--dim);
+  border-bottom: 1px solid var(--dim);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.lab-tick .tk-find td {
+  padding: 9px 16px 9px 0;
+  border-bottom: 1px dashed var(--faint);
+  vertical-align: top;
+}
+.lab-tick .tk-find a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.lab-tick .tk-find a:hover {
+  color: var(--hi);
+  text-decoration: underline;
+}
+.lab-tick .tk-find-n a {
+  color: var(--ok);
+}
+.lab-tick .tk-find-s {
+  white-space: nowrap;
+  padding-right: 0;
+}
+.lab-tick .tk-find-s.is-ok {
+  color: var(--ok);
+}
+.lab-tick .tk-find-s.is-warn {
+  color: var(--warn);
+}
+.lab-tick .tk-find-s.is-hi {
+  color: var(--hi);
+}
+.lab-tick .tk-find-s.is-mid {
+  color: var(--mid);
+}
+
+.lab-tick .tk-slow {
+  font-size: 18px;
+  color: var(--ink);
+}
+.lab-tick .tk-credits {
+  max-width: 58em;
+  font-size: 13px;
+  color: var(--mid);
+}
+.lab-tick .tk-credits a {
+  color: var(--ink);
+}
+.lab-tick .tk-end {
+  font-size: 13px;
+}
+.lab-tick .tk-prompt {
+  margin: 10px 0 0;
+  font-size: 22px;
+}
+.lab-tick .tk-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  background: var(--ok);
+  animation: tk-blink 1.06s steps(1) infinite;
+}
+@keyframes tk-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-tick .tk-roll {
+    display: none;
+  }
+  .lab-tick .tk-cursor {
+    animation: none;
+  }
+  .lab-tick .tk-crt img {
+    transition: none;
+  }
+}
+
+/* No bytes column below this width */
+@media (max-width: 1320px) {
+  .lab-tick .tk-row {
+    grid-template-columns: var(--gutter) minmax(0, 1fr);
+  }
+  .lab-tick .tk-x {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .lab-tick {
+    --gutter: 180px;
+    --pad: 28px;
+  }
+  .lab-tick .tk-row {
+    column-gap: 28px;
+  }
+  .lab-tick .tk-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tick .tk-split .tk-crt {
+    max-width: 520px;
+  }
+  .lab-tick .tk-spark {
+    display: none;
+  }
+  .lab-tick .tk-head {
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "brand meaning" "brand file";
+  }
+}
+
+/* Phone: the gutter folds into a line above each tick */
+@media (max-width: 760px) {
+  .lab-tick {
+    --pad: 16px;
+    font-size: 15px;
+  }
+  .lab-tick .tk-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tick .tk-g {
+    border-right: 0;
+  }
+  .lab-tick .tk-g-in {
+    position: static;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 10px 0 0;
+  }
+  .lab-tick .tk-g-t {
+    font-size: 22px;
+  }
+  .lab-tick .tk-g-s {
+    display: contents;
+  }
+  .lab-tick .tk-g-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 3px;
+  }
+  .lab-tick .tk-g-v {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .lab-tick .tk-g-shot {
+    grid-column: 1 / -1;
+    font-size: 22px;
+  }
+  .lab-tick .tk-shot .tk-g {
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad) 10px;
+  }
+  .lab-tick .tk-shot .tk-g-in {
+    padding-left: 0;
+  }
+  .lab-tick .tk-c {
+    padding: 22px 0 32px;
+  }
+  .lab-tick .tk-quiet .tk-c {
+    padding: 12px 0 16px;
+  }
+  .lab-tick .tk-h1 {
+    font-size: 41vw;
+  }
+  .lab-tick .tk-h2 {
+    font-size: 58px;
+    margin-bottom: 20px;
+  }
+  .lab-tick .tk-lead {
+    font-size: 17px;
+  }
+  .lab-tick .tk-dl {
+    grid-template-columns: auto;
+  }
+  .lab-tick .tk-dl-word {
+    font-size: 52px;
+  }
+  .lab-tick .tk-dl-url {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .lab-tick .tk-ex {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .lab-tick .tk-binds li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .lab-tick .tk-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tick .tk-stats dt {
+    text-align: left;
+  }
+  .lab-tick .tk-stats dd {
+    margin-bottom: 24px;
+  }
+  .lab-tick .tk-spd-note {
+    margin-left: -6px;
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .lab-tick .tk-lim {
+    top: 6px;
+  }
+  .lab-tick .tk-verdict-line {
+    font-size: 30px;
+    margin: 24px 0 28px;
+  }
+  .lab-tick .tk-find td:first-child,
+  .lab-tick .tk-find th:first-child {
+    padding-right: 10px;
+  }
+  .lab-tick .tk-find-s {
+    white-space: normal;
+  }
+  .lab-tick .tk-brand {
+    font-size: 44px;
+  }
+  .lab-tick .tk-meaning {
+    font-size: 11px;
+  }
+  .lab-tick .tk-nav {
+    gap: 2px 18px;
+  }
+}

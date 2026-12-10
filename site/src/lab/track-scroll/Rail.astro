@@ -1,0 +1,63 @@
+---
+// One leg's rail: every tick at its distance from the leg's top, in em. The SVG's font-size is the scale (px per
+// unit, set in track-scroll.css), so `3.2em` is 3.2 units down. Each tick has a mark as long as his speed, and his
+// speed as a numeral as tall as the distance he covers in that tick and as wide as the speed (Archivo's width axis).
+// Key lanes on the left: a bar where a key was held, as long as the distance it was held for.
+import { RAIL, type Leg } from "./run";
+
+interface Props {
+  leg: Leg;
+}
+
+const { leg } = Astro.props;
+const { m0: M0, mw: MW, lane: laneStep, laneW, limit: limitX } = RAIL;
+const pct = (n: number) => `${Number(n.toFixed(3))}%`;
+---
+
+<svg class="tsc-rail" width="100%" height={`${leg.height}em`} aria-hidden="true" focusable="false">
+  <g class="tsc-lanes">
+    {
+      leg.lanes.map((lane, j) =>
+        lane.runs.map((run) => (
+          <rect class={`tsc-lane tsc-lane-${lane.key.toLowerCase()}`} x={pct(j * laneStep)} width={pct(laneW)} y={`${run.y}em`} height={`${run.h}em`} />
+        )),
+      )
+    }
+  </g>
+  <!-- Each tick also rules the page across, under the sections: the gaps are distance too. -->
+  {leg.marks.map((m) => <line class="tsc-rule" x1="100%" x2="400%" y1={`${m.y}em`} y2={`${m.y}em`} />)}
+  <line class="tsc-limit" x1={limitX} x2={limitX} y1="0" y2={`${leg.height}em`}></line>
+  {
+    leg.marks.map((m) => (
+      <line
+        class={`tsc-mark c-${m.tone}${m.after ? " tsc-post" : ""}`}
+        x1={pct(M0)}
+        x2={pct(M0 + m.len * MW)}
+        y1={`${m.y}em`}
+        y2={`${m.y}em`}
+      />
+    ))
+  }
+  {
+    leg.marks.map((m) => (
+      <svg class="tsc-n" x={pct(M0)} y={`${m.y}em`} overflow="visible">
+        <g class="tsc-nk">
+          <text class={`tsc-num c-${m.tone} ${m.w}${m.after ? " tsc-post" : ""}`} font-size={`${m.step}em`} y="0.8em">
+            {m.speed.toFixed(1)}
+          </text>
+        </g>
+      </svg>
+    ))
+  }
+  {
+    leg.marks
+      .filter((m) => m.label || m.rel === 0)
+      .map((m) => (
+        <svg class="tsc-tl" y={`${m.y}em`} overflow="visible">
+          <text class={m.rel === 0 ? "tsc-tl-shot" : ""} x="100%" y="1.35em" text-anchor="end">
+            {m.rel === 0 ? `SHOT ${m.tick}` : m.tick}
+          </text>
+        </svg>
+      ))
+  }
+</svg>

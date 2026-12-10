@@ -1,0 +1,98 @@
+---
+// One scope screen: the graticule (CSS, in tick-scope.css), CH1 speed, the logic lanes, the 73 u/s limit, the
+// trigger and the two time cursors. Overlays (labels, readouts) go in the slot.
+import type { Screen } from "./plot";
+import { LIMIT, heightOf, lanePath, speedAt, speedPath, ticks, width, xTick, yAt } from "./plot";
+
+interface Props {
+  id: string;
+  screen: Screen;
+  label: string;
+  /** Tick offsets from the shot. */
+  trigger?: number;
+  cursors?: [number, number];
+  /** Draw a dot on each tick, for the zoomed screen. */
+  dots?: boolean;
+  class?: string;
+}
+
+const { id, screen: s, label, trigger, cursors, dots = false, class: cls = "" } = Astro.props;
+const H = heightOf(s);
+const limitY = yAt(s, LIMIT);
+const baseY = yAt(s, 0);
+const inside = ticks(s).filter((k) => xTick(s, k) >= 0 && xTick(s, k) <= width);
+---
+
+<div class={`sc-plot sc-plot-${s.divsY} ${cls}`}>
+  <span class="sc-grat" aria-hidden="true"></span>
+  <span class="sc-axes" aria-hidden="true"></span>
+  <svg class="sc-svg" viewBox={`0 0 ${width} ${H}`} role="img" aria-label={label}>
+    <defs>
+      <clipPath id={`${id}-clip`}><rect width={width} height={H}></rect></clipPath>
+    </defs>
+
+    <g class="sc-limit">
+      <line x1="0" x2={width} y1={limitY} y2={limitY} vector-effect="non-scaling-stroke"></line>
+      <text x="14" y={limitY + 30}>LIMIT 73 u/s</text>
+    </g>
+
+    <g class="sc-ch1-mark">
+      <path d={`M0 ${baseY - 12} L14 ${baseY} L0 ${baseY + 12} Z`}></path>
+      <text x="20" y={baseY + 8}>1</text>
+    </g>
+
+    {
+      cursors && (
+        <g class="sc-cursors">
+          {cursors.map((k, i) => (
+            <g>
+              <line
+                x1={xTick(s, k)}
+                x2={xTick(s, k)}
+                y1="0"
+                y2={H}
+                vector-effect="non-scaling-stroke"
+              />
+              <text x={xTick(s, k) + (i ? 8 : -8)} y={limitY - 14} text-anchor={i ? "start" : "end"}>
+                {i ? "b" : "a"}
+              </text>
+            </g>
+          ))}
+        </g>
+      )
+    }
+
+    <g clip-path={`url(#${id}-clip)`}>
+      <path class="sc-ch1" d={speedPath(s)} vector-effect="non-scaling-stroke"></path>
+      {
+        dots &&
+          inside.map((k) => (
+            <circle class={`sc-dot ${speedAt(k) < LIMIT ? "is-under" : ""}`} cx={xTick(s, k)} cy={yAt(s, speedAt(k))} r="6" />
+          ))
+      }
+      {s.lanes.map((lane) => <path class="sc-lane" d={lanePath(s, lane)} vector-effect="non-scaling-stroke" />)}
+    </g>
+
+    <g class="sc-lane-names">
+      {
+        s.lanes.map((lane) => (
+          <text x="14" y={lane.top + lane.height - 10}>
+            {lane.name}
+          </text>
+        ))
+      }
+    </g>
+
+    {
+      trigger !== undefined && (
+        <g class="sc-trig">
+          <path d={`M${xTick(s, trigger) - 12} 0 L${xTick(s, trigger) + 12} 0 L${xTick(s, trigger)} 16 Z`} />
+          <text x={xTick(s, trigger)} y="40" text-anchor="middle">
+            T
+          </text>
+        </g>
+      )
+    }
+  </svg>
+  <slot />
+</div>

@@ -1,0 +1,341 @@
+---
+// Lab variation "Trails · Register": a risograph print. Every big word is printed in two plates: a black key plate
+// with the real text, and a plate of ink in the panel's colour for his speed (amber moving, green under 73 u/s, red
+// near top speed) with the word knocked out. The colour plate is out of register sideways by how far KSCERATO moves
+// in a tick at that point of his counter-strafe, so the fast part of the run prints smeared and the stop prints in
+// register. Where the browser has scroll-driven animations, each band plays the clip up to its own tick as it comes
+// up the screen, and the verdicts and findings arrive out of register and settle. No JS.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import Band from "../../lab/trails-register/Band.astro";
+import Plate from "../../lab/trails-register/Plate.astro";
+import Target from "../../lab/trails-register/Target.astro";
+import { SHOT_TICK, at, perTick, toneOf } from "../../lab/trails-register/moment";
+import "../../lab/styles/trails-register.css";
+import { MEANING, NAME, checked, credits, download, examples, faq, guide, latestFindings, nav } from "../../lab/content";
+import { FIRST, LAST, MAX_SPEED, RED_FRACTION, SPEED, TICK_MS, judge, timingText } from "../../lib/trace";
+
+const found = await latestFindings(8);
+const pad = (n: number) => String(n).padStart(2, "0");
+
+const hero = at("hero");
+const shot = at("shot");
+const top = at("rule");
+const after = at("foot");
+const verdict = timingText(judge(0)); // "stopped 31 ms before"
+const clipMs = Math.round((LAST - FIRST + 1) * TICK_MS);
+const ticks = LAST - FIRST + 1;
+
+// The colour bar: one patch per tick. The key plate prints each patch's frame; the colour plate prints its ink,
+// out of register by how far he moved in that tick (a patch's width at top speed).
+const H = 10;
+const patches: Record<string, string[]> = { ok: [], warn: [], bad: [] };
+const frames: string[] = [];
+for (let t = FIRST; t <= LAST; t++) {
+  const i = t - FIRST;
+  const s = SPEED[i];
+  const off = (0.9 * s) / MAX_SPEED;
+  patches[toneOf(s)].push(`M${(i + 0.08 - off).toFixed(3)} 0h0.84v${H}h-0.84z`);
+  frames.push(`M${(i + 0.08).toFixed(2)} 0h0.84v${H}h-0.84z`);
+}
+const scale = Array.from({ length: ticks }, (_, i) => {
+  const t = FIRST + i;
+  return t === 0 ? "0" : t % 10 === 0 ? (t > 0 ? `+${t}` : String(t)) : "";
+});
+
+const inks = [
+  { tone: "key", name: "Black", text: "the words" },
+  { tone: "warn", name: "Amber", text: "moving" },
+  { tone: "ok", name: "Green", text: "under 73 u/s" },
+  { tone: "bad", name: "Red", text: `from ${Math.round(RED_FRACTION * 100)}% of top speed` },
+];
+
+const legend = [
+  { v: guide.read.verdicts[2], speed: "fast", note: "off the ground: no speed is slow enough" },
+  { v: guide.read.verdicts[1], speed: "move", note: "152 u/s, still moving" },
+  { v: guide.read.verdicts[0], speed: "stop", note: "2 u/s, his shot" },
+];
+const stepSpeeds = ["fast", "limit", "stop"];
+const exSpeed: Record<string, string> = { ok: "stop", warn: "move", bad: "fast" };
+---
+
+<LabPage slug="trails-register" title="Trails · Register" themeColor="#efe9dc" bodyClass="lab-trg">
+  <header class="rg-bar">
+    <a href="/" class="rg-brand">{NAME}</a>
+    <nav class="rg-nav" aria-label="Site">
+      {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+      <a href={download.href} class="rg-dl">{download.label}</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO: the first tick, and the whole clip as a printed colour bar. -->
+    <section class="rg-hero" aria-labelledby="rg-title">
+      <div class="rg-hero-top">
+        <div>
+          <p class="rg-kicker">{NAME} · {MEANING}</p>
+          <p class="rg-intro">
+            Scroll = time: {(clipMs / 1000).toFixed(1)} s of KSCERATO's counter-strafe, FURIA vs NaVi, Nuke, round 22.
+            Every heading is printed in two plates, out of register by how far he moves in a tick at that moment.
+          </p>
+        </div>
+        <ul class="rg-inks" aria-label="Inks">
+          {
+            inks.map((k) => (
+              <li>
+                <span class={`rg-swatch rg-swatch-${k.tone}`} aria-hidden="true" />
+                <b>{k.name}</b> {k.text}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <Band band="hero" id="rg-title" title={guide.title} as="h1" />
+
+      <figure class="rg-colorbar">
+        <div class="rg-cb-box" aria-hidden="true">
+          <svg viewBox={`0 0 ${ticks} ${H}`} preserveAspectRatio="none">
+            {Object.entries(patches).map(([tone, d]) => <path class={`rg-patch rg-patch-${tone}`} d={d.join("")} />)}
+            <path class="rg-frame" d={frames.join("")}></path>
+          </svg>
+          <div class="rg-cb-scale">
+            {scale.map((l, i) => <span class:list={["rg-cb-tick", { "rg-cb-shot": FIRST + i === 0 }]}>{l}</span>)}
+          </div>
+        </div>
+        <figcaption>
+          The colour bar: one patch per tick, {ticks} in all. The ink sits out of its black frame by how far he moved in
+          that tick. At tick 0, his shot at {shot.speed} u/s, it prints in register.
+        </figcaption>
+      </figure>
+
+      <div class="rg-hero-low rg-at-hero">
+        <div>
+          <p class="rg-lead">{guide.description}</p>
+          <a href={download.href} class="rg-hero-dl">Download for Windows <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="rg-hero-num" aria-hidden="true">
+          <Plate text={hero.speed.toFixed(1)} class="rg-num" /><small>u/s<br />{hero.keys} held</small>
+        </p>
+      </div>
+    </section>
+
+    <!-- 01 WATCH -->
+    <section class="rg-sec" aria-labelledby="rg-watch">
+      <Band band="watch" id="rg-watch" title={guide.watch.title} n="01" />
+      <div class="rg-body">
+        <ol class="rg-steps">
+          {
+            guide.watch.steps.map((s, i) => (
+              <li class={`rg-v-${stepSpeeds[i]}`}>
+                <Plate text={String(i + 1)} class="rg-step-n" decorative />
+                <p set:html={s} />
+              </li>
+            ))
+          }
+        </ol>
+        <p class="rg-aside">Three steps, slowing down. The third one prints in register.</p>
+        <ul class="rg-notes">
+          {guide.watch.notes.map((n) => <li set:html={n} />)}
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 READ -->
+    <section class="rg-sec" aria-labelledby="rg-read">
+      <Band band="read" id="rg-read" title={guide.read.title} n="02" />
+      <div class="rg-body rg-read">
+        <figure class="rg-fig">
+          <Image src={guide.read.image.src} alt={guide.read.image.alt} widths={[520, 852]} sizes="(min-width: 1100px) 520px, 100vw" />
+        </figure>
+        <ol class="rg-parts">
+          {
+            guide.read.parts.map((p, i) => (
+              <li>
+                <span class="rg-part-n" aria-hidden="true">{i + 1}</span>
+                <span set:html={p} />
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <!-- THE RULE: top speed, the worst register on the page. -->
+    <section class="rg-sec rg-rule" aria-labelledby="rg-rule">
+      <Band band="rule" id="rg-rule" title="Register = speed" n="→" />
+      <div class="rg-body">
+        <ul class="rg-legend">
+          {
+            legend.map((l) => (
+              <li class={`rg-leg rg-v-${l.speed}`}>
+                <Plate text={l.v.word} class="rg-leg-word" />
+                <span class="rg-leg-text">
+                  {l.v.text}
+                  <small>{l.note}</small>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="rg-ruler" aria-hidden="true">
+          <span class="rg-ruler-0">0 u/s · in register</span>
+          <span class="rg-ruler-73">73 u/s · the limit</span>
+          <span class="rg-ruler-215">{top.speed} u/s · {perTick(top.speed).toFixed(2)} u a tick, furthest out</span>
+        </div>
+        <ul class="rg-timings">
+          {
+            guide.read.timings.map((t) => (
+              <li class={`rg-time rg-v-${t.tone === "ok" ? "stop" : "move"}`}>
+                <Plate as="p" text={`“${t.quote}”`} class="rg-quote" />
+                <span>{t.text}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- THREE SHOTS -->
+    <section class="rg-sec" aria-labelledby="rg-shots">
+      <Band band="shots" id="rg-shots" title="Three shots" />
+      <div class="rg-body">
+        <ul class="rg-ex">
+          {
+            examples.map((e) => (
+              <li>
+                <figure>
+                  <div class="rg-print">
+                    <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 900px) 360px, 90vw" />
+                  </div>
+                  <figcaption class={`rg-v-${exSpeed[e.tone]}`}>
+                    <Plate text={e.tag} class="rg-tag" />
+                    <span>{e.caption}</span>
+                  </figcaption>
+                </figure>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 CONTROLS: the first time he is under the limit. -->
+    <section class="rg-sec" aria-labelledby="rg-controls">
+      <Band band="controls" id="rg-controls" title={guide.controls.title} n="03" />
+      <div class="rg-body rg-ctl">
+        <p class="rg-ctl-intro">{guide.controls.intro}</p>
+        <figure class="rg-fig">
+          <Image
+            src={guide.controls.image.src}
+            alt={guide.controls.image.alt}
+            widths={[520, 852]}
+            sizes="(min-width: 1100px) 560px, 100vw"
+          />
+        </figure>
+        <dl class="rg-ctl-keys">
+          {
+            guide.controls.items.map((c) => (
+              <div>
+                <dt>{c.key || "M1"}</dt>
+                <dd set:html={c.html} />
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- 04 PROBLEMS -->
+    <section class="rg-sec" aria-labelledby="rg-problems">
+      <Band band="problems" id="rg-problems" title={guide.problems.title} n="04" />
+      <div class="rg-body">
+        <ul class="rg-probs">
+          {guide.problems.items.map((p) => <li set:html={p} />)}
+        </ul>
+        <a href={guide.full.href} class="rg-big-link rg-v-fast">
+          <Plate text={guide.full.label} class="rg-big-word" /><span aria-hidden="true" class="rg-arrow">→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="rg-sec" aria-labelledby="rg-faq">
+      <Band band="faq" id="rg-faq" title="FAQ" n="??" />
+      <div class="rg-body">
+        <dl class="rg-faq">
+          {
+            faq.map((f) => (
+              <div>
+                <dt>{f.q}</dt>
+                <dd set:html={f.a} />
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- 05 CHECKED: every finding arrives out of register and settles. -->
+    <section class="rg-sec" aria-labelledby="rg-checked">
+      <Band band="checked" id="rg-checked" title={checked.title} n="05" />
+      <div class="rg-body">
+        <p class="rg-check-lead">{checked.lead}</p>
+        <dl class="rg-facts">
+          {
+            checked.facts.map((f) => (
+              <div>
+                <dt>{f.value}</dt>
+                <dd>{f.label}</dd>
+              </div>
+            ))
+          }
+          <div>
+            <dt>{found.total}</dt>
+            <dd>findings so far, each with its numbers.</dd>
+          </div>
+        </dl>
+        <ol class="rg-find">
+          {
+            found.rows.map((f) => (
+              <li>
+                <a href={f.href}>
+                  <Plate text={pad(f.number)} class="rg-find-n" />
+                  <span class="rg-find-t" set:html={f.html} />
+                  <span class="rg-find-s">{f.state}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="rg-check-foot">
+          The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the tick.
+          <a href={checked.full.href} class="rg-check-all">{checked.full.label} →</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- THE SHOT: three ticks from 144 u/s to 2.2, and every plate is in register. -->
+    <section class="rg-sec rg-shot" aria-labelledby="rg-shot">
+      <Band band="shot" id="rg-shot" title={verdict} n="!!" />
+      <div class="rg-body">
+        <p class="rg-shot-num rg-at-shot" aria-hidden="true">
+          <Plate text={shot.speed.toFixed(1)} class="rg-num" /><small>u/s<br /><Target /> in register</small>
+        </p>
+        <p class="rg-shot-line">
+          Tick {SHOT_TICK}. {shot.speed.toFixed(1)} u/s, D held. KSCERATO fires. The panel says{" "}
+          <b class="rg-ok">ACCURATE</b>, {verdict}.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rg-foot">
+    <Band band="foot" id="rg-foot" title={NAME} />
+    <div class="rg-body">
+      <p class="rg-after">
+        {LAST} ticks later: {after.speed.toFixed(1)} u/s. Moving again, out of register again.
+      </p>
+      <p class="rg-credits" set:html={credits.html} />
+    </div>
+  </footer>
+</LabPage>

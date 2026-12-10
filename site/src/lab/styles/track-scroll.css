@@ -1,0 +1,920 @@
+/* Lab variation "Track · Scroll": down the page is distance. Each section is a leg as tall as the ground KSCERATO
+   covers from its tick to the next section's (track-scroll/run.ts), so the page is long where he was fast and packs
+   up where he braked. The rail draws every tick in em, and its font-size is the scale: --u px per unit.
+   Archivo's width axis and the panel's colours stand for his speed, as on Kinetic · Track. No JS, no scroll-driven
+   animation. Scoped to .lab-tsc. */
+
+.lab-tsc {
+  --ink: #0a0a0a;
+  --paper: #f1ede2;
+  --dim: #b8b4aa;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --wide: "Archivo Variable", "Arial Black", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --edge: clamp(16px, 3vw, 44px);
+  --bar-h: 56px;
+  --st-w: 100%;
+  --st-tone: var(--warn);
+
+  /* The scale: px per unit of distance, and the numerals' size as a share of their tick's distance. */
+  --u: 30px;
+  --k: 0.84;
+  --rail-w: 38%;
+  --gap: clamp(20px, 3vw, 48px);
+
+  background: var(--ink);
+  color: var(--paper);
+  font: 450 17px/1.55 var(--wide);
+  font-stretch: 100%;
+  overflow-x: clip;
+}
+
+.lab-tsc a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.lab-tsc a:hover {
+  text-decoration-thickness: 4px;
+}
+.lab-tsc :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.lab-tsc code {
+  font: 500 0.88em/1 var(--mono);
+}
+.lab-tsc b {
+  font-weight: 800;
+}
+
+/* ---------- the width scale, 3% steps, and the panel's colours ---------- */
+
+.lab-tsc .w-62 { --st-w: 62%; }
+.lab-tsc .w-65 { --st-w: 65%; }
+.lab-tsc .w-68 { --st-w: 68%; }
+.lab-tsc .w-71 { --st-w: 71%; }
+.lab-tsc .w-74 { --st-w: 74%; }
+.lab-tsc .w-77 { --st-w: 77%; }
+.lab-tsc .w-80 { --st-w: 80%; }
+.lab-tsc .w-83 { --st-w: 83%; }
+.lab-tsc .w-86 { --st-w: 86%; }
+.lab-tsc .w-89 { --st-w: 89%; }
+.lab-tsc .w-92 { --st-w: 92%; }
+.lab-tsc .w-95 { --st-w: 95%; }
+.lab-tsc .w-98 { --st-w: 98%; }
+.lab-tsc .w-101 { --st-w: 101%; }
+.lab-tsc .w-104 { --st-w: 104%; }
+.lab-tsc .w-107 { --st-w: 107%; }
+.lab-tsc .w-110 { --st-w: 110%; }
+.lab-tsc .w-113 { --st-w: 113%; }
+.lab-tsc .w-116 { --st-w: 116%; }
+.lab-tsc .w-119 { --st-w: 119%; }
+.lab-tsc .w-122 { --st-w: 122%; }
+.lab-tsc .w-125 { --st-w: 125%; }
+
+.lab-tsc .c-ok { --st-tone: var(--ok); }
+.lab-tsc .c-warn { --st-tone: var(--warn); }
+.lab-tsc .c-bad { --st-tone: var(--bad); }
+.lab-tsc .tsc-t-ok { color: var(--ok); }
+.lab-tsc .tsc-t-warn { color: var(--warn); }
+.lab-tsc .tsc-t-bad { color: var(--bad); }
+
+/* ---------- top bar ---------- */
+
+.lab-tsc .tsc-bar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: var(--bar-h);
+  border-bottom: 2px solid var(--paper);
+}
+.lab-tsc .tsc-brand {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--edge);
+  font: 900 22px/1 var(--wide);
+  font-stretch: 125%;
+  text-decoration: none;
+}
+.lab-tsc .tsc-nav {
+  display: flex;
+  align-items: stretch;
+}
+.lab-tsc .tsc-nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  border-left: 2px solid var(--paper);
+  font: 700 13px/1 var(--wide);
+  font-stretch: 112%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.lab-tsc .tsc-nav a:hover,
+.lab-tsc .tsc-nav a:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+}
+.lab-tsc .tsc-nav .tsc-dl {
+  padding: 0 26px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 900;
+}
+.lab-tsc .tsc-nav .tsc-dl:hover,
+.lab-tsc .tsc-nav .tsc-dl:focus-visible {
+  background: var(--warn);
+}
+
+/* ---------- hero: the start line ---------- */
+
+.lab-tsc .tsc-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 270px;
+  grid-template-areas:
+    "kick kick map"
+    "h h map"
+    "lead how map"
+    "meta meta meta";
+  gap: 0 clamp(24px, 3vw, 48px);
+  padding: 22px var(--edge) 18px;
+  container-type: inline-size;
+  background: var(--st-tone);
+  color: var(--ink);
+}
+.lab-tsc .tsc-kicker {
+  grid-area: kick;
+  font: 700 13px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lab-tsc .tsc-hero-h {
+  grid-area: h;
+  margin: 0.2em 0 0.22em -0.04em;
+  font: 900 min(19cqw, 24svh) / 0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+.lab-tsc .tsc-hero-lead {
+  grid-area: lead;
+  align-self: end;
+}
+.lab-tsc .tsc-lead {
+  max-width: 15em;
+  margin-bottom: 22px;
+  font: 800 clamp(22px, 2.2vw, 32px) / 1.12 var(--wide);
+}
+.lab-tsc .tsc-hero-dl {
+  display: inline-block;
+  padding: 16px 22px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 15px/1 var(--wide);
+  font-stretch: 118%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-tsc .tsc-hero-dl:hover,
+.lab-tsc .tsc-hero-dl:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-tsc .tsc-hero-how {
+  grid-area: how;
+  align-self: end;
+  border-top: 3px solid var(--ink);
+  padding-top: 12px;
+}
+.lab-tsc .tsc-how-big {
+  font: 900 clamp(26px, 2.8vw, 42px) / 1 var(--wide);
+  font-stretch: 125%;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.lab-tsc .tsc-how {
+  margin-top: 12px;
+  max-width: 30em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.lab-tsc .tsc-hero-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 26px;
+  padding-top: 10px;
+  border-top: 3px solid var(--ink);
+  font: 700 12px/1.3 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* the page to scale */
+.lab-tsc .tsc-map {
+  grid-area: map;
+  align-self: end;
+  border-left: 3px solid var(--ink);
+  padding-left: 14px;
+}
+.lab-tsc .tsc-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.lab-tsc .tsc-map-run {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.lab-tsc .tsc-map-tick {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.lab-tsc .tsc-map-sec {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lab-tsc .tsc-map text {
+  fill: var(--ink);
+  font: 700 13px/1 var(--wide);
+}
+.lab-tsc .tsc-map a:hover text,
+.lab-tsc .tsc-map a:focus-visible text {
+  text-decoration: underline;
+}
+.lab-tsc .tsc-map figcaption {
+  margin-top: 8px;
+  font: 600 12px/1.35 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* ---------- the run: legs, each a rail beside a section ---------- */
+
+.lab-tsc .tsc-head,
+.lab-tsc .tsc-leg {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  column-gap: var(--gap);
+  padding-inline: var(--edge);
+}
+.lab-tsc .tsc-head {
+  align-items: end;
+  padding-top: 18px;
+  padding-bottom: 10px;
+}
+.lab-tsc .tsc-head-svg {
+  display: block;
+  overflow: visible;
+}
+.lab-tsc .tsc-head text {
+  font: 700 12px/1 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  fill: var(--paper);
+}
+.lab-tsc .tsc-head .tsc-head-s {
+  fill: var(--dim);
+}
+.lab-tsc .tsc-head-r {
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* A leg starts on a line across the page, in his colour at that tick. */
+.lab-tsc .tsc-leg {
+  position: relative;
+  align-items: start;
+  overflow-x: clip;
+}
+.lab-tsc .tsc-leg::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--st-tone);
+}
+.lab-tsc .tsc-rail-col {
+  min-width: 0;
+}
+.lab-tsc .tsc-rail {
+  display: block;
+  font-size: var(--u);
+  overflow: visible;
+}
+.lab-tsc .tsc-lane {
+  fill: var(--paper);
+}
+.lab-tsc .tsc-lane-m1 {
+  fill: var(--ok);
+}
+.lab-tsc .tsc-limit {
+  stroke: var(--paper);
+  stroke-width: 1;
+  stroke-dasharray: 3 6;
+  opacity: 0.55;
+}
+.lab-tsc .tsc-mark {
+  stroke: var(--st-tone);
+  stroke-width: 2;
+}
+.lab-tsc .tsc-nk {
+  font-size: calc(1em * var(--k));
+}
+.lab-tsc .tsc-num {
+  fill: var(--st-tone);
+  font-family: var(--wide);
+  font-weight: 900;
+  font-stretch: var(--st-w);
+  letter-spacing: -0.02em;
+}
+.lab-tsc .tsc-post {
+  opacity: 0.4;
+}
+.lab-tsc .tsc-rule {
+  stroke: var(--paper);
+  stroke-width: 1;
+  opacity: 0.16;
+}
+.lab-tsc .tsc-tl text {
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.04em;
+  fill: var(--dim);
+}
+.lab-tsc .tsc-tl .tsc-tl-shot {
+  fill: var(--ok);
+}
+
+/* sections */
+/* Positioned, so it paints over the rail's rules. */
+.lab-tsc .tsc-body {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  margin-top: 2px;
+}
+.lab-tsc .tsc-band {
+  position: relative;
+  padding: 10px 14px 0;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--st-tone);
+  color: var(--ink);
+}
+.lab-tsc .tsc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font: 700 12px/1.25 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.lab-tsc .tsc-meta-n {
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-tsc .tsc-h {
+  margin: 0.14em 0 0 -0.04em;
+  padding-bottom: 0.1em;
+  font: 900 64px/0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+/* Each heading's size, so that at 125% it spans its band. */
+.lab-tsc .tsc-h[data-len="3"] { font-size: min(36cqw, 120px); }
+.lab-tsc .tsc-h[data-len="4"] { font-size: min(27cqw, 120px); }
+.lab-tsc .tsc-h[data-len="5"] { font-size: min(21.6cqw, 120px); }
+.lab-tsc .tsc-h[data-len="6"] { font-size: min(18cqw, 120px); }
+.lab-tsc .tsc-h[data-len="7"] { font-size: min(15.4cqw, 120px); }
+.lab-tsc .tsc-h[data-len="8"] { font-size: min(13.5cqw, 120px); }
+.lab-tsc .tsc-h[data-len="9"] { font-size: min(12cqw, 120px); }
+.lab-tsc .tsc-h[data-len="10"] { font-size: min(10.8cqw, 120px); }
+.lab-tsc .tsc-h[data-len="11"] { font-size: min(9.8cqw, 120px); }
+.lab-tsc .tsc-h[data-len="12"] { font-size: min(9cqw, 120px); }
+.lab-tsc .tsc-h[data-len="13"] { font-size: min(8.3cqw, 120px); }
+.lab-tsc .tsc-h[data-len="14"] { font-size: min(7.7cqw, 120px); }
+.lab-tsc .tsc-h[data-len="15"] { font-size: min(7.2cqw, 120px); }
+.lab-tsc .tsc-h[data-len="16"] { font-size: min(6.75cqw, 120px); }
+.lab-tsc .tsc-h[data-len="17"] { font-size: min(6.35cqw, 120px); }
+.lab-tsc .tsc-h[data-len="18"] { font-size: min(6cqw, 120px); }
+.lab-tsc .tsc-h[data-len="19"] { font-size: min(5.7cqw, 120px); }
+.lab-tsc .tsc-h[data-len="20"] { font-size: min(5.4cqw, 120px); }
+
+.lab-tsc .tsc-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-tsc .tsc-paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-tsc .tsc-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px clamp(20px, 2.4vw, 40px);
+  align-items: start;
+  padding: clamp(22px, 2.6vw, 36px) clamp(16px, 2vw, 28px) clamp(28px, 3vw, 44px);
+}
+.lab-tsc .tsc-cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 01: three steps, slowing to a stop */
+.lab-tsc .tsc-steps li {
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+  padding: 10px 0 12px;
+  border-top: 2px solid var(--paper);
+  font-size: 84px;
+}
+.lab-tsc .tsc-step-n {
+  font: 900 1em/0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.04em;
+  text-box: trim-both cap alphabetic;
+}
+.lab-tsc .tsc-steps p {
+  font: 700 18px/1.3 var(--wide);
+}
+.lab-tsc .tsc-notes li {
+  padding: 10px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.lab-tsc .tsc-notes li:last-child {
+  border-bottom: 1px solid rgb(241 237 226 / 0.35);
+}
+
+/* 02: the panel */
+.lab-tsc .tsc-fig img {
+  width: 100%;
+  height: auto;
+  border: 3px solid currentColor;
+}
+.lab-tsc .tsc-parts li {
+  display: grid;
+  grid-template-columns: 2.2ch 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 2px solid var(--ink);
+  font: 700 19px/1.25 var(--wide);
+}
+.lab-tsc .tsc-parts li:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-tsc .tsc-part-n {
+  font: 900 1.5em/0.8 var(--wide);
+  font-stretch: 62%;
+}
+
+/* 03: controls */
+.lab-tsc .tsc-ctl-intro {
+  margin-bottom: 16px;
+  font: 800 clamp(19px, 1.6vw, 24px) / 1.15 var(--wide);
+}
+.lab-tsc .tsc-ctl-keys div {
+  display: grid;
+  grid-template-columns: 2em 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 2px solid var(--ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.lab-tsc .tsc-ctl-keys div:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-tsc .tsc-ctl-keys dt {
+  font: 900 32px/0.9 var(--wide);
+  font-stretch: 62%;
+}
+
+/* three shots */
+.lab-tsc .tsc-ex {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  padding: clamp(22px, 2.6vw, 36px) clamp(16px, 2vw, 28px) clamp(28px, 3vw, 44px);
+}
+.lab-tsc .tsc-ex img {
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--paper);
+}
+.lab-tsc .tsc-ex figcaption {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.lab-tsc .tsc-tag {
+  font: 900 clamp(24px, 2.4vw, 40px) / 0.9 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* width = speed */
+.lab-tsc .tsc-legend li {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0 12px;
+  border-bottom: 2px solid currentColor;
+}
+.lab-tsc .tsc-leg-word {
+  font: 900 clamp(40px, 4.4vw, 68px) / 0.82 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.lab-tsc .tsc-leg-text {
+  font: 700 17px/1.3 var(--wide);
+  color: var(--paper);
+}
+.lab-tsc .tsc-unfired {
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--paper);
+  font: 600 17px/1.45 var(--wide);
+}
+.lab-tsc .tsc-timings {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.lab-tsc .tsc-timings li {
+  display: grid;
+  gap: 6px;
+}
+.lab-tsc .tsc-timings q {
+  font: 900 clamp(28px, 2.8vw, 44px) / 0.95 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.02em;
+  quotes: "“" "”";
+}
+.lab-tsc .tsc-timings span {
+  font: 600 13px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+
+/* 04: problems */
+.lab-tsc .tsc-probs li {
+  padding: 12px 0;
+  border-top: 2px solid var(--ink);
+  font: 700 clamp(18px, 1.5vw, 22px) / 1.28 var(--wide);
+}
+.lab-tsc .tsc-probs li:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-tsc .tsc-big-link {
+  display: inline-block;
+  font: 900 clamp(34px, 3.6vw, 60px) / 0.9 var(--wide);
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-tsc .tsc-big-link:hover,
+.lab-tsc .tsc-big-link:focus-visible {
+  background: var(--ink);
+  color: var(--paper);
+  outline: none;
+}
+
+/* the shot: where the run stops, packed */
+.lab-tsc .tsc-shot .tsc-h {
+  font-size: min(11cqw, 110px);
+}
+.lab-tsc .tsc-shot-body {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 2.4vw, 32px) clamp(16px, 2vw, 28px) clamp(40px, 5vw, 72px);
+}
+.lab-tsc .tsc-shot-num {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font: 900 min(17vw, 260px) / 0.8 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.04em;
+  color: var(--ok);
+  text-box: trim-both cap alphabetic;
+}
+.lab-tsc .tsc-shot-num small {
+  font: 700 clamp(16px, 1.6vw, 22px) / 1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lab-tsc .tsc-shot-line {
+  max-width: 30em;
+  font: 800 clamp(21px, 2vw, 30px) / 1.15 var(--wide);
+}
+.lab-tsc .tsc-brake {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.lab-tsc .tsc-brake div {
+  border-top: 2px solid var(--paper);
+  padding-top: 10px;
+}
+.lab-tsc .tsc-brake dt {
+  font: 900 clamp(28px, 3vw, 46px) / 0.9 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.02em;
+}
+.lab-tsc .tsc-brake dd {
+  margin-top: 8px;
+  font: 600 13px/1.35 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lab-tsc .tsc-after-line {
+  padding-top: 12px;
+  border-top: 2px solid var(--paper);
+  font: 700 13px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* ---------- after the clip ---------- */
+
+.lab-tsc .tsc-after {
+  border-top: 2px solid var(--paper);
+}
+.lab-tsc .tsc-aband {
+  padding: 10px var(--edge) 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-tsc .tsc-paper .tsc-aband {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-tsc .tsc-paper .tsc-aband .tsc-meta-n {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-tsc .tsc-ah {
+  margin: 0.14em 0 0 -0.04em;
+  padding-bottom: 0.1em;
+  font: 900 min(15vw, 190px) / 0.8 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+.lab-tsc .tsc-abody {
+  padding: clamp(32px, 5vw, 72px) var(--edge) clamp(56px, 8vw, 120px);
+}
+.lab-tsc .tsc-check-lead {
+  max-width: 20em;
+  font: 800 clamp(24px, 3vw, 44px) / 1.1 var(--wide);
+}
+.lab-tsc .tsc-facts {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 24px;
+  margin: 40px 0 56px;
+}
+.lab-tsc .tsc-facts div {
+  border-top: 3px solid var(--paper);
+  padding-top: 12px;
+}
+.lab-tsc .tsc-facts dt {
+  font: 900 clamp(64px, 10vw, 160px) / 0.85 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+}
+.lab-tsc .tsc-facts dd {
+  margin-top: 10px;
+  font: 600 13px/1.4 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lab-tsc .tsc-find a {
+  display: grid;
+  grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+  text-decoration: none;
+}
+.lab-tsc .tsc-find a:hover .tsc-find-t,
+.lab-tsc .tsc-find a:focus-visible .tsc-find-t {
+  text-decoration: underline;
+}
+.lab-tsc .tsc-find-n {
+  font: 900 30px/0.9 var(--wide);
+  font-stretch: 62%;
+}
+.lab-tsc .tsc-find-t {
+  font-weight: 600;
+}
+.lab-tsc .tsc-find-s {
+  padding: 3px 8px;
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+}
+.lab-tsc .tsc-find-fixed { background: var(--ok); }
+.lab-tsc .tsc-find-added { background: var(--warn); }
+.lab-tsc .tsc-check-foot {
+  margin-top: 28px;
+}
+.lab-tsc .tsc-check-all {
+  margin-left: 14px;
+  font-weight: 800;
+}
+.lab-tsc .tsc-faq div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 12px 40px;
+  padding: 22px 0;
+  border-top: 2px solid var(--ink);
+}
+.lab-tsc .tsc-faq dt {
+  font: 900 clamp(24px, 2.6vw, 38px) / 1.02 var(--wide);
+  font-stretch: 112%;
+}
+.lab-tsc .tsc-faq dd {
+  max-width: 38em;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.lab-tsc .tsc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 32px;
+  padding: 36px var(--edge) 72px;
+  border-top: 2px solid var(--paper);
+}
+.lab-tsc .tsc-foot-brand {
+  font: 900 40px/0.9 var(--wide);
+  font-stretch: 125%;
+}
+.lab-tsc .tsc-credits {
+  max-width: 52em;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .lab-tsc {
+    --u: 34px;
+  }
+  .lab-tsc .tsc-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "kick kick"
+      "h h"
+      "lead how"
+      "map map"
+      "meta meta";
+  }
+  .lab-tsc .tsc-map {
+    max-width: 300px;
+    margin-top: 28px;
+  }
+}
+
+/* Phones: a narrow rail of numerals turned on their side, read downwards, and one column. */
+@media (max-width: 760px) {
+  .lab-tsc {
+    --u: 34px;
+    --k: 0.255;
+    --rail-w: 64px;
+    --gap: 14px;
+  }
+  .lab-tsc .tsc-bar {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .lab-tsc .tsc-brand {
+    padding-block: 14px;
+  }
+  .lab-tsc .tsc-nav {
+    flex-wrap: wrap;
+    width: 100%;
+    border-top: 2px solid var(--paper);
+  }
+  .lab-tsc .tsc-nav a {
+    padding: 12px 12px;
+    border-left: 0;
+    border-right: 2px solid var(--paper);
+  }
+  .lab-tsc .tsc-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "kick" "h" "lead" "how" "map" "meta";
+  }
+  .lab-tsc .tsc-hero-h {
+    font-size: 24cqw;
+  }
+  .lab-tsc .tsc-hero-how {
+    margin-top: 26px;
+  }
+  .lab-tsc .tsc-hero-meta {
+    gap: 4px 12px;
+  }
+
+  .lab-tsc .tsc-lanes,
+  .lab-tsc .tsc-tl,
+  .lab-tsc .tsc-head-k,
+  .lab-tsc .tsc-head-s {
+    display: none;
+  }
+  .lab-tsc .tsc-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tsc .tsc-head-svg {
+    display: none;
+  }
+  /* turned a quarter, reading down from the tick's mark */
+  .lab-tsc .tsc-num {
+    transform: rotate(90deg) translate(0, -0.86em);
+  }
+
+  .lab-tsc .tsc-cols,
+  .lab-tsc .tsc-brake {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tsc .tsc-ex {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+  .lab-tsc .tsc-cols,
+  .lab-tsc .tsc-ex {
+    padding: 18px 14px 26px;
+  }
+  .lab-tsc .tsc-band {
+    padding: 8px 10px 0;
+  }
+  .lab-tsc .tsc-meta {
+    gap: 2px 10px;
+    font-size: 11px;
+  }
+  .lab-tsc .tsc-steps li {
+    font-size: 60px;
+  }
+  .lab-tsc .tsc-steps p {
+    font-size: 17px;
+  }
+  .lab-tsc .tsc-parts li {
+    font-size: 17px;
+  }
+  .lab-tsc .tsc-leg-word {
+    font-size: 40px;
+  }
+  .lab-tsc .tsc-shot-body {
+    padding: 16px 14px 36px;
+  }
+  .lab-tsc .tsc-shot-num {
+    font-size: 30vw;
+  }
+  .lab-tsc .tsc-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tsc .tsc-faq div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tsc .tsc-find a {
+    grid-template-columns: 3.2ch minmax(0, 1fr);
+  }
+  .lab-tsc .tsc-find-s {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

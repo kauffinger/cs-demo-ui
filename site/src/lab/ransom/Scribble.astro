@@ -1,0 +1,27 @@
+---
+// A pen mark: a loop around something, an arrow, an underline, a tick or a cross. Decoration only.
+interface Props {
+  kind: "circle" | "arrow" | "arrow-up" | "arrow-down" | "underline" | "tick" | "cross" | "zigzag";
+  class?: string;
+}
+
+const { kind, class: cls = "" } = Astro.props;
+const paths: Record<Props["kind"], { box: string; d: string[] }> = {
+  circle: {
+    box: "0 0 100 100",
+    d: ["M24 18C40 6 70 6 86 24C100 40 96 70 78 84C60 98 30 96 14 78C0 62 4 34 22 20C30 14 44 10 56 11"],
+  },
+  arrow: { box: "0 0 120 60", d: ["M4 40C26 22 58 14 108 26", "M92 10L110 27L88 40"] },
+  "arrow-up": { box: "0 0 80 100", d: ["M8 96C14 66 30 34 66 10", "M42 8L68 8L64 34"] },
+  "arrow-down": { box: "0 0 60 120", d: ["M30 4C18 30 16 62 32 108", "M14 92L32 110L48 88"] },
+  underline: { box: "0 0 200 16", d: ["M3 11C48 4 104 6 150 8C168 9 184 6 197 4", "M20 14C70 9 130 11 186 10"] },
+  tick: { box: "0 0 60 60", d: ["M6 32C14 38 20 46 24 54C32 34 42 18 56 6"] },
+  cross: { box: "0 0 60 60", d: ["M8 8C24 22 40 38 54 54", "M52 6C38 22 22 38 6 54"] },
+  zigzag: { box: "0 0 200 24", d: ["M2 18L14 6L26 18L38 6L50 18L62 6L74 18L86 6L98 18L110 6L122 18L134 6L146 18L158 6L170 18L182 6L196 16"] },
+};
+const p = paths[kind];
+---
+
+<svg class={`scr scr-${kind} ${cls}`} viewBox={p.box} aria-hidden="true" focusable="false" preserveAspectRatio="none">
+  {p.d.map((d) => <path d={d} />)}
+</svg>

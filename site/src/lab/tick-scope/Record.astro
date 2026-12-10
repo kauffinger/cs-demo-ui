@@ -1,0 +1,28 @@
+---
+// The record view, as on a scope's top bar: the whole 103-tick record, with a bracket on the tick a section sits at.
+import { LIMIT, SHOT_TICK, recordPath, recordX, speedAt } from "./plot";
+
+interface Props {
+  /** Tick offset from the shot. */
+  k: number;
+}
+
+const { k } = Astro.props;
+const W = 240;
+const H = 34;
+const x = recordX(k, W);
+const limitY = Math.round((H - (LIMIT / 220) * H) * 10) / 10;
+const speed = speedAt(k);
+---
+
+<p class="sc-rec">
+  <svg class="sc-rec-svg" viewBox={`-4 -4 ${W + 8} ${H + 8}`} aria-hidden="true">
+    <line class="sc-rec-lim" x1="0" x2={W} y1={limitY} y2={limitY}></line>
+    <path class="sc-rec-path" d={recordPath(W, H)}></path>
+    <path class="sc-rec-br" d={`M${x - 7} -3 L${x - 7} ${H + 3} M${x + 7} -3 L${x + 7} ${H + 3}`}></path>
+  </svg>
+  <span class="sc-rec-read">
+    <span>tick {SHOT_TICK + k}</span>
+    <span class={speed < LIMIT ? "sc-rec-under" : ""}>CH1 {speed.toFixed(1)} u/s</span>
+  </span>
+</p>

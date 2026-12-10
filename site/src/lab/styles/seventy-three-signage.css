@@ -1,0 +1,1254 @@
+/* Lab variation "73 · Signage": the speed limit as French road signs at night. Overpass (after Highway Gothic) on
+   every sign, asphalt underneath, white road paint. Sign colours follow the road: autoroute blue for the way out,
+   white for direction, yellow for works. Green, amber and red keep their panel meaning. Scoped to .lab-73r. */
+
+.lab-73r {
+  --asphalt: #1c1d1f;
+  --verge: #232427;
+  --paint: #efeee7;
+  --sign: #f6f5f0;
+  --ink: #111214;
+  --blue: #1b4c9b;
+  --works: #ffc21a;
+  --sign-red: #d3161f;
+  --steel: #8d939a;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --text: #dcdad3;
+  --dim: #b4b1a8;
+  --face: "Overpass Variable", "Arial Narrow", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --led: "Doto Variable", "JetBrains Mono Variable", monospace;
+  --edge: clamp(16px, 3.4vw, 48px);
+  --col: 1320px;
+
+  /* Asphalt: light aggregate in a dark binder. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .86 0 0 0 0 .83 2.7 0 0 0 -1.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--asphalt);
+  color: var(--text);
+  font: 500 17px/1.5 var(--face);
+  overflow-x: hidden;
+}
+
+.lab-73r a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.lab-73r :focus-visible {
+  outline: 3px solid var(--works);
+  outline-offset: 4px;
+}
+.lab-73r code {
+  font: 500 0.88em/1 var(--mono);
+}
+.lab-73r b {
+  font-weight: 800;
+}
+.lab-73r .r-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the gantry ---------- */
+
+.lab-73r .r-top {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 76px var(--edge) 0;
+}
+/* The steel truss across the road, the panels hang from it. */
+.lab-73r .r-truss {
+  position: absolute;
+  top: -40px;
+  left: calc(-1 * var(--edge) - 2000px);
+  right: calc(-1 * var(--edge));
+  height: 20px;
+  background:
+    linear-gradient(var(--steel), var(--steel)) top / 100% 3px no-repeat,
+    linear-gradient(var(--steel), var(--steel)) bottom / 100% 3px no-repeat,
+    repeating-linear-gradient(60deg, transparent 0 10px, #6f757c 10px 12.5px, transparent 12.5px 23px),
+    repeating-linear-gradient(-60deg, transparent 0 10px, #6f757c 10px 12.5px, transparent 12.5px 23px);
+}
+.lab-73r .r-gantry {
+  position: relative;
+  flex: 1 1 auto;
+}
+.lab-73r .r-panels {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.lab-73r .r-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 14px;
+  min-width: 148px;
+  padding: 14px 16px 16px;
+  background: var(--blue);
+  color: #fff;
+  text-decoration: none;
+  outline: 2px solid #fff;
+  outline-offset: -6px;
+}
+/* Hangers up to the truss. */
+.lab-73r .r-panel::before,
+.lab-73r .r-panel::after {
+  content: "";
+  position: absolute;
+  top: -20px;
+  width: 4px;
+  height: 20px;
+  background: var(--steel);
+}
+.lab-73r .r-panel::before {
+  left: 22%;
+}
+.lab-73r .r-panel::after {
+  right: 22%;
+}
+.lab-73r .r-exit {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 3px 6px 1px;
+  background: #fff;
+  color: var(--blue);
+  font: 800 12px/1 var(--face);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lab-73r .r-panel-t {
+  font: 800 19px/1.05 var(--face);
+}
+.lab-73r .r-panel-arrow {
+  width: 26px;
+  height: 26px;
+}
+.lab-73r .r-panel:hover .r-panel-t,
+.lab-73r .r-panel:focus-visible .r-panel-t {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+/* The open lane: a green arrow on the lane signal over it. */
+.lab-73r .r-panel-dl {
+  min-width: 180px;
+}
+.lab-73r .r-lane-signal {
+  position: absolute;
+  top: -62px;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  background: #050505;
+  color: var(--ok);
+  outline: 2px solid var(--steel);
+}
+.lab-73r .r-lane-signal svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The town sign: white, red edge. */
+.lab-73r .r-town {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  padding: 10px 22px 12px;
+  background: var(--sign);
+  color: var(--ink);
+  text-decoration: none;
+  border: 7px solid var(--sign-red);
+  box-shadow: 0 0 0 3px var(--sign);
+}
+.lab-73r .r-town-name {
+  font: 900 34px/1 var(--face);
+  letter-spacing: 0.06em;
+}
+.lab-73r .r-town-sub {
+  margin-top: 4px;
+  font: 700 12px/1.2 var(--face);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- hero: the limit sign, and his speed painted on the road ---------- */
+
+.lab-73r .r-hero {
+  position: relative;
+  padding-top: clamp(40px, 7vw, 96px);
+}
+.lab-73r .r-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.85fr) 1.5fr;
+  align-items: end;
+  gap: clamp(24px, 5vw, 80px);
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: 0 var(--edge);
+}
+.lab-73r .r-mast {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lab-73r .r-limit {
+  --d: clamp(230px, 30vw, 440px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--d);
+  height: var(--d);
+  border: calc(var(--d) * 0.105) solid var(--sign-red);
+  border-radius: 50%;
+  background: var(--sign);
+  box-shadow: 0 0 0 calc(var(--d) * 0.016) var(--sign);
+  color: var(--ink);
+  font: 800 calc(var(--d) * 0.44) / 1 var(--face);
+  letter-spacing: -0.05em;
+}
+.lab-73r .r-limit span {
+  /* Overpass sits its figures low: lift them to the optical centre. */
+  transform: translate(-0.02em, 0.06em);
+}
+.lab-73r .r-sub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 18px;
+  padding: 10px 20px 9px;
+  background: var(--sign);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -6px;
+  font: 700 15px/1.2 var(--face);
+  text-align: center;
+}
+.lab-73r .r-sub b {
+  font: 900 28px/1 var(--face);
+  letter-spacing: 0.02em;
+}
+.lab-73r .r-post {
+  display: block;
+  width: 16px;
+  height: clamp(60px, 9vw, 130px);
+  background: linear-gradient(90deg, #5f646a, #b7bcc2 38%, #7a7f86);
+}
+
+.lab-73r .r-hero-copy {
+  padding-bottom: clamp(28px, 4vw, 60px);
+}
+.lab-73r .r-kicker {
+  margin: 0 0 10px;
+  color: var(--dim);
+  font: 700 14px/1.3 var(--face);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+/* GUIDE in road paint: stretched tall, as words on a road are, and worn. */
+.lab-73r .r-painted {
+  --fs: clamp(84px, 12.5vw, 214px);
+  display: inline-block;
+  margin: calc(var(--fs) * 0.62) 0 calc(var(--fs) * 0.08);
+  font: 800 var(--fs) / 0.78 var(--face);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transform: scaleY(1.75);
+  transform-origin: 0 100%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .115 0 0 0 0 .125 4.2 0 0 0 -2.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
+    var(--paint);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.lab-73r .r-lead {
+  max-width: 22em;
+  color: #ebe9e2;
+  font: 600 clamp(20px, 2vw, 26px) / 1.3 var(--face);
+}
+
+/* The road: edge lines, his speed in paint, the 73 line in dashes. */
+.lab-73r .r-road {
+  position: relative;
+  height: clamp(200px, 24vw, 340px);
+  background: var(--verge);
+  border-top: 6px solid var(--paint);
+  border-bottom: 6px solid var(--paint);
+}
+.lab-73r .r-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lab-73r .r-paint {
+  fill: none;
+  stroke-width: 8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lab-73r .r-paint-over {
+  stroke: var(--warn);
+}
+.lab-73r .r-paint-under {
+  stroke: var(--ok);
+}
+.lab-73r .r-limit-line {
+  stroke: var(--paint);
+  stroke-width: 7;
+  stroke-dasharray: 42 30;
+  vector-effect: non-scaling-stroke;
+}
+.lab-73r .r-shot-line {
+  stroke: var(--paint);
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+  vector-effect: non-scaling-stroke;
+}
+.lab-73r .r-road-tag {
+  position: absolute;
+  margin: 0;
+  padding: 5px 10px 3px;
+  background: var(--sign);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -5px;
+  font: 700 14px/1.2 var(--face);
+  white-space: nowrap;
+}
+.lab-73r .r-road-tag b {
+  font-weight: 900;
+}
+/* At the 73 line (y 203.6 of 300) and at his shot (tick 90 of 102). */
+.lab-73r .r-road-limit {
+  left: var(--edge);
+  top: 67.9%;
+  transform: translateY(calc(-100% - 10px));
+}
+.lab-73r .r-road-shot {
+  right: calc(100% - 88.2%);
+  bottom: 14px;
+  margin-right: 12px;
+  border-left: 6px solid var(--ok);
+}
+
+/* ---------- sections ---------- */
+
+.lab-73r .r-sec {
+  position: relative;
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: clamp(64px, 8vw, 112px) var(--edge);
+}
+/* Between sections: a give-way line across the road. */
+.lab-73r .r-sec + .r-sec::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--edge);
+  right: var(--edge);
+  height: 10px;
+  background: repeating-linear-gradient(90deg, var(--paint) 0 46px, transparent 46px 76px);
+}
+
+/* A direction sign: white, black line inset, pointed toward where it goes. */
+.lab-73r .r-dir {
+  --field: var(--sign);
+  --line: var(--ink);
+  --tip: 0.95em;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42em;
+  max-width: 100%;
+  margin: 0 0 clamp(32px, 4vw, 52px);
+  padding: 0.3em calc(var(--tip) + 0.5em) 0.24em 0.36em;
+  background: var(--field);
+  color: var(--ink);
+  font: 800 clamp(28px, 3.8vw, 52px) / 1.05 var(--face);
+  text-decoration: none;
+  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+}
+.lab-73r .r-dir::before,
+.lab-73r .r-dir::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  clip-path: polygon(0 0, calc(100% - var(--tip) + 0.06em) 0, 100% 50%, calc(100% - var(--tip) + 0.06em) 100%, 0 100%);
+}
+.lab-73r .r-dir::before {
+  inset: 5px 7px 5px 5px;
+  background: var(--line);
+}
+.lab-73r .r-dir::after {
+  inset: 8px 12px 8px 8px;
+  background: var(--field);
+}
+.lab-73r .r-dir-t {
+  min-width: 0;
+}
+.lab-73r .r-dir-arrow {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+}
+.lab-73r .r-dir-picto {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  --picto-cut: var(--sign);
+}
+/* A plain rectangle, no point. */
+.lab-73r .r-dir-plain {
+  --tip: 0em;
+  padding-right: 0.6em;
+}
+/* The route number: a yellow departmental cartouche. */
+.lab-73r .r-route {
+  flex: none;
+  padding: 0.3em 0.45em 0.16em;
+  background: var(--works);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+  font: 900 max(12px, 0.4em) / 1 var(--face);
+  letter-spacing: 0.04em;
+}
+#r-faq .r-route {
+  padding: 0.16em 0.7em 0.06em;
+  background: var(--blue);
+  color: #fff;
+  outline-color: #fff;
+  font: 900 0.62em/1 var(--face);
+}
+
+/* 01: the steps as lanes on an overhead sign. */
+.lab-73r .r-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 10px;
+  background: var(--blue);
+  color: #fff;
+  outline: 3px solid #fff;
+  outline-offset: -10px;
+  counter-reset: none;
+}
+.lab-73r .r-lane {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 18px 14px;
+  padding: 26px 26px 30px;
+}
+.lab-73r .r-lane + .r-lane {
+  border-left: 3px solid #fff;
+}
+.lab-73r .r-lane-arrow {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: clamp(56px, 6vw, 84px);
+  height: clamp(56px, 6vw, 84px);
+}
+.lab-73r .r-lane-n {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: #fff;
+  color: var(--blue);
+  font: 900 20px/1 var(--face);
+}
+.lab-73r .r-lane p {
+  font: 700 clamp(18px, 1.6vw, 21px) / 1.35 var(--face);
+}
+.lab-73r .r-lane code {
+  color: #fff;
+}
+/* The notes as plates under the sign. */
+.lab-73r .r-plates {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 18px;
+}
+.lab-73r .r-plates li {
+  padding: 15px 20px 14px;
+  background: var(--sign);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -6px;
+  font: 600 16px/1.4 var(--face);
+}
+
+/* 02: the panel on a message sign, its parts on a confirmation sign. */
+.lab-73r .r-read {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 4vw, 56px);
+}
+.lab-73r .r-vms {
+  padding: 14px;
+  background: #0a0b0c;
+  border: 3px solid #43474d;
+}
+.lab-73r .r-vms img {
+  width: 100%;
+}
+.lab-73r .r-vms figcaption {
+  margin-top: 10px;
+  color: #8e949b;
+  font: 500 12px/1.3 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lab-73r .r-confirm {
+  padding: 10px;
+  background: var(--sign);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -7px;
+}
+.lab-73r .r-parts li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 18px;
+  font: 700 19px/1.3 var(--face);
+}
+.lab-73r .r-parts li + li {
+  border-top: 2px solid var(--ink);
+}
+.lab-73r .r-marker {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--works);
+  color: var(--ink);
+  font: 900 18px/1 var(--face);
+}
+
+/* The verdicts as signs: a fluorescent board, a chevron board, a warning triangle. */
+.lab-73r .r-verdicts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+  gap: 22px;
+  margin-top: clamp(40px, 5vw, 64px);
+}
+.lab-73r .r-v {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px 30px 30px;
+  color: var(--ink);
+  outline: 3px solid var(--ink);
+  outline-offset: -10px;
+}
+.lab-73r .r-v-word {
+  font: 900 clamp(34px, 3.8vw, 56px) / 0.95 var(--face);
+  letter-spacing: 0.01em;
+}
+.lab-73r .r-v-text {
+  font: 700 18px/1.3 var(--face);
+}
+.lab-73r .r-v-ok {
+  background: var(--ok);
+  justify-content: flex-end;
+}
+.lab-73r .r-v-under {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: auto;
+  padding-bottom: 18px;
+}
+.lab-73r .r-v-disc {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 7px solid var(--sign-red);
+  border-radius: 50%;
+  background: var(--sign);
+  box-shadow: 0 0 0 2px var(--sign);
+  color: var(--ink);
+  font: 900 23px/1 var(--face);
+  letter-spacing: -0.04em;
+}
+.lab-73r .r-v-under-arrow {
+  width: 30px;
+  height: 30px;
+  color: var(--ink);
+}
+.lab-73r .r-v-warn {
+  background: var(--warn);
+  justify-content: flex-end;
+}
+.lab-73r .r-chevrons {
+  display: flex;
+  gap: 6px;
+  margin-bottom: auto;
+  padding-bottom: 18px;
+}
+.lab-73r .r-chevrons i {
+  width: 30px;
+  height: 44px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 46% 0, 100% 50%, 46% 100%, 0 100%, 54% 50%);
+}
+.lab-73r .r-v-bad {
+  align-items: center;
+  padding: 0;
+  outline: 0;
+}
+.lab-73r .r-tri {
+  position: relative;
+  display: block;
+  width: 168px;
+  height: 148px;
+}
+.lab-73r .r-tri-sign {
+  width: 100%;
+  height: 100%;
+}
+.lab-73r .r-tri-edge {
+  fill: var(--sign);
+  stroke: var(--sign-red);
+  stroke-width: 11;
+  stroke-linejoin: miter;
+}
+.lab-73r .r-tri-picto {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  color: var(--ink);
+}
+.lab-73r .r-v-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  margin-top: 14px;
+  padding: 18px 20px 20px;
+  background: var(--sign);
+  outline: 3px solid var(--ink);
+  outline-offset: -8px;
+  text-align: center;
+}
+.lab-73r .r-v-bad .r-v-word {
+  color: #c8141c;
+}
+
+/* The two timings on a variable message sign, in LED dots. */
+.lab-73r .r-pmv {
+  position: relative;
+  margin-top: clamp(40px, 5vw, 64px);
+  padding: 34px clamp(20px, 3vw, 40px) 26px;
+  background: #050606;
+  border: 3px solid #3c4046;
+}
+.lab-73r .r-pmv-label {
+  position: absolute;
+  top: -12px;
+  left: 20px;
+  padding: 3px 8px 1px;
+  background: var(--blue);
+  color: #fff;
+  font: 800 12px/1.2 var(--face);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lab-73r .r-pmv li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0.8em;
+  padding: 6px 0;
+  font: 700 clamp(22px, 2.9vw, 40px) / 1.15 var(--led);
+  font-variation-settings: "ROND" 100;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.lab-73r .r-pmv-ok {
+  color: var(--ok);
+}
+.lab-73r .r-pmv-warn {
+  color: var(--warn);
+}
+.lab-73r .r-pmv-a::before {
+  content: "→ ";
+}
+
+/* Three shots: speed-camera pictures. */
+.lab-73r .r-radar-plate {
+  display: block;
+  width: fit-content;
+  margin: calc(-1 * clamp(20px, 3vw, 36px)) 0 clamp(28px, 4vw, 44px) 0.5em;
+  padding: 8px 14px 6px;
+  background: var(--sign);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -5px;
+  font: 800 14px/1 var(--face);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lab-73r .r-cams {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+.lab-73r .r-cam {
+  padding: 10px 10px 14px;
+  background: #0a0b0c;
+  border: 3px solid #43474d;
+}
+.lab-73r .r-cam-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: #c9ccd0;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lab-73r .r-cam-tag {
+  padding: 4px 7px 3px;
+  color: var(--ink);
+  font: 900 13px/1 var(--face);
+  letter-spacing: 0.06em;
+}
+.lab-73r .r-cam-ok {
+  background: var(--ok);
+}
+.lab-73r .r-cam-warn {
+  background: var(--warn);
+}
+.lab-73r .r-cam img {
+  width: 100%;
+}
+.lab-73r .r-cam figcaption {
+  margin-top: 12px;
+  color: #ebe9e2;
+  font: 700 18px/1.3 var(--face);
+}
+
+/* 03: the controls; the keys as toll lanes. */
+.lab-73r .r-ctl {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  grid-template-areas: "intro fig" "tolls fig";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: clamp(24px, 3vw, 40px) clamp(24px, 4vw, 56px);
+}
+.lab-73r .r-ctl-intro {
+  grid-area: intro;
+  max-width: 16em;
+  color: #ebe9e2;
+  font: 700 clamp(22px, 2.4vw, 32px) / 1.25 var(--face);
+}
+.lab-73r .r-vms-ctl {
+  grid-area: fig;
+}
+.lab-73r .r-ctl-tolls {
+  grid-area: tolls;
+}
+.lab-73r .r-peage {
+  display: inline-block;
+  padding: 12px 28px 9px;
+  background: var(--blue);
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: -6px;
+  font: 900 24px/1 var(--face);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.lab-73r .r-tolls {
+  margin-top: 14px;
+}
+/* One booth per key; dashed lane lines between them. */
+.lab-73r .r-toll {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 0;
+}
+.lab-73r .r-toll + .r-toll {
+  background: repeating-linear-gradient(90deg, var(--paint) 0 26px, transparent 26px 46px) top / 100% 4px no-repeat;
+}
+.lab-73r .r-toll-key {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  background: #050606;
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: -6px;
+  font: 900 36px/1 var(--face);
+}
+.lab-73r .r-toll-mouse svg {
+  width: 42px;
+  height: 42px;
+  --picto-cut: #050606;
+}
+.lab-73r .r-toll dd {
+  font: 600 17px/1.45 var(--face);
+}
+
+/* 04: road works behind barrier stripes, then the detour. */
+.lab-73r .r-barrier {
+  display: block;
+  height: 26px;
+  margin: 0 0 clamp(40px, 5vw, 60px);
+  background: repeating-linear-gradient(-45deg, var(--works) 0 22px, var(--ink) 22px 44px);
+}
+.lab-73r .r-sec.r-works {
+  padding-block: clamp(40px, 5vw, 72px);
+}
+.lab-73r .r-works::before,
+.lab-73r .r-works + .r-sec::before {
+  display: none;
+}
+.lab-73r .r-works + .r-sec {
+  padding-top: clamp(40px, 5vw, 72px);
+}
+.lab-73r .r-barrier:last-child {
+  margin: clamp(40px, 5vw, 60px) 0 0;
+}
+.lab-73r .r-works-signs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+.lab-73r .r-works-signs li {
+  padding: 26px 30px 28px;
+  background: var(--works);
+  color: var(--ink);
+  outline: 3px solid var(--ink);
+  outline-offset: -9px;
+  font: 700 20px/1.35 var(--face);
+}
+.lab-73r .r-detour {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 2px 22px;
+  margin-top: 26px;
+  padding: 18px 26px 18px 28px;
+  background: var(--works);
+  color: var(--ink);
+  outline: 3px solid var(--ink);
+  outline-offset: -9px;
+  text-decoration: none;
+}
+.lab-73r .r-detour-k {
+  font: 900 14px/1 var(--face);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.lab-73r .r-detour-t {
+  grid-row: 2;
+  font: 900 34px/1.05 var(--face);
+}
+.lab-73r .r-detour-arrow {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  width: 44px;
+  height: 44px;
+}
+.lab-73r .r-detour:hover .r-detour-t,
+.lab-73r .r-detour:focus-visible .r-detour-t {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+/* FAQ: information signs. */
+.lab-73r .r-infos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+.lab-73r .r-info {
+  padding: 30px 34px 34px;
+  background: var(--blue);
+  color: #fff;
+  outline: 3px solid #fff;
+  outline-offset: -10px;
+}
+.lab-73r .r-info dt {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 16px;
+  font: 800 24px/1.15 var(--face);
+}
+.lab-73r .r-info-i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: #fff;
+  color: var(--blue);
+  font: 900 36px/1 var(--face);
+}
+.lab-73r .r-info dd {
+  margin-top: 16px;
+  padding-left: 64px;
+  font: 500 17px/1.5 var(--face);
+}
+.lab-73r .r-info code {
+  color: #fff;
+}
+
+/* How it's checked: the numbers where a confirmation sign puts the distances. */
+.lab-73r .r-check-lead {
+  max-width: 26em;
+  margin-bottom: 30px;
+  color: #ebe9e2;
+  font: 700 clamp(22px, 2.4vw, 30px) / 1.3 var(--face);
+}
+.lab-73r .r-facts {
+  max-width: 860px;
+}
+.lab-73r .r-facts div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 24px;
+  padding: 16px 22px 12px;
+}
+.lab-73r .r-facts div + div {
+  border-top: 2px solid var(--ink);
+}
+.lab-73r .r-facts dt {
+  font: 700 19px/1.3 var(--face);
+}
+.lab-73r .r-facts dd {
+  font: 900 clamp(36px, 4.6vw, 64px) / 1 var(--face);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* The findings as roadside markers: a PR plate, the finding, its state. */
+.lab-73r .r-markers {
+  margin-top: clamp(40px, 5vw, 64px);
+}
+.lab-73r .r-markers a {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 0;
+  text-decoration: none;
+  background: repeating-linear-gradient(90deg, #a9a79f 0 22px, transparent 22px 40px) top / 100% 3px no-repeat;
+}
+.lab-73r .r-pr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px 0 6px;
+  background: var(--sign);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -5px;
+  font: 900 26px/1 var(--face);
+  font-variant-numeric: tabular-nums;
+}
+.lab-73r .r-pr span {
+  font: 800 11px/1.2 var(--face);
+  letter-spacing: 0.14em;
+}
+.lab-73r .r-marker-t {
+  color: #ebe9e2;
+  font: 600 18px/1.35 var(--face);
+}
+.lab-73r .r-markers a:hover .r-marker-t,
+.lab-73r .r-markers a:focus-visible .r-marker-t {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.lab-73r .r-state {
+  padding: 6px 10px 4px;
+  font: 800 13px/1 var(--face);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lab-73r .r-state-fixed {
+  background: var(--sign);
+  color: var(--ink);
+}
+.lab-73r .r-state-added {
+  background: var(--blue);
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.lab-73r .r-state-checked {
+  color: var(--paint);
+  box-shadow: inset 0 0 0 2px var(--paint);
+}
+.lab-73r .r-state-fact {
+  background: var(--ink);
+  color: var(--paint);
+}
+.lab-73r .r-check-foot {
+  margin: 26px 0 30px;
+  padding-top: 22px;
+  background: repeating-linear-gradient(90deg, #a9a79f 0 22px, transparent 22px 40px) top / 100% 3px no-repeat;
+}
+.lab-73r .r-dir.r-dir-link {
+  --field: var(--blue);
+  --line: #fff;
+  padding-left: 0.62em;
+  color: #fff;
+  font-size: clamp(24px, 2.6vw, 34px);
+}
+.lab-73r .r-dir-link:hover .r-dir-t,
+.lab-73r .r-dir-link:focus-visible .r-dir-t {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- leaving town ---------- */
+
+.lab-73r .r-foot {
+  position: relative;
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: clamp(64px, 8vw, 110px) var(--edge) 90px;
+}
+.lab-73r .r-foot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--edge);
+  right: var(--edge);
+  height: 6px;
+  background: var(--paint);
+}
+.lab-73r .r-foot-signs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 40px;
+  margin-bottom: 40px;
+}
+/* End of the limit: grey figures, black bars across. */
+.lab-73r .r-limit-end {
+  --d: clamp(150px, 14vw, 200px);
+  border: calc(var(--d) * 0.02) solid var(--ink);
+  color: #8b9097;
+  overflow: hidden;
+}
+.lab-73r .r-limit-end::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 7px);
+  -webkit-mask: linear-gradient(-45deg, transparent 39%, #000 39% 61%, transparent 61%);
+  mask: linear-gradient(-45deg, transparent 39%, #000 39% 61%, transparent 61%);
+}
+/* The town's exit sign: struck through in red. */
+.lab-73r .r-town-exit {
+  position: relative;
+  padding: 18px 34px;
+}
+.lab-73r .r-town-exit .r-town-name {
+  font-size: 48px;
+}
+.lab-73r .r-town-exit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 5px),
+    var(--sign-red) calc(50% - 5px) calc(50% + 5px),
+    transparent calc(50% + 5px)
+  );
+}
+.lab-73r .r-credits {
+  max-width: 52em;
+  color: var(--dim);
+  font: 500 15px/1.55 var(--face);
+}
+
+/* ---------- narrower ---------- */
+
+@media (max-width: 1100px) {
+  .lab-73r .r-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lab-73r .r-town {
+    align-self: flex-start;
+    order: 2;
+  }
+  .lab-73r .r-panels {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 860px) {
+  .lab-73r .r-hero-grid,
+  .lab-73r .r-read,
+  .lab-73r .r-ctl {
+    grid-template-columns: 1fr;
+  }
+  .lab-73r .r-hero-grid {
+    justify-items: start;
+  }
+  .lab-73r .r-mast {
+    align-items: flex-start;
+  }
+  .lab-73r .r-post {
+    margin-left: calc(var(--d, 230px) / 2);
+  }
+  .lab-73r .r-lanes {
+    grid-template-columns: 1fr;
+  }
+  .lab-73r .r-lane + .r-lane {
+    border-left: 0;
+    border-top: 3px solid #fff;
+  }
+  .lab-73r .r-lane {
+    grid-template-columns: auto auto 1fr;
+    grid-template-rows: auto;
+    align-items: center;
+    padding: 20px 18px;
+  }
+  .lab-73r .r-lane-arrow {
+    grid-column: auto;
+    width: 46px;
+    height: 46px;
+  }
+  .lab-73r .r-plates,
+  .lab-73r .r-verdicts,
+  .lab-73r .r-cams,
+  .lab-73r .r-works-signs,
+  .lab-73r .r-infos {
+    grid-template-columns: 1fr;
+  }
+  .lab-73r .r-ctl {
+    grid-template-areas: "intro" "fig" "tolls";
+    grid-template-rows: auto;
+  }
+  .lab-73r .r-toll {
+    grid-template-columns: 60px 1fr;
+    gap: 16px;
+  }
+  .lab-73r .r-toll-key {
+    width: 60px;
+    height: 60px;
+    font-size: 30px;
+  }
+}
+
+@media (max-width: 560px) {
+  .lab-73r {
+    font-size: 16px;
+  }
+  .lab-73r .r-top {
+    padding-top: 64px;
+  }
+  .lab-73r .r-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 8px;
+  }
+  .lab-73r .r-panel {
+    min-width: 0;
+  }
+  .lab-73r .r-panel-dl {
+    grid-column: 1 / -1;
+    margin-top: 34px;
+  }
+  .lab-73r .r-lane-signal {
+    top: -42px;
+  }
+  .lab-73r .r-panel-t {
+    font-size: 17px;
+  }
+  .lab-73r .r-town-name {
+    font-size: 28px;
+  }
+  .lab-73r .r-road-shot {
+    right: 8px;
+    margin: 0;
+    font-size: 13px;
+  }
+  .lab-73r .r-road-limit {
+    top: 12px;
+    transform: none;
+  }
+  .lab-73r .r-info {
+    padding: 26px 24px 28px;
+  }
+  .lab-73r .r-info dd {
+    padding-left: 0;
+  }
+  .lab-73r .r-markers a {
+    grid-template-columns: 58px 1fr;
+    gap: 8px 16px;
+  }
+  .lab-73r .r-state {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .lab-73r .r-facts div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .lab-73r .r-dir {
+    font-size: 26px;
+  }
+  .lab-73r .r-route,
+  #r-faq .r-route {
+    padding: 6px 8px 4px;
+    font-size: 13px;
+  }
+  .lab-73r .r-detour-t {
+    font-size: 26px;
+  }
+}

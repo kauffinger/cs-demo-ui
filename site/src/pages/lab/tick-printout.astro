@@ -1,0 +1,418 @@
+---
+// Lab variation: Tick 195303, printed. A dot-matrix printer ran the decoded demo onto green-bar tractor-feed
+// paper: one record per tick from 195290 to 195315 with KSCERATO's real speed and keys in the left column, his
+// counter-strafe as a character bar chart, and his shot (tick 195303) in an asterisk banner.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import Rec from "../../lab/tick-printout/Rec.astro";
+import Sheet from "../../lab/tick-printout/Sheet.astro";
+import "../../lab/styles/tick-printout.css";
+import {
+  MEANING,
+  NAME,
+  checked,
+  credits,
+  download,
+  examples,
+  faq,
+  guide,
+  latestFindings,
+  nav,
+} from "../../lab/content";
+import { BUTTONS, FIRST, KEYS, LAST, LIMIT, MAX_SPEED, accurateSpeed, judge, speedAt, timingText } from "../../lib/trace";
+
+const found = await latestFindings(8);
+const SHOT_TICK = 195303;
+const START = 195290;
+const END = SHOT_TICK + LAST;
+const shot = timingText(judge(0)); // "stopped 31 ms before"
+
+// The records in file order, one per tick, as in Tick 195303.
+const msgs = [
+  ["header", "CDemoFileHeader"],
+  ["nav", "CNETMsg_SignonState"],
+  ["hero", "CSVCMsg_ServerInfo"],
+  ["get", "CSVCMsg_CreateStringTable"],
+  ["watch", "CSVCMsg_UserMessage"],
+  ["notes", "CSVCMsg_Print"],
+  ["read", "CSVCMsg_PacketEntities"],
+  ["slow", "CDemoConsoleCmd"],
+  ["s1", "CDemoUserCmd"],
+  ["s2", "CDemoUserCmd"],
+  ["s3", "CDemoUserCmd"],
+  ["s4", "CDemoUserCmd"],
+  ["s5", "CDemoUserCmd"],
+  ["shot", "CSVCMsg_GameEvent"],
+  ["timings", "CSVCMsg_UserMessage"],
+  ["examples", "CSVCMsg_PacketEntities"],
+  ["controls", "CDemoConsoleCmd"],
+  ["problems", "CSVCMsg_Print"],
+  ["faq0", "CUserMessageSayText2"],
+  ["faq1", "CUserMessageSayText2"],
+  ["faq2", "CUserMessageSayText2"],
+  ["faq3", "CUserMessageSayText2"],
+  ["checked", "CDemoFileInfo"],
+  ["findings", "CDemoStringTables"],
+  ["credits", "CUserMessageTextMsg"],
+  ["stop", "CDemoStop"],
+] as const;
+if (START + msgs.length - 1 !== END) throw new Error("tick-printout.astro: the records must end on the trace's last tick");
+if (msgs.findIndex(([id]) => id === "shot") !== SHOT_TICK - START) throw new Error("tick-printout.astro: the shot must be 195303");
+const r = (id: string) => {
+  const i = msgs.findIndex(([m]) => m === id);
+  return { tick: START + i, msg: msgs[i][1] };
+};
+
+// The job banner: COPE in 5x7 block letters, each dot printed as its own letter, twice.
+const GLYPHS: Record<string, string[]> = {
+  C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  P: ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+};
+const banner = Array.from({ length: 7 }, (_, row) =>
+  [...NAME].map((ch) => [...GLYPHS[ch][row]].map((d) => (d === "#" ? ch + ch : "  ")).join("")).join("  "),
+).join("\n");
+const rule = "*".repeat(64);
+
+// The strafe as a character bar chart: one line per tick, a column of ':' at the limit.
+const UNIT = 5; // u/s per character
+const WIDTH = Math.ceil(MAX_SPEED / UNIT);
+const LIM_COL = Math.floor(LIMIT / UNIT);
+const notes: Record<number, string> = {
+  195298: "running, A held",
+  195299: "D: the counter-strafe",
+  195300: "braking",
+  195301: `under ${Math.round(LIMIT)} u/s. Accurate from here.`,
+  195302: "wait for it",
+};
+const keysAt = (at: number) => KEYS.filter(([, bit]) => BUTTONS[at - FIRST] & bit).map(([k]) => k).join(" ");
+const chart = Array.from({ length: END - START + 1 }, (_, i) => {
+  const tick = START + i;
+  const speed = speedAt(tick - SHOT_TICK);
+  const len = Math.round(speed / UNIT);
+  const cells = Array.from({ length: WIDTH }, (_, c) => (c === LIM_COL ? ":" : c < len ? "#" : " "));
+  return {
+    tick,
+    speed: speed.toFixed(1).padStart(5, " "),
+    keys: keysAt(tick - SHOT_TICK).padEnd(3, " "),
+    // Split at the limit column, so the ':' prints in black ink through a coloured bar.
+    before: cells.slice(0, LIM_COL).join(""),
+    after: cells.slice(LIM_COL + 1).join("").trimEnd(),
+    ok: accurateSpeed(speed),
+    note: notes[tick] ?? "",
+    shot: tick === SHOT_TICK,
+  };
+});
+const ruler = `${"TICK".padEnd(8)}${"SPEED".padEnd(11)}${"KEY".padEnd(5)}${"0".padEnd(LIM_COL)}${String(Math.round(LIMIT)).padEnd(WIDTH - LIM_COL - 3)}${MAX_SPEED} u/s`;
+const shotSpeed = speedAt(0);
+// The shot's line, in an asterisk banner as wide as the chart.
+const BW = 24 + WIDTH;
+const stars = "*".repeat(BW);
+const fires = `*  ${SHOT_TICK}  KSCERATO FIRES  ${shotSpeed.toFixed(1)} u/s  +attack`.padEnd(BW - 1) + "*";
+const verdictTail = `  ${shot}`.padEnd(BW - 1 - "*  ACCURATE".length) + "*";
+
+const SHEETS = 8;
+const stateTone = (state: string) => (/^Fixed/.test(state) ? "ink-ok" : /^Open/.test(state) ? "ink-warn" : "");
+const helpTopics = ["VAC", "MY_SCREEN", "ACCURATE", "MAC_LINUX"];
+const command = (label: string) => label.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+---
+
+<LabPage slug="tick-printout" title="Tick · Printout" themeColor="#1c1a17" bodyClass="lab-print">
+  <div class="pr-printer" aria-hidden="true">
+    <span class="pr-printer-name">COPE-9 · DOT MATRIX</span>
+    <span class="pr-printer-lamp"><i></i> ON LINE</span>
+    <span class="pr-printer-form">FORM: GREEN-BAR · 9 PIN · 4-COLOUR RIBBON</span>
+  </div>
+
+  <main class="pr-paper">
+    <!-- 1: the job's banner page -->
+    <Sheet page={1} of={SHEETS} tick={r("header").tick} as="header" class="pr-banner">
+      <Rec {...r("header")}>
+        <p class="pr-job">
+          <span>JOB {SHOT_TICK}</span><span>guide.dem</span><span>{END - START + 1} TICKS</span>
+        </p>
+        <pre class="pr-stars" aria-hidden="true">{rule}</pre>
+        <pre class="pr-block" aria-hidden="true">{banner}</pre>
+        <p class="pr-name"><a href="/">{NAME}</a> <span class="pr-meaning">{MEANING}</span></p>
+        <pre class="pr-stars" aria-hidden="true">{rule}</pre>
+        <dl class="pr-jobinfo">
+          <div><dt>USER</dt><dd>YOU</dd></div>
+          <div><dt>PRINTER</dt><dd>COPE-9</dd></div>
+          <div><dt>FIRST TICK</dt><dd>{START}</dd></div>
+          <div><dt>LAST TICK</dt><dd>{END}</dd></div>
+          <div><dt>EXCUSES</dt><dd>NOT ACCEPTED</dd></div>
+        </dl>
+      </Rec>
+      <Rec {...r("nav")} as="nav" label="Site">
+        <p class="pr-route-h">ROUTE TO</p>
+        <ul class="pr-route">
+          {
+            nav.map((n) => (
+              <li>
+                <a href={n.href} aria-current={n.href === "/guide/" ? "page" : undefined}>
+                  {command(n.label)}
+                </a>
+              </li>
+            ))
+          }
+          <li><a href={download.href} class="ink-ok">{command(download.label)}</a></li>
+        </ul>
+      </Rec>
+    </Sheet>
+
+    <!-- 2: the guide -->
+    <Sheet page={2} of={SHEETS} tick={r("hero").tick}>
+      <Rec {...r("hero")}>
+        <p class="pr-cmd">PLAYDEMO GUIDE</p>
+        <h1 class="pr-h1">{guide.title}</h1>
+        <p class="pr-lead">{guide.description}</p>
+      </Rec>
+      <Rec {...r("get")}>
+        <a href={download.href} class="pr-coupon">
+          <span class="pr-coupon-cut" aria-hidden="true">- - TEAR HERE - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span>
+          <span class="pr-coupon-word">{download.label} for Windows</span>
+          <span class="pr-coupon-sub">FREE · CS2 AND CS:GO · $0</span>
+          <span class="pr-coupon-url">github.com/kauffinger/cs-demo-ui/releases/latest</span>
+        </a>
+      </Rec>
+      <Rec {...r("watch")} as="section">
+        <p class="pr-cmd">EXEC {command(guide.watch.title)}</p>
+        <h2 class="pr-h2">{guide.watch.title}</h2>
+        <ol class="pr-steps pr-ink">
+          {
+            guide.watch.steps.map((s, i) => (
+              <li>
+                <span class="pr-n">{String(i + 1).padStart(2, "0")}.</span>
+                <span set:html={s} />
+              </li>
+            ))
+          }
+        </ol>
+      </Rec>
+      <Rec {...r("notes")}>
+        <ul class="pr-notes pr-ink">
+          {
+            guide.watch.notes.map((n, i) => (
+              <li>
+                <span class="pr-n" aria-hidden="true">{i < 2 ? "!!" : "**"}</span>
+                <span set:html={n} />
+              </li>
+            ))
+          }
+        </ul>
+      </Rec>
+    </Sheet>
+
+    <!-- 3: read the panel -->
+    <Sheet page={3} of={SHEETS} tick={r("read").tick}>
+      <Rec {...r("read")} as="section">
+        <p class="pr-cmd">EXEC {command(guide.read.title)}</p>
+        <h2 class="pr-h2">{guide.read.title}</h2>
+        <div class="pr-split">
+          <figure class="pr-photo">
+            <Image src={guide.read.image.src} alt={guide.read.image.alt} widths={[440, 852]} sizes="(min-width: 1000px) 420px, 90vw" />
+          </figure>
+          <div>
+            <ol class="pr-parts pr-ink">
+              {
+                guide.read.parts.map((p, i) => (
+                  <li>
+                    <span class="pr-n">({i + 1})</span>
+                    <span set:html={p} />
+                  </li>
+                ))
+              }
+            </ol>
+            <p class="pr-sub">VERDICTS · 4-COLOUR RIBBON</p>
+            <table class="pr-verdicts">
+              <tbody>
+                {
+                  guide.read.verdicts.map((v) => (
+                    <tr>
+                      <th scope="row" class={`pr-word ink-${v.tone}`}>{v.word}</th>
+                      <td>{v.text}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </Rec>
+    </Sheet>
+
+    <!-- 4: the strafe, tick by tick, and the shot -->
+    <Sheet page={4} of={SHEETS} tick={r("slow").tick} class="pr-strafe">
+      <Rec {...r("slow")}>
+        <p class="pr-cmd">DEMO_TIMESCALE 0.1</p>
+        <h2 class="pr-h2">The strafe</h2>
+        <p class="pr-body">KSCERATO's counter-strafe. Nuke, round 22, AK-47. One line per tick.</p>
+      </Rec>
+      <div class="pr-chart-wrap" role="img" aria-label={`KSCERATO's speed tick by tick: over ${Math.round(LIMIT)} u/s until two ticks before his shot, then under it. He fires at 2 u/s.`}>
+        <pre class="pr-chart" aria-hidden="true"><span class="pr-ruler">{ruler}</span>
+{chart.map((c) =>
+  c.shot ? (
+    <span class="pr-shot">{`${stars}\n${fires}\n*  `}<b class="ink-ok">ACCURATE</b>{`${verdictTail}\n${stars}\n`}</span>
+  ) : (
+    <span class={`pr-line ${c.note ? "has-note" : ""}`}>{`${c.tick}  ${c.speed} u/s  ${c.keys}  `}<span class={c.ok ? "ink-ok" : "ink-warn"}>{c.before}</span>:<span class={c.ok ? "ink-ok" : "ink-warn"}>{c.after}</span>{c.note && <span class="pr-note">{`${"".padEnd(WIDTH - LIM_COL - 1 - c.after.length)}  < ${c.note}`}</span>}{"\n"}</span>
+  ),
+)}</pre>
+      </div>
+      <Rec {...r("shot")} as="section" label="The shot">
+        <p class="pr-shotline">
+          <span class="pr-shot-n">{Math.round(shotSpeed)} u/s</span>
+          <span class="pr-word ink-ok">ACCURATE</span>
+          <span class="pr-shot-t">{shot}</span>
+        </p>
+      </Rec>
+      <Rec {...r("timings")}>
+        <dl class="pr-timings">
+          {
+            guide.read.timings.map((t) => (
+              <div>
+                <dt class={`ink-${t.tone}`}>"{t.quote}"</dt>
+                <dd>{t.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </Rec>
+    </Sheet>
+
+    <!-- 5: the three states, and the controls -->
+    <Sheet page={5} of={SHEETS} tick={r("examples").tick}>
+      <Rec {...r("examples")}>
+        <p class="pr-cmd">SCREENSHOT · GRAPHICS MODE</p>
+        <ul class="pr-ex">
+          {
+            examples.map((e) => (
+              <li>
+                <figure>
+                  <div class="pr-dots">
+                    <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 900px) 260px, 80vw" />
+                  </div>
+                  <figcaption>
+                    <span class={`pr-word ink-${e.tone}`}>{e.tag}</span> {e.caption}
+                  </figcaption>
+                </figure>
+              </li>
+            ))
+          }
+        </ul>
+      </Rec>
+      <Rec {...r("controls")} as="section">
+        <p class="pr-cmd">EXEC {command(guide.controls.title)}</p>
+        <h2 class="pr-h2">{guide.controls.title}</h2>
+        <p class="pr-body">{guide.controls.intro}</p>
+        <div class="pr-split">
+          <figure class="pr-photo pr-photo-r">
+            <Image src={guide.controls.image.src} alt={guide.controls.image.alt} widths={[440, 852]} sizes="(min-width: 1000px) 420px, 90vw" />
+          </figure>
+          <ul class="pr-binds pr-ink">
+            {
+              guide.controls.items.map((item) => (
+                <li>
+                  <span class="pr-key">{item.key || "CLICK"}</span>
+                  <span set:html={item.html} />
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </Rec>
+    </Sheet>
+
+    <!-- 6: problems and help -->
+    <Sheet page={6} of={SHEETS} tick={r("problems").tick}>
+      <Rec {...r("problems")} as="section">
+        <p class="pr-cmd">EXEC {command(guide.problems.title)}</p>
+        <h2 class="pr-h2">{guide.problems.title}</h2>
+        <ul class="pr-notes pr-ink">
+          {
+            guide.problems.items.map((p) => (
+              <li>
+                <span class="pr-n" aria-hidden="true">!!</span>
+                <span set:html={p} />
+              </li>
+            ))
+          }
+        </ul>
+        <p class="pr-more"><a href={guide.full.href}>{guide.full.label} &rarr;</a></p>
+      </Rec>
+      {
+        faq.map((f, i) => (
+          <Rec {...r(`faq${i}`)} as={i === 0 ? "section" : "div"} label={i === 0 ? "FAQ" : undefined}>
+            {i === 0 && <h2 class="pr-h2">FAQ</h2>}
+            <p class="pr-cmd">HELP {helpTopics[i]}</p>
+            <h3 class="pr-h3">{f.q}</h3>
+            <p class="pr-body" set:html={f.a} />
+          </Rec>
+        ))
+      }
+    </Sheet>
+
+    <!-- 7: how it's checked -->
+    <Sheet page={7} of={SHEETS} tick={r("checked").tick}>
+      <Rec {...r("checked")} as="section">
+        <p class="pr-cmd">EXEC HOW_ITS_CHECKED</p>
+        <h2 class="pr-h2">{checked.title}</h2>
+        <p class="pr-body">{checked.lead}</p>
+        <dl class="pr-stats">
+          {
+            checked.facts.map((f) => (
+              <div>
+                <dt>{f.value}</dt>
+                <dd>{f.label}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </Rec>
+      <Rec {...r("findings")}>
+        <p class="pr-cmd">FINDINGS --LATEST {found.rows.length} · {found.total} ON FILE</p>
+        <table class="pr-find">
+          <thead>
+            <tr>
+              <th scope="col">NO.</th>
+              <th scope="col">FINDING</th>
+              <th scope="col">STATE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              found.rows.map((f) => (
+                <tr>
+                  <td class="pr-find-n">
+                    <a href={f.href}>{String(f.number).padStart(3, "0")}</a>
+                  </td>
+                  <td>
+                    <a href={f.href} set:html={f.html} />
+                  </td>
+                  <td class={`pr-find-s ${stateTone(f.state)}`}>{f.state.toUpperCase()}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <p class="pr-more">
+          The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> · <a href={checked.full.href}
+            >{checked.full.label}</a
+          >
+        </p>
+      </Rec>
+    </Sheet>
+
+    <!-- 8: end of job -->
+    <Sheet page={8} of={SHEETS} tick={r("credits").tick} as="footer" class="pr-last">
+      <Rec {...r("credits")}>
+        <p class="pr-credits" set:html={credits.html} />
+      </Rec>
+      <Rec {...r("stop")}>
+        <pre class="pr-stars" aria-hidden="true">{rule}</pre>
+        <p class="pr-end">END OF JOB {SHOT_TICK} · {END - START + 1} TICKS · {SHEETS} PAGES</p>
+        <pre class="pr-stars" aria-hidden="true">{rule}</pre>
+      </Rec>
+    </Sheet>
+  </main>
+</LabPage>

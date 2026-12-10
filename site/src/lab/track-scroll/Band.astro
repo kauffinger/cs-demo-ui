@@ -1,0 +1,27 @@
+---
+// A section's heading band: its colour and the heading's width are KSCERATO's speed at the tick the section
+// starts at, and the meta line says which tick that is and how far he has run.
+import type { Arrival } from "./run";
+
+interface Props {
+  at: Arrival;
+  id: string;
+  title: string;
+  n?: string;
+}
+
+const { at, id, title, n } = Astro.props;
+// Font size by length, so the heading spans its band at top speed.
+const len = Math.max(3, Math.min(20, title.replace(/\s/g, "").length + Math.ceil((title.split(/\s+/).length - 1) * 0.4)));
+---
+
+<div class={`tsc-band c-${at.tone}`}>
+  <p class="tsc-meta" aria-hidden="true">
+    {n && <span class="tsc-meta-n">{n}</span>}
+    <span>Tick {at.tick}</span>
+    <span>{at.speed.toFixed(1)} u/s</span>
+    <span>{at.dist.toFixed(1)} u run</span>
+    <span>{at.keys}</span>
+  </p>
+  <h2 id={id} class={`tsc-h ${at.w}`} data-len={len}>{title}</h2>
+</div>

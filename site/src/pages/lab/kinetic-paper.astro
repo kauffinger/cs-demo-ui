@@ -1,0 +1,289 @@
+---
+// Lab variation "Kinetic · Paper": width is speed, on a Swiss grid. Paper, black, one face (Archivo), twelve columns
+// you can faintly see. Fig. 0 sets the title at six ticks of KSCERATO's stop, one row per tick; past the width of the
+// 73 u/s limit a word is amber. Where the browser has scroll-driven animations and motion is welcome, every heading
+// scrolls in at his speed and brakes as he did (../../lab/kinetic-paper/keyframes.mjs). No JS.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import Head from "../../lab/kinetic-paper/Head.astro";
+import Word from "../../lab/kinetic-paper/Word.astro";
+import { SHOT_TICK, stop } from "../../lab/kinetic-paper/stop";
+import "../../lab/styles/kinetic-paper.css";
+import { MEANING, NAME, checked, credits, download, examples, faq, guide, latestFindings, nav } from "../../lab/content";
+import { judge, timingText } from "../../lib/trace";
+
+const found = await latestFindings(8);
+const pad = (n: number) => String(n).padStart(2, "0");
+const verdict = timingText(judge(0)); // "stopped 31 ms before"
+const ms = (n: number) => (n === 0 ? "0 ms" : `${n < 0 ? "−" : "+"}${Math.abs(n)} ms`);
+---
+
+<LabPage slug="kinetic-paper" title="Kinetic · Paper" themeColor="#f4f3ef" bodyClass="lab-kp">
+  <div class="kp-page">
+    <div class="kp-grid kp-guides" aria-hidden="true">
+      {Array.from({ length: 12 }, () => <i />)}
+    </div>
+
+    <header class="kp-grid kp-top">
+      <p class="kp-brand"><a href="/">{NAME}</a></p>
+      <p class="kp-brand-sub">{MEANING}</p>
+      <nav class="kp-nav" aria-label="Site">
+        <ul>
+          {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        </ul>
+      </nav>
+      <p class="kp-dl"><a href={download.href}>{download.label} ↓</a></p>
+    </header>
+
+    <main id="main">
+      <!-- 00: Fig. 0, the title at six ticks of his stop. -->
+      <section class="kp-grid kp-hero" aria-labelledby="kp-title">
+        <p class="kp-kicker">00 — {guide.title}</p>
+        <p class="kp-kicker kp-kicker-r">
+          Fig. 0 — Width = speed. KSCERATO's last six ticks before his shot, FURIA vs NaVi, Nuke, round 22.
+        </p>
+
+        <div class="kp-stack">
+          {
+            stop.map((t) => (
+              <div class:list={["kp-row", `kp-t${t.rel}`, t.ok ? "is-ok" : "is-moving"]} aria-hidden={t.rel === 0 ? undefined : "true"}>
+                <p class="kp-row-cap" aria-hidden="true">
+                  <span class="kp-row-ms">{ms(t.ms)}</span>
+                  <span>{t.speed.toFixed(1)} u/s</span>
+                  <span>{t.keys}</span>
+                  <span class={t.ok ? "kp-ok" : "kp-warn"}>{t.ok ? "ACCURATE" : "MOVING"}</span>
+                </p>
+                {t.rel === 0 ? (
+                  <Word text={guide.title} as="h1" id="kp-title" class="kp-ruled" />
+                ) : (
+                  <Word text={guide.title} class="kp-ruled" />
+                )}
+              </div>
+            ))
+          }
+
+          <div class="kp-axis" aria-hidden="true">
+            <p class="kp-axis-cap">Width = speed</p>
+            <div class="kp-ruler kp-r-36">
+              <span class="kp-mark kp-mark-0"><span class="kp-mark-w">{guide.title}</span><span class="kp-mark-l"
+                  >0 u/s<small>62%</small></span
+                ></span
+              >
+              <span class="kp-mark kp-mark-lim"><span class="kp-mark-w">{guide.title}</span><span class="kp-mark-l"
+                  >73 u/s<small>the limit</small></span
+                ></span
+              >
+              <span class="kp-mark kp-mark-max"><span class="kp-mark-w">{guide.title}</span><span class="kp-mark-l"
+                  >215 u/s<small>125%</small></span
+                ></span
+              >
+            </div>
+          </div>
+
+          <div class="kp-side">
+            <p class="kp-lead">{guide.description}</p>
+            <p class="kp-hero-dl"><a href={download.href}>Download for Windows ↓</a></p>
+            <p class="kp-scroll">Scroll: every heading comes in at his speed and stops as he did.</p>
+          </div>
+
+          <div class="kp-stopped">
+            <p class="kp-stopped-v">{verdict}</p>
+            <p class="kp-stopped-t">{guide.read.timings[0].text}</p>
+            <p class="kp-stopped-n">Under 73 u/s from tick {SHOT_TICK - 2}. The shot: tick {SHOT_TICK}.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01 Watch a demo -->
+      <section class="kp-grid kp-sec" aria-labelledby="kp-01">
+        <Head n="01" id="kp-01" title={guide.watch.title} />
+        <div class="kp-body">
+          <ol class="kp-steps">
+            {
+              guide.watch.steps.map((s, i) => (
+                <li>
+                  <span class="kp-step-n" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <p set:html={s} />
+                </li>
+              ))
+            }
+          </ol>
+          <ul class="kp-notes">
+            {guide.watch.notes.map((n) => <li set:html={n} />)}
+          </ul>
+        </div>
+      </section>
+
+      <!-- 02 Read the panel -->
+      <section class="kp-grid kp-sec" aria-labelledby="kp-02">
+        <Head n="02" id="kp-02" title={guide.read.title} />
+        <div class="kp-body">
+          <figure class="kp-fig kp-fig-parts">
+            <Image src={guide.read.image.src} alt={guide.read.image.alt} widths={[520, 852]} sizes="(min-width: 900px) 560px, 100vw" />
+            <figcaption><span class="kp-fign">Fig. 1</span> The panel, five parts</figcaption>
+          </figure>
+          <ol class="kp-parts">
+            {
+              guide.read.parts.map((p, i) => (
+                <li>
+                  <span class="kp-part-n" aria-hidden="true">{i + 1}</span>
+                  <span set:html={p} />
+                </li>
+              ))
+            }
+          </ol>
+
+          <ul class="kp-verdicts">
+            {
+              guide.read.verdicts.map((v) => (
+                <li>
+                  <span class={`kp-v-word kp-${v.tone}`}>{v.word}</span>
+                  <span class="kp-v-text">{v.text}</span>
+                </li>
+              ))
+            }
+          </ul>
+
+          <ul class="kp-timings">
+            {
+              guide.read.timings.map((t) => (
+                <li>
+                  <q class={`kp-${t.tone}`}>{t.quote}</q>
+                  <span>{t.text}</span>
+                </li>
+              ))
+            }
+          </ul>
+
+          <ul class="kp-examples">
+            {
+              examples.map((e, i) => (
+                <li>
+                  <figure class="kp-fig">
+                    <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 900px) 360px, 100vw" />
+                    <figcaption>
+                      <span class="kp-fign">Fig. {i + 2}</span>
+                      <span class={`kp-tag kp-${e.tone}`}>{e.tag}</span>
+                      {e.caption}
+                    </figcaption>
+                  </figure>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+
+      <!-- 03 Controls -->
+      <section class="kp-grid kp-sec" aria-labelledby="kp-03">
+        <Head n="03" id="kp-03" title={guide.controls.title} />
+        <div class="kp-body">
+          <p class="kp-intro">{guide.controls.intro}</p>
+          <figure class="kp-fig kp-fig-parts">
+            <Image
+              src={guide.controls.image.src}
+              alt={guide.controls.image.alt}
+              widths={[520, 852]}
+              sizes="(min-width: 900px) 560px, 100vw"
+            />
+            <figcaption><span class="kp-fign">Fig. 5</span> Controls A, B and C</figcaption>
+          </figure>
+          <dl class="kp-keys">
+            {
+              guide.controls.items.map((c) => (
+                <div>
+                  <dt>{c.key || "—"}</dt>
+                  <dd set:html={c.html} />
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </section>
+
+      <!-- 04 Problems -->
+      <section class="kp-grid kp-sec" aria-labelledby="kp-04">
+        <Head n="04" id="kp-04" title={guide.problems.title} />
+        <div class="kp-body">
+          <ul class="kp-probs">
+            {guide.problems.items.map((p) => <li set:html={p} />)}
+          </ul>
+          <p class="kp-more"><a href={guide.full.href}>{guide.full.label} →</a></p>
+        </div>
+      </section>
+
+      <!-- 05 FAQ -->
+      <section class="kp-grid kp-sec" aria-labelledby="kp-05">
+        <Head n="05" id="kp-05" title="FAQ" />
+        <dl class="kp-body kp-faq">
+          {
+            faq.map((f) => (
+              <div>
+                <dt>{f.q}</dt>
+                <dd set:html={f.a} />
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <!-- 06 How it's checked -->
+      <section class="kp-grid kp-sec" aria-labelledby="kp-06">
+        <Head n="06" id="kp-06" title={checked.title} />
+        <div class="kp-body">
+          <p class="kp-statement">{checked.lead}</p>
+          <dl class="kp-figures">
+            {
+              checked.facts.map((f) => (
+                <div>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))
+            }
+            <div>
+              <dt>findings so far, each with its numbers.</dt>
+              <dd>{found.total}</dd>
+            </div>
+          </dl>
+          <table class="kp-findings">
+            <caption>The latest {found.rows.length} of {found.total}</caption>
+            <thead>
+              <tr>
+                <th scope="col">No.</th>
+                <th scope="col">Finding</th>
+                <th scope="col">State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                found.rows.map((f) => (
+                  <tr>
+                    <td class="kp-f-n">{pad(f.number)}</td>
+                    <td>
+                      <a href={f.href} set:html={f.html} />
+                    </td>
+                    <td class="kp-f-s">{f.state}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+          <p class="kp-report">
+            The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the tick.{" "}
+            <a href={checked.full.href}>{checked.full.label} →</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="kp-grid kp-foot">
+      <p class="kp-credits" set:html={credits.html} />
+      <p class="kp-colophon">
+        Set in Archivo on twelve columns. Width = speed: 62% standing still, 125% at the AK-47's 215 u/s.
+      </p>
+    </footer>
+  </div>
+</LabPage>

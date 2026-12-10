@@ -1,0 +1,349 @@
+---
+// Lab variation "73 · Signage": the speed limit as a road-sign system, on a French road at night. The 73 limit
+// sign, an autoroute gantry for the nav, direction signs for the sections, KSCERATO's speed painted on the asphalt.
+// Plain CSS in ../../lab/styles/seventy-three-signage.css, no JS.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import Arrow from "../../lab/seventy-three-signage/Arrow.astro";
+import Picto from "../../lab/seventy-three-signage/Picto.astro";
+import "../../lab/styles/seventy-three-signage.css";
+import { MEANING, NAME, checked, credits, download, examples, faq, guide, latestFindings, nav } from "../../lab/content";
+import { FIRST, LIMIT, MAX_SPEED, SPEED } from "../../lib/trace";
+
+const found = await latestFindings(8);
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// KSCERATO's speed, painted on the road: 1000 wide, 0 u/s at the bottom, the top speed near the top.
+const W = 1000;
+const H = 300;
+const y = (speed: number) => H - 8 - (speed / MAX_SPEED) * (H - 40);
+const x = (i: number) => (i / (SPEED.length - 1)) * W;
+const trace = SPEED.map((s, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(s).toFixed(1)}`).join("");
+const limitY = y(LIMIT).toFixed(1);
+const shotX = x(-FIRST).toFixed(1);
+
+// The steps as lanes: straight on, straight on, then the exit.
+const lanes = guide.watch.steps.map((html, i) => ({ html, dir: i === guide.watch.steps.length - 1 ? "exit" : "up" }));
+const exits = nav.map((n, i) => ({ ...n, exit: i + 1 }));
+const states: Record<string, string> = { Fixed: "fixed", Added: "added", Checked: "checked", Fact: "fact" };
+---
+
+<LabPage slug="seventy-three-signage" title="73 · Signage" themeColor="#1d1e20" bodyClass="lab-73r">
+  <!-- The gantry: the nav as autoroute panels, Download the one lane that's open. -->
+  <header class="r-top">
+    <a href="/" class="r-town" aria-label={`${NAME}, home`}>
+      <span class="r-town-name">{NAME}</span>
+      <span class="r-town-sub">{MEANING}</span>
+    </a>
+    <div class="r-gantry">
+      <span class="r-truss" aria-hidden="true"></span>
+      <nav class="r-panels" aria-label="Site">
+        {
+          exits.map((n) => (
+            <a href={n.href} class="r-panel">
+              <span class="r-exit">Sortie {n.exit}</span>
+              <span class="r-panel-t">{n.label}</span>
+              <Arrow dir={n.exit === 3 ? "down" : "right"} class="r-panel-arrow" />
+            </a>
+          ))
+        }
+        <a href={download.href} class="r-panel r-panel-dl">
+          <span class="r-lane-signal" aria-hidden="true"><Arrow dir="down" /></span>
+          <span class="r-exit">Gratuit</span>
+          <span class="r-panel-t">{download.label}</span>
+          <Arrow dir="down" class="r-panel-arrow" />
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- The limit, and his speed painted on the road. -->
+    <section class="r-hero" aria-labelledby="r-title">
+      <div class="r-hero-grid">
+        <div class="r-mast">
+          <p class="r-limit" role="img" aria-label="Speed limit: 73 u/s">
+            <span aria-hidden="true">73</span>
+          </p>
+          <p class="r-sub" aria-hidden="true"><b>AK-47</b> 34 % de la vitesse max</p>
+          <span class="r-post" aria-hidden="true"></span>
+        </div>
+        <div class="r-hero-copy">
+          <p class="r-kicker">Vous entrez dans le guide</p>
+          <h1 id="r-title" class="r-painted">{guide.title}</h1>
+          <p class="r-lead">{guide.description}</p>
+        </div>
+      </div>
+
+      <div class="r-road" aria-hidden="true">
+        <svg class="r-trace" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+          <defs>
+            <clipPath id="r-over"><rect x="0" y="0" width={W} height={limitY}></rect></clipPath>
+            <clipPath id="r-under"><rect x="0" y={limitY} width={W} height={H}></rect></clipPath>
+          </defs>
+          <path class="r-limit-line" d={`M0 ${limitY}H${W}`}></path>
+          <path class="r-paint r-paint-over" clip-path="url(#r-over)" d={trace}></path>
+          <path class="r-paint r-paint-under" clip-path="url(#r-under)" d={trace}></path>
+          <path class="r-shot-line" d={`M${shotX} 0V${H}`}></path>
+        </svg>
+        <p class="r-road-tag r-road-limit"><b>73</b> u/s</p>
+        <p class="r-road-tag r-road-shot"><b>195303</b> stopped 31 ms before</p>
+      </div>
+    </section>
+
+    <!-- 01 Watch a demo: the steps as lanes, the notes as plates. -->
+    <section class="r-sec" aria-labelledby="r-watch">
+      <h2 id="r-watch" class="r-dir">
+        <span class="r-route">D 01</span>
+        <span class="r-dir-t">{guide.watch.title}</span>
+        <Arrow dir="right" class="r-dir-arrow" />
+      </h2>
+      <ol class="r-lanes">
+        {
+          lanes.map((l, i) => (
+            <li class="r-lane">
+              <Arrow dir={l.dir as "up" | "exit"} class="r-lane-arrow" />
+              <span class="r-lane-n">{i + 1}</span>
+              <p set:html={l.html} />
+            </li>
+          ))
+        }
+      </ol>
+      <ul class="r-plates">
+        {guide.watch.notes.map((n) => <li set:html={n} />)}
+      </ul>
+    </section>
+
+    <!-- 02 Read the panel: the panel on a message sign, its parts, the verdicts as signs. -->
+    <section class="r-sec" aria-labelledby="r-read">
+      <h2 id="r-read" class="r-dir">
+        <span class="r-route">D 02</span>
+        <span class="r-dir-t">{guide.read.title}</span>
+        <Arrow dir="right" class="r-dir-arrow" />
+      </h2>
+      <div class="r-read">
+        <figure class="r-vms">
+          <Image src={guide.read.image.src} alt={guide.read.image.alt} widths={[520, 852]} sizes="(min-width: 1100px) 560px, 100vw" />
+          <figcaption aria-hidden="true">PMV 02 · panneau à message variable</figcaption>
+        </figure>
+        <ol class="r-confirm r-parts">
+          {
+            guide.read.parts.map((p, i) => (
+              <li>
+                <span class="r-marker">{i + 1}</span>
+                <span set:html={p} />
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <ul class="r-verdicts">
+        <li class="r-v r-v-ok">
+          <span class="r-v-under" aria-hidden="true">
+            <span class="r-v-disc">73</span>
+            <Arrow dir="down" class="r-v-under-arrow" />
+          </span>
+          <span class="r-v-word">{guide.read.verdicts[0].word}</span>
+          <span class="r-v-text">{guide.read.verdicts[0].text}</span>
+        </li>
+        <li class="r-v r-v-warn">
+          <span class="r-chevrons" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="r-v-word">{guide.read.verdicts[1].word}</span>
+          <span class="r-v-text">{guide.read.verdicts[1].text}</span>
+        </li>
+        <li class="r-v r-v-bad">
+          <span class="r-tri" aria-hidden="true">
+            <svg class="r-tri-sign" viewBox="0 0 100 88"><path class="r-tri-edge" d="M50 6 94 82H6Z"></path></svg>
+            <Picto name="hump" class="r-tri-picto" />
+          </span>
+          <span class="r-v-plate">
+            <span class="r-v-word">{guide.read.verdicts[2].word}</span>
+            <span class="r-v-text">{guide.read.verdicts[2].text}</span>
+          </span>
+        </li>
+      </ul>
+
+      <div class="r-pmv">
+        <p class="r-pmv-label" aria-hidden="true">Info trafic</p>
+        <ul>
+          {
+            guide.read.timings.map((t) => (
+              <li class={`r-pmv-${t.tone}`}>
+                <span class="r-pmv-q">“{t.quote}”</span>
+                <span class="r-pmv-a">{t.text}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- The three states, as speed-camera pictures. -->
+    <section class="r-sec" aria-labelledby="r-radar">
+      <h2 id="r-radar" class="r-dir r-dir-plain">
+        <Picto name="camera" class="r-dir-picto" />
+        <span class="r-dir-t">Three shots</span>
+      </h2>
+      <p class="r-radar-plate" aria-hidden="true">Contrôles automatiques</p>
+      <ul class="r-cams">
+        {
+          examples.map((e, i) => (
+            <li>
+              <figure class="r-cam">
+                <p class="r-cam-bar" aria-hidden="true">
+                  <span>Radar · cliché {i + 1}</span>
+                  <span class={`r-cam-tag r-cam-${e.tone}`}>{e.tag}</span>
+                </p>
+                <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 900px) 360px, 90vw" />
+                <figcaption>{e.caption}</figcaption>
+              </figure>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- 03 Controls: the keys as toll lanes. -->
+    <section class="r-sec" aria-labelledby="r-controls">
+      <h2 id="r-controls" class="r-dir">
+        <span class="r-route">D 03</span>
+        <span class="r-dir-t">{guide.controls.title}</span>
+        <Arrow dir="right" class="r-dir-arrow" />
+      </h2>
+      <div class="r-ctl">
+        <p class="r-ctl-intro">{guide.controls.intro}</p>
+        <figure class="r-vms r-vms-ctl">
+          <Image
+            src={guide.controls.image.src}
+            alt={guide.controls.image.alt}
+            widths={[520, 852]}
+            sizes="(min-width: 1100px) 620px, 100vw"
+          />
+          <figcaption aria-hidden="true">PMV 03 · panneau à message variable</figcaption>
+        </figure>
+        <div class="r-ctl-tolls">
+          <p class="r-peage" aria-hidden="true">Péage</p>
+          <dl class="r-tolls">
+            {
+              guide.controls.items.map((c) => (
+                <div class="r-toll">
+                  <dt>
+                    {c.key ? (
+                      <span class="r-toll-key">{c.key}</span>
+                    ) : (
+                      <span class="r-toll-key r-toll-mouse">
+                        <Picto name="mouse" />
+                        <span class="r-sr">Mouse</span>
+                      </span>
+                    )}
+                  </dt>
+                  <dd set:html={c.html} />
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Problems: road works, then the detour to the full guide. -->
+    <section class="r-sec r-works" aria-labelledby="r-problems">
+      <span class="r-barrier" aria-hidden="true"></span>
+      <h2 id="r-problems" class="r-dir">
+        <span class="r-route">D 04</span>
+        <span class="r-dir-t">{guide.problems.title}</span>
+        <Arrow dir="right" class="r-dir-arrow" />
+      </h2>
+      <ul class="r-works-signs">
+        {guide.problems.items.map((p) => <li set:html={p} />)}
+      </ul>
+      <a href={guide.full.href} class="r-detour">
+        <span class="r-detour-k">Déviation</span>
+        <span class="r-detour-t">{guide.full.label}</span>
+        <Arrow dir="right" class="r-detour-arrow" />
+      </a>
+      <span class="r-barrier" aria-hidden="true"></span>
+    </section>
+
+    <!-- FAQ: information signs. -->
+    <section class="r-sec" aria-labelledby="r-faq">
+      <h2 id="r-faq" class="r-dir">
+        <span class="r-route">i</span>
+        <span class="r-dir-t">FAQ</span>
+        <Arrow dir="right" class="r-dir-arrow" />
+      </h2>
+      <dl class="r-infos">
+        {
+          faq.map((f) => (
+            <div class="r-info">
+              <dt>
+                <span class="r-info-i" aria-hidden="true">i</span>
+                {f.q}
+              </dt>
+              <dd set:html={f.a} />
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <!-- How it's checked: a confirmation sign, numbers where the distances go. Then the findings as markers. -->
+    <section class="r-sec" aria-labelledby="r-checked">
+      <h2 id="r-checked" class="r-dir">
+        <span class="r-route">D 05</span>
+        <span class="r-dir-t">{checked.title}</span>
+        <Arrow dir="right" class="r-dir-arrow" />
+      </h2>
+      <p class="r-check-lead">{checked.lead}</p>
+      <dl class="r-confirm r-facts">
+        {
+          checked.facts.map((f) => (
+            <div>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))
+        }
+        <div>
+          <dt>findings so far, each with its numbers.</dt>
+          <dd>{found.total}</dd>
+        </div>
+      </dl>
+
+      <ol class="r-markers">
+        {
+          found.rows.map((f) => (
+            <li>
+              <a href={f.href}>
+                <span class="r-pr" aria-hidden="true">
+                  <span>PR</span>
+                  {pad(f.number)}
+                </span>
+                <span class="r-sr">Finding {f.number}:</span>
+                <span class="r-marker-t" set:html={f.html} />
+                <span class={`r-state r-state-${states[f.state] ?? "fact"}`}>{f.state}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="r-check-foot">
+        The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the tick.
+      </p>
+      <a href={checked.full.href} class="r-dir r-dir-link">
+        <span class="r-dir-t">{checked.full.label}</span>
+        <Arrow dir="right" class="r-dir-arrow" />
+      </a>
+    </section>
+  </main>
+
+  <!-- Leaving town: the end of the limit and the town's exit sign. -->
+  <footer class="r-foot">
+    <div class="r-foot-signs" aria-hidden="true">
+      <p class="r-limit r-limit-end"><span>73</span></p>
+      <p class="r-town r-town-exit"><span class="r-town-name">{NAME}</span></p>
+    </div>
+    <p class="r-credits" set:html={credits.html} />
+  </footer>
+</LabPage>

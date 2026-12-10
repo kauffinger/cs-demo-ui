@@ -1,0 +1,32 @@
+---
+// A lab variation's page: head, the shared fonts, the variation's own markup, and the switcher.
+// Each variation imports its own CSS; nothing from global.css, so no Tailwind theme leaks in.
+import "./reset.css";
+import "./fonts.css";
+import LabSwitch from "./LabSwitch.astro";
+
+interface Props {
+  slug: string;
+  title: string;
+  themeColor: string;
+  bodyClass: string;
+}
+
+const { slug, title, themeColor, bodyClass } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · COPE lab</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content={themeColor} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class={bodyClass}>
+    <slot />
+    {slug && <LabSwitch current={slug} />}
+  </body>
+</html>

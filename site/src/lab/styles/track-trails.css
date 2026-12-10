@@ -1,0 +1,1408 @@
+/* Lab variation "Track · Trails": scroll is time, sideways is distance, and everything leaves copies. The Guide is a
+   run of sections that slides past as far as KSCERATO moved (route.css, from src/lib/trace.ts): fast through his
+   strafe, braking into his shot. Every heading, picture and section edge on the stage also shows where it was one,
+   two, three and four ticks ago. The track moves his distance, so a tick back is the track's own pixels per tick:
+   at 215 u/s the copies spread wide, through the counter-strafe they close up, at the shot they're gone. The copies
+   take the panel's colour for his speed; the stage is black so they can.
+   Static by default: the sections stack, each with its trail at the speed it reaches him. With scroll-driven
+   animations, motion welcome and room to read, the track plays. Scoped to .lab-ttr. */
+
+@property --tt-d {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tt-s {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 174.4;
+}
+@property --tt-tick {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 195213;
+}
+@property --tt-speed {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 174;
+}
+@property --tt-sd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 4;
+}
+@property --tt-dist {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tt-dd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tt-tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2b33d;
+}
+@property --tt-ka {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --tt-ks {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tt-kd {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tt-fire {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.lab-ttr {
+  --ink: #0a0a0a;
+  --paper: #f1ede2;
+  --dim: #b8b4aa;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --wide: "Archivo Variable", "Arial Black", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --edge: clamp(16px, 3vw, 44px);
+  --bar-h: 56px;
+  --n: 1;
+  --st-w: 100%;
+  --st-tone: var(--warn);
+
+  background: var(--ink);
+  color: var(--paper);
+  font: 450 17px/1.55 var(--wide);
+  font-stretch: 100%;
+  overflow-x: clip;
+}
+
+.lab-ttr a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.lab-ttr a:hover {
+  text-decoration-thickness: 4px;
+}
+.lab-ttr :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.lab-ttr code {
+  font: 500 0.88em/1 var(--mono);
+}
+.lab-ttr b {
+  font-weight: 800;
+}
+
+/* ---------- the width scale, 3% steps, and the panel's colours ---------- */
+
+.lab-ttr .w-62 { --st-w: 62%; }
+.lab-ttr .w-65 { --st-w: 65%; }
+.lab-ttr .w-68 { --st-w: 68%; }
+.lab-ttr .w-71 { --st-w: 71%; }
+.lab-ttr .w-74 { --st-w: 74%; }
+.lab-ttr .w-77 { --st-w: 77%; }
+.lab-ttr .w-80 { --st-w: 80%; }
+.lab-ttr .w-83 { --st-w: 83%; }
+.lab-ttr .w-86 { --st-w: 86%; }
+.lab-ttr .w-89 { --st-w: 89%; }
+.lab-ttr .w-92 { --st-w: 92%; }
+.lab-ttr .w-95 { --st-w: 95%; }
+.lab-ttr .w-98 { --st-w: 98%; }
+.lab-ttr .w-101 { --st-w: 101%; }
+.lab-ttr .w-104 { --st-w: 104%; }
+.lab-ttr .w-107 { --st-w: 107%; }
+.lab-ttr .w-110 { --st-w: 110%; }
+.lab-ttr .w-113 { --st-w: 113%; }
+.lab-ttr .w-116 { --st-w: 116%; }
+.lab-ttr .w-119 { --st-w: 119%; }
+.lab-ttr .w-122 { --st-w: 122%; }
+.lab-ttr .w-125 { --st-w: 125%; }
+
+.lab-ttr .c-ok { --st-tone: var(--ok); }
+.lab-ttr .c-warn { --st-tone: var(--warn); }
+.lab-ttr .c-bad { --st-tone: var(--bad); }
+.lab-ttr .tt-t-ok { color: var(--ok); }
+.lab-ttr .tt-t-warn { color: var(--warn); }
+.lab-ttr .tt-t-bad { color: var(--bad); }
+
+.lab-ttr .n-1 { --n: 1; }
+.lab-ttr .n-2 { --n: 2; }
+.lab-ttr .n-3 { --n: 3; }
+
+/* ---------- the trail ---------- */
+
+/* Whatever trails works out its colours where it is, from the speed in --s (a section's own, or the run's while it
+   plays): the panel's colour, green under 73.05 u/s and red from 204.25 (95% of 215), amber between; then four
+   copies stepping from it into the black. --tp is one tick back; the static page sets it by size, the track by the
+   distance the track moves in a tick. */
+.lab-ttr .tt-trail,
+.lab-ttr .tt-frame,
+.lab-ttr .tt-sec::before {
+  --okf: clamp(0, (73.05 - var(--s)) * 1000, 1);
+  --badf: clamp(0, (var(--s) - 204.25) * 1000, 1);
+  --tone: color-mix(
+    in srgb,
+    var(--ok) calc(var(--okf) * 100%),
+    color-mix(in srgb, var(--bad) calc(var(--badf) * 100%), var(--warn))
+  );
+  /* Under 4 u/s the copies would sit a pixel or two apart, which reads as blur: gone by then. */
+  --vis: clamp(0, var(--s) / 4 - 1, 1);
+  --g1: color-mix(in srgb, color-mix(in srgb, var(--tone) 92%, var(--ink)) calc(var(--vis) * 100%), transparent);
+  --g2: color-mix(in srgb, color-mix(in srgb, var(--tone) 68%, var(--ink)) calc(var(--vis) * 100%), transparent);
+  --g3: color-mix(in srgb, color-mix(in srgb, var(--tone) 46%, var(--ink)) calc(var(--vis) * 100%), transparent);
+  --g4: color-mix(in srgb, color-mix(in srgb, var(--tone) 26%, var(--ink)) calc(var(--vis) * 100%), transparent);
+}
+/* Words: four hard copies, no blur, under the word itself. */
+.lab-ttr .tt-trail {
+  --tp: calc(var(--s) / 215 * 0.16em);
+  text-shadow:
+    calc(var(--tp) * 1) 0 0 var(--g1),
+    calc(var(--tp) * 2) 0 0 var(--g2),
+    calc(var(--tp) * 3) 0 0 var(--g3),
+    calc(var(--tp) * 4) 0 0 var(--g4);
+}
+/* Pictures: the frame's copies, each a ring the width of the frame's border with the black inside, so the nearer
+   copies hide the farther ones and only their steps show. */
+.lab-ttr .tt-frame {
+  --tp: calc(var(--s) / 215 * 28px);
+  box-shadow:
+    calc(var(--tp) * 1) 0 0 -3px var(--ink),
+    calc(var(--tp) * 1) 0 0 0 var(--g1),
+    calc(var(--tp) * 2) 0 0 -3px var(--ink),
+    calc(var(--tp) * 2) 0 0 0 var(--g2),
+    calc(var(--tp) * 3) 0 0 -3px var(--ink),
+    calc(var(--tp) * 3) 0 0 0 var(--g3),
+    calc(var(--tp) * 4) 0 0 -3px var(--ink),
+    calc(var(--tp) * 4) 0 0 0 var(--g4);
+}
+/* A section's left edge: a line, and its copies under everything in the section. */
+.lab-ttr .tt-sec {
+  position: relative;
+  overflow: clip;
+}
+.lab-ttr .tt-sec::before {
+  --tp: calc(var(--s) / 215 * 28px);
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 2px;
+  background: var(--paper);
+  box-shadow:
+    calc(var(--tp) * 1) 0 0 0 var(--g1),
+    calc(var(--tp) * 2) 0 0 0 var(--g2),
+    calc(var(--tp) * 3) 0 0 0 var(--g3),
+    calc(var(--tp) * 4) 0 0 0 var(--g4);
+}
+/* Headings: paper while he moves, green under the limit. */
+.lab-ttr .tt-h,
+.lab-ttr .tt-hero-h {
+  color: color-mix(in srgb, var(--ok) calc(var(--okf) * 100%), var(--paper));
+}
+/* Locked: corner marks round the word, as a camera marks focus. */
+.lab-ttr .tt-lock {
+  position: relative;
+}
+.lab-ttr .tt-lock::after {
+  --m: clamp(2px, 0.03em, 4px);
+  --l: clamp(10px, 0.14em, 30px);
+  content: "";
+  position: absolute;
+  inset: -0.08em -0.08em;
+  pointer-events: none;
+  opacity: var(--okf);
+  background:
+    linear-gradient(var(--ok) 0 0) 0 0 / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 0 0 / var(--m) var(--l) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 0 / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 0 / var(--m) var(--l) no-repeat,
+    linear-gradient(var(--ok) 0 0) 0 100% / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 0 100% / var(--m) var(--l) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 100% / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 100% / var(--m) var(--l) no-repeat;
+}
+
+/* ---------- top bar ---------- */
+
+.lab-ttr .tt-bar {
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: var(--bar-h);
+  border-bottom: 2px solid var(--paper);
+  background: var(--ink);
+}
+.lab-ttr .tt-brand {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--edge);
+  font: 900 22px/1 var(--wide);
+  font-stretch: 125%;
+  text-decoration: none;
+}
+.lab-ttr .tt-nav {
+  display: flex;
+  align-items: stretch;
+}
+.lab-ttr .tt-nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  border-left: 2px solid var(--paper);
+  font: 700 13px/1 var(--wide);
+  font-stretch: 112%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.lab-ttr .tt-nav a:hover,
+.lab-ttr .tt-nav a:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+}
+.lab-ttr .tt-nav .tt-dl {
+  padding: 0 26px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 900;
+}
+.lab-ttr .tt-nav .tt-dl:hover,
+.lab-ttr .tt-nav .tt-dl:focus-visible {
+  background: var(--warn);
+}
+
+/* ---------- the stage, static: the sections stack ---------- */
+
+.lab-ttr .tt-dash,
+.lab-ttr .tt-note,
+.lab-ttr .tt-playhead,
+.lab-ttr .tt-gm {
+  display: none;
+}
+
+/* bands: a section's heading at his speed where it reaches him */
+.lab-ttr .tt-band {
+  position: relative;
+  padding: 10px 14px 12px 16px;
+  overflow: hidden;
+  container-type: inline-size;
+  border-bottom: 2px solid var(--paper);
+}
+.lab-ttr .tt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--st-tone);
+  font: 700 12px/1.25 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ttr .tt-meta-n {
+  padding: 1px 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ttr .tt-h {
+  width: fit-content;
+  margin: 0.2em 0 0 -0.04em;
+  font: 900 64px/0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+/* Each heading's size, so that at 125% it spans its band. */
+.lab-ttr .tt-h[data-len="3"] { font-size: min(36cqw, 15svh); }
+.lab-ttr .tt-h[data-len="4"] { font-size: min(27cqw, 15svh); }
+.lab-ttr .tt-h[data-len="5"] { font-size: min(21.6cqw, 15svh); }
+.lab-ttr .tt-h[data-len="6"] { font-size: min(18cqw, 15svh); }
+.lab-ttr .tt-h[data-len="7"] { font-size: min(15.4cqw, 15svh); }
+.lab-ttr .tt-h[data-len="8"] { font-size: min(13.5cqw, 15svh); }
+.lab-ttr .tt-h[data-len="9"] { font-size: min(12cqw, 15svh); }
+.lab-ttr .tt-h[data-len="10"] { font-size: min(10.8cqw, 15svh); }
+.lab-ttr .tt-h[data-len="11"] { font-size: min(9.8cqw, 15svh); }
+.lab-ttr .tt-h[data-len="12"] { font-size: min(9cqw, 15svh); }
+.lab-ttr .tt-h[data-len="13"] { font-size: min(8.3cqw, 15svh); }
+.lab-ttr .tt-h[data-len="14"] { font-size: min(7.7cqw, 15svh); }
+.lab-ttr .tt-h[data-len="15"] { font-size: min(7.2cqw, 15svh); }
+.lab-ttr .tt-h[data-len="16"] { font-size: min(6.75cqw, 15svh); }
+.lab-ttr .tt-h[data-len="17"] { font-size: min(6.35cqw, 15svh); }
+.lab-ttr .tt-h[data-len="18"] { font-size: min(6cqw, 15svh); }
+.lab-ttr .tt-h[data-len="19"] { font-size: min(5.7cqw, 15svh); }
+.lab-ttr .tt-h[data-len="20"] { font-size: min(5.4cqw, 15svh); }
+
+.lab-ttr .tt-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-ttr .tt-paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ttr .tt-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 32px clamp(24px, 3vw, 48px);
+  align-items: start;
+  padding: clamp(28px, 4vw, 56px) var(--edge) clamp(48px, 6vw, 88px);
+}
+
+/* hero */
+.lab-ttr .tt-hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "kick kick"
+    "h h"
+    "lead how";
+  align-content: space-between;
+  gap: 0 clamp(24px, 3vw, 48px);
+  min-height: calc(100svh - var(--bar-h));
+  padding: 22px var(--edge) 32px;
+  container-type: inline-size;
+}
+.lab-ttr .tt-kicker {
+  grid-area: kick;
+  font: 700 13px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lab-ttr .tt-kicker span {
+  color: var(--st-tone);
+}
+.lab-ttr .tt-hero-h {
+  grid-area: h;
+  width: fit-content;
+  margin: 0.2em 0 0.25em -0.04em;
+  font: 900 min(24.8cqw, 27svh) / 0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+.lab-ttr .tt-hero-lead {
+  grid-area: lead;
+  align-self: end;
+}
+.lab-ttr .tt-lead {
+  max-width: 15em;
+  margin-bottom: 22px;
+  font: 800 clamp(22px, 2.3vw, 34px) / 1.12 var(--wide);
+}
+.lab-ttr .tt-hero-dl {
+  display: inline-block;
+  padding: 16px 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 900 15px/1 var(--wide);
+  font-stretch: 118%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-ttr .tt-hero-dl:hover,
+.lab-ttr .tt-hero-dl:focus-visible {
+  background: var(--warn);
+  color: var(--ink);
+}
+.lab-ttr .tt-hero-how {
+  grid-area: how;
+  align-self: end;
+  border-top: 3px solid var(--paper);
+  padding-top: 12px;
+}
+.lab-ttr .tt-how-big {
+  font: 900 clamp(22px, 2.3vw, 34px) / 1 var(--wide);
+  font-stretch: 125%;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.lab-ttr .tt-how {
+  margin-top: 14px;
+  max-width: 32em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.lab-ttr .tt-how-go {
+  display: none;
+  margin-top: 12px;
+  font: 700 12px/1.3 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: right;
+}
+
+/* 01: three steps, slowing to a stop */
+.lab-ttr .tt-steps li {
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr);
+  gap: 18px;
+  align-items: end;
+  padding: 10px 0 14px;
+  border-top: 2px solid var(--paper);
+  font-size: min(110px, 11svh);
+}
+.lab-ttr .tt-step-n {
+  font: 900 1em/0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.04em;
+  text-box: trim-both cap alphabetic;
+}
+.lab-ttr .tt-steps p {
+  font: 700 clamp(17px, 1.5vw, 21px) / 1.3 var(--wide);
+}
+.lab-ttr .tt-notes li {
+  padding: 11px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.lab-ttr .tt-notes li:last-child {
+  border-bottom: 1px solid rgb(241 237 226 / 0.35);
+}
+.lab-ttr .tt-aside {
+  margin-top: 18px;
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* 02: the panel */
+.lab-ttr .tt-fig img {
+  width: 100%;
+  border: 3px solid var(--paper);
+}
+.lab-ttr .tt-parts li {
+  display: grid;
+  grid-template-columns: 2.2ch 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 2px solid var(--paper);
+  font: 700 clamp(18px, 1.7vw, 24px) / 1.25 var(--wide);
+}
+.lab-ttr .tt-parts li:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.lab-ttr .tt-part-n {
+  font: 900 1.5em/0.8 var(--wide);
+  font-stretch: 62%;
+}
+
+/* 03: controls */
+.lab-ttr .tt-ctl-intro {
+  margin-bottom: 18px;
+  font: 800 clamp(20px, 2vw, 28px) / 1.12 var(--wide);
+}
+.lab-ttr .tt-ctl-keys div {
+  display: grid;
+  grid-template-columns: 2em 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 2px solid var(--paper);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.lab-ttr .tt-ctl-keys div:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.lab-ttr .tt-ctl-keys dt {
+  font: 900 32px/0.9 var(--wide);
+  font-stretch: 62%;
+}
+
+/* three shots: each keeps its trail to its own column */
+.lab-ttr .tt-ex li,
+.lab-ttr .tt-legend li {
+  overflow: clip;
+}
+.lab-ttr .tt-ex img {
+  width: auto;
+  max-width: 100%;
+  max-height: 50svh;
+  border: 3px solid var(--paper);
+}
+.lab-ttr .tt-ex figcaption {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.lab-ttr .tt-tag {
+  width: fit-content;
+  font: 900 clamp(28px, 3.2vw, 48px) / 0.9 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* width = speed */
+.lab-ttr .tt-legend li {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0 12px;
+  border-bottom: 2px solid currentColor;
+}
+.lab-ttr .tt-leg-word {
+  width: fit-content;
+  font: 900 min(76px, 8.5svh, 14vw) / 0.82 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.lab-ttr .tt-leg-text {
+  font: 700 17px/1.3 var(--wide);
+  color: var(--paper);
+}
+.lab-ttr .tt-unfired-note {
+  padding-bottom: 18px;
+  border-bottom: 2px solid var(--paper);
+  font: 600 17px/1.45 var(--wide);
+}
+.lab-ttr .tt-timings {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+.lab-ttr .tt-timings li {
+  display: grid;
+  gap: 6px;
+}
+.lab-ttr .tt-timings q {
+  font: 900 clamp(30px, 3.4vw, 54px) / 0.95 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.02em;
+  quotes: "“" "”";
+}
+.lab-ttr .tt-timings span {
+  font: 600 13px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+
+/* 04: problems */
+.lab-ttr .tt-probs li {
+  padding: 14px 0;
+  border-top: 2px solid var(--paper);
+  font: 700 clamp(18px, 1.6vw, 23px) / 1.28 var(--wide);
+}
+.lab-ttr .tt-probs li:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.lab-ttr .tt-big-link {
+  display: inline-block;
+  margin-top: 28px;
+  font: 900 clamp(38px, 4.4vw, 72px) / 0.9 var(--wide);
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-ttr .tt-big-link:hover,
+.lab-ttr .tt-big-link:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  text-shadow: none;
+  outline: none;
+}
+
+/* the shot: where the track stops */
+.lab-ttr .tt-shot .tt-h {
+  font-size: min(11cqw, 17svh);
+}
+.lab-ttr .tt-shot-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: clamp(20px, 3vw, 40px) var(--edge) clamp(48px, 6vw, 88px);
+}
+.lab-ttr .tt-shot-num {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 0.1em 0.12em;
+  font: 900 min(30vw, 34svh) / 0.8 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.04em;
+  color: var(--ok);
+}
+.lab-ttr .tt-shot-num .tt-trail {
+  text-box: trim-both cap alphabetic;
+}
+.lab-ttr .tt-shot-num small {
+  font: 700 clamp(16px, 1.6vw, 22px) / 1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lab-ttr .tt-shot-text {
+  flex: 1 1 22em;
+  max-width: 34em;
+}
+.lab-ttr .tt-shot-line {
+  font: 800 clamp(22px, 2.4vw, 36px) / 1.15 var(--wide);
+}
+.lab-ttr .tt-after-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 2px solid var(--paper);
+  font: 700 13px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+.lab-ttr .tt-down {
+  display: none;
+  color: var(--paper);
+}
+
+/* the ruler: one mark per tick, spaced by distance */
+.lab-ttr .tt-ruler {
+  padding: 28px var(--edge) 40px;
+  border-top: 2px solid var(--paper);
+}
+.lab-ttr .tt-ruler-cap {
+  margin-bottom: 14px;
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-ttr .tt-ruler-box {
+  position: relative;
+  height: 66px;
+}
+.lab-ttr .tt-profile,
+.lab-ttr .tt-marks {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+}
+.lab-ttr .tt-profile {
+  top: 6px;
+  height: 32px;
+}
+.lab-ttr .tt-marks {
+  top: 40px;
+  height: 12px;
+}
+.lab-ttr .tt-profile path {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lab-ttr .tt-profile .tt-limit {
+  stroke: var(--paper);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 5;
+}
+.lab-ttr .tt-run-ok { stroke: var(--ok); }
+.lab-ttr .tt-run-warn { stroke: var(--warn); }
+.lab-ttr .tt-run-bad { stroke: var(--bad); }
+.lab-ttr .tt-mark {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lab-ttr .tt-mark.tt-ten {
+  stroke-width: 2;
+}
+.lab-ttr .tt-lab {
+  position: absolute;
+  top: 54px;
+  padding-left: 4px;
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* The static ruler ends at the shot's label, set left of its mark so it ends inside the ruler; the labels after
+   it only show on the track, where they follow their marks. */
+.lab-ttr .tt-at-p0 {
+  translate: -100% 0;
+  padding: 0 4px 0 0;
+  color: var(--ok);
+}
+.lab-ttr .tt-at-p10,
+.lab-ttr .tt-end {
+  display: none;
+}
+@media (max-width: 700px) {
+  .lab-ttr .tt-at-n30,
+  .lab-ttr .tt-at-n20,
+  .lab-ttr .tt-at-n10 {
+    display: none;
+  }
+}
+/* The end of the clip: past the ruler's end, on the track (where the stage clips). */
+.lab-ttr .tt-end {
+  color: var(--dim);
+}
+.lab-ttr .tt-unfired {
+  position: absolute;
+  top: 0;
+  height: 40px;
+  border-inline: 2px solid var(--ok);
+}
+.lab-ttr .tt-unfired span {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  padding: 2px 6px;
+  background: var(--ok);
+  color: var(--ink);
+  font: 700 10px/1.1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- after the clip: still ---------- */
+
+.lab-ttr .tt-aband {
+  padding: 10px var(--edge) 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ttr .tt-aband .tt-meta {
+  color: var(--ink);
+}
+.lab-ttr .tt-aband .tt-meta-n {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-ttr .tt-paper .tt-aband {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-ttr .tt-paper .tt-aband .tt-meta {
+  color: var(--paper);
+}
+.lab-ttr .tt-paper .tt-aband .tt-meta-n {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ttr .tt-ah {
+  margin: 0.14em 0 0 -0.04em;
+  padding-bottom: 0.1em;
+  font: 900 min(15vw, 190px) / 0.8 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+.lab-ttr .tt-abody {
+  padding: clamp(32px, 5vw, 72px) var(--edge) clamp(56px, 8vw, 120px);
+}
+.lab-ttr .tt-check-lead {
+  max-width: 20em;
+  font: 800 clamp(24px, 3vw, 44px) / 1.1 var(--wide);
+}
+.lab-ttr .tt-facts {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 24px;
+  margin: 40px 0 56px;
+}
+.lab-ttr .tt-facts div {
+  border-top: 3px solid var(--paper);
+  padding-top: 12px;
+}
+.lab-ttr .tt-facts dt {
+  font: 900 clamp(64px, 10vw, 160px) / 0.85 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+}
+.lab-ttr .tt-facts dd {
+  margin-top: 10px;
+  font: 600 13px/1.4 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lab-ttr .tt-find a {
+  display: grid;
+  grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+  text-decoration: none;
+}
+.lab-ttr .tt-find a:hover .tt-find-t,
+.lab-ttr .tt-find a:focus-visible .tt-find-t {
+  text-decoration: underline;
+}
+.lab-ttr .tt-find-n {
+  font: 900 30px/0.9 var(--wide);
+  font-stretch: 62%;
+}
+.lab-ttr .tt-find-t {
+  font-weight: 600;
+}
+.lab-ttr .tt-find-s {
+  padding: 3px 8px;
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+}
+.lab-ttr .tt-find-fixed { background: var(--ok); }
+.lab-ttr .tt-find-added { background: var(--warn); }
+.lab-ttr .tt-check-foot {
+  margin-top: 28px;
+}
+.lab-ttr .tt-check-all {
+  margin-left: 14px;
+  font-weight: 800;
+}
+.lab-ttr .tt-faq div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 12px clamp(24px, 4vw, 64px);
+  padding: 22px 0 26px;
+  border-top: 2px solid var(--ink);
+}
+.lab-ttr .tt-faq div:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-ttr .tt-faq dt {
+  font: 900 clamp(26px, 3.2vw, 46px) / 1 var(--wide);
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+}
+
+.lab-ttr .tt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 32px;
+  padding: 36px var(--edge) 90px;
+  border-top: 2px solid var(--paper);
+}
+.lab-ttr .tt-foot-brand {
+  font: 900 40px/1 var(--wide);
+  font-stretch: 125%;
+}
+.lab-ttr .tt-credits {
+  flex: 1 1 30em;
+  max-width: 52em;
+  font-size: 15px;
+  color: #c9c5ba;
+}
+
+/* ---------- narrow screens, static ---------- */
+
+@media (max-width: 900px) {
+  .lab-ttr .tt-nav a:not(.tt-dl) {
+    display: none;
+  }
+  .lab-ttr .tt-cols,
+  .lab-ttr .tt-faq div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-ttr .tt-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lab-ttr .tt-facts div:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 700px) {
+  .lab-ttr {
+    --bar-h: 48px;
+  }
+  .lab-ttr .tt-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "kick" "h" "lead" "how";
+    gap: 28px;
+  }
+  .lab-ttr .tt-hero-h {
+    margin: 0.3em 0 0 -0.04em;
+  }
+  .lab-ttr .tt-find a {
+    grid-template-columns: 3.2ch minmax(0, 1fr);
+  }
+  .lab-ttr .tt-find-s {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* ---------- the track: scroll plays the run ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+    .lab-ttr {
+      /* the playhead's place, a column, a gap, and how much scroll the run takes */
+      --R: 5vw;
+      --col: clamp(300px, 30vw, 580px);
+      --gap: 3vw;
+      --slot: calc(var(--col) + var(--gap));
+      /* pixels of track per unit he ran: the track is 14 slots to the shot's 215.4 units (route.css) */
+      --ppu: calc(var(--slot) * var(--tt-slots-per-unit));
+      --scroll: 900svh;
+      --dash-h: 48px;
+      --ruler-h: 66px;
+      /* a strip under the ruler, the lab switch's room */
+      --foot-h: 30px;
+    }
+    .lab-ttr .tt-bar {
+      position: sticky;
+      top: 0;
+    }
+    .lab-ttr .tt-track {
+      height: calc(100svh - var(--bar-h) + var(--scroll));
+      view-timeline: --tt-route block;
+      view-timeline-inset: var(--bar-h) 0px;
+    }
+    .lab-ttr .tt-stage {
+      position: sticky;
+      top: var(--bar-h);
+      height: calc(100svh - var(--bar-h));
+      /* clip, not hidden: focus can't scroll the stage out of step with the run */
+      overflow: clip;
+      container-type: inline-size;
+      animation:
+        tt-glide linear both,
+        tt-tick step-end both;
+      animation-timeline: --tt-route, --tt-route;
+      animation-range: contain, contain;
+    }
+    .lab-ttr .tt-run {
+      position: absolute;
+      top: 0;
+      left: var(--R);
+      display: flex;
+      align-items: flex-start;
+      width: max-content;
+      height: 100%;
+      transform: translateX(calc(var(--tt-d) * -100%));
+      will-change: transform;
+    }
+    /* While it plays, everything on the stage moves at his speed now, and one tick back is as far as the track
+       moves in a tick: his speed x 15.625 ms x the track's pixels per unit. */
+    .lab-ttr .tt-stage .tt-sec,
+    .lab-ttr .tt-stage .tt-ruler {
+      --s: var(--tt-s);
+    }
+    .lab-ttr .tt-stage .tt-trail,
+    .lab-ttr .tt-stage .tt-frame,
+    .lab-ttr .tt-stage .tt-sec::before,
+    .lab-ttr .tt-stage .tt-gm {
+      --tp: calc(var(--s) * 0.015625 * var(--ppu));
+    }
+    .lab-ttr .tt-sec {
+      display: flex;
+      flex-direction: column;
+      width: calc(var(--n) * var(--slot) - var(--gap));
+      height: calc(100% - var(--dash-h) - var(--ruler-h) - var(--foot-h));
+      margin-right: var(--gap);
+    }
+    .lab-ttr .tt-cols {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      column-gap: var(--gap);
+      padding: clamp(16px, 3svh, 30px) 0 0 16px;
+    }
+    /* a picture takes the height its column has left */
+    .lab-ttr .tt-cols {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .lab-ttr .tt-ctl {
+      display: flex;
+      flex-direction: column;
+      align-self: stretch;
+      min-height: 0;
+    }
+    .lab-ttr .tt-ctl .tt-fig {
+      display: flex;
+      flex: 0 1 auto;
+      min-height: 0;
+      padding-bottom: 16px;
+    }
+    .lab-ttr .tt-ctl .tt-fig img {
+      width: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .lab-ttr .tt-hero {
+      display: grid;
+      min-height: 0;
+      column-gap: var(--gap);
+      padding: 18px 22px 24px;
+    }
+    .lab-ttr .tt-ex img {
+      max-height: calc(100svh - var(--bar-h) - var(--dash-h) - var(--ruler-h) - var(--foot-h) - 13svh - 190px);
+    }
+
+    /* the shot sits at the end of the run and fills the screen when the run stops */
+    .lab-ttr .tt-shot {
+      position: absolute;
+      top: 0;
+      left: 100%;
+      width: calc(100cqw - var(--R));
+      margin: 0;
+    }
+    .lab-ttr .tt-shot-body {
+      flex: 1;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      padding: clamp(16px, 3svh, 30px) var(--R) 20px 22px;
+    }
+    .lab-ttr .tt-shot-num {
+      align-self: center;
+    }
+    .lab-ttr .tt-shot-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .lab-ttr .tt-down {
+      display: inline;
+    }
+
+    /* the ruler moves with the run and runs on to the end of the clip */
+    .lab-ttr .tt-ruler {
+      position: absolute;
+      left: 0;
+      bottom: var(--foot-h);
+      width: var(--tt-ruler-w);
+      height: var(--ruler-h);
+      padding: 0;
+      border: 0;
+    }
+    .lab-ttr .tt-ruler-cap {
+      display: none;
+    }
+    .lab-ttr .tt-ruler-box {
+      height: 100%;
+    }
+    .lab-ttr .tt-end {
+      left: 100%;
+      right: auto;
+      padding-left: 4px;
+    }
+    .lab-ttr .tt-at-p0 {
+      translate: none;
+      padding: 0 0 0 4px;
+    }
+    .lab-ttr .tt-at-p10,
+    .lab-ttr .tt-at-n30,
+    .lab-ttr .tt-at-n20,
+    .lab-ttr .tt-at-n10,
+    .lab-ttr .tt-end {
+      display: block;
+    }
+    .lab-ttr .tt-unfired span {
+      left: 100%;
+      right: auto;
+    }
+    /* Each tenth mark's copies, one to four ticks back. The ruler's units are his distance, so a tick back is his
+       speed x 15.625 ms of them, and at a steady speed each copy lands on the mark one tick on: the thick mark
+       smears into the next four. */
+    .lab-ttr .tt-gm {
+      --okf: clamp(0, (73.05 - var(--s)) * 1000, 1);
+      --badf: clamp(0, (var(--s) - 204.25) * 1000, 1);
+      --tone: color-mix(
+        in srgb,
+        var(--ok) calc(var(--okf) * 100%),
+        color-mix(in srgb, var(--bad) calc(var(--badf) * 100%), var(--warn))
+      );
+      --vis: clamp(0, var(--s) / 4 - 1, 1);
+      display: inline;
+      fill: none;
+      stroke-width: 2;
+      opacity: var(--vis);
+      vector-effect: non-scaling-stroke;
+      transform: translateX(calc(var(--s) * 0.015625px * var(--k)));
+    }
+    .lab-ttr .tt-gm path {
+      vector-effect: non-scaling-stroke;
+    }
+    .lab-ttr .tt-gm path:not(.tt-ten) {
+      display: none;
+    }
+    .lab-ttr .tt-gm1 { --k: 1; stroke: color-mix(in srgb, var(--tone) 92%, var(--ink)); }
+    .lab-ttr .tt-gm2 { --k: 2; stroke: color-mix(in srgb, var(--tone) 68%, var(--ink)); }
+    .lab-ttr .tt-gm3 { --k: 3; stroke: color-mix(in srgb, var(--tone) 46%, var(--ink)); }
+    .lab-ttr .tt-gm4 { --k: 4; stroke: color-mix(in srgb, var(--tone) 26%, var(--ink)); }
+
+    /* the dashboard and the playhead stay where they are */
+    .lab-ttr .tt-dash {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--ruler-h) + var(--foot-h));
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      height: var(--dash-h);
+      padding: 0 var(--R) 0 calc(var(--R) + 16px);
+      border-top: 2px solid var(--paper);
+      background: var(--ink);
+      font: 700 12px/1 var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lab-ttr .tt-dash p {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .lab-ttr .tt-dash-speed {
+      min-width: 5.2ch;
+      font: 900 34px/1 var(--wide);
+      font-stretch: 62%;
+      color: var(--tt-tone);
+    }
+    .lab-ttr .tt-dash-speed small {
+      font: 700 11px/1 var(--mono);
+      color: var(--paper);
+    }
+    .lab-ttr .tt-keys {
+      gap: 4px !important;
+    }
+    .lab-ttr .tt-key {
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 4px;
+      border: 2px solid var(--paper);
+      font: 800 11px/1 var(--mono);
+    }
+    .lab-ttr .tt-key-a {
+      background: rgb(241 237 226 / var(--tt-ka));
+      color: color-mix(in srgb, var(--ink) calc(var(--tt-ka) * 100%), var(--paper));
+    }
+    .lab-ttr .tt-key-s {
+      background: rgb(241 237 226 / var(--tt-ks));
+      color: color-mix(in srgb, var(--ink) calc(var(--tt-ks) * 100%), var(--paper));
+    }
+    .lab-ttr .tt-key-d {
+      background: rgb(241 237 226 / var(--tt-kd));
+      color: color-mix(in srgb, var(--ink) calc(var(--tt-kd) * 100%), var(--paper));
+    }
+    .lab-ttr .tt-key-fire {
+      border-color: color-mix(in srgb, var(--ok) calc(var(--tt-fire) * 100%), var(--paper));
+      background: rgb(163 227 91 / var(--tt-fire));
+      color: color-mix(in srgb, var(--ink) calc(var(--tt-fire) * 100%), var(--paper));
+    }
+    .lab-ttr .tt-note {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: var(--foot-h);
+      padding: 0 var(--R);
+      border-top: 1px solid rgb(241 237 226 / 0.25);
+      font: 700 11px/1 var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .lab-ttr .tt-live-speed::before {
+      counter-reset: tts var(--tt-speed) ttsd var(--tt-sd);
+      content: counter(tts) "." counter(ttsd);
+    }
+    .lab-ttr .tt-live-tick::before {
+      counter-reset: ttt var(--tt-tick);
+      content: counter(ttt);
+    }
+    .lab-ttr .tt-live-dist::before {
+      counter-reset: ttu var(--tt-dist) ttud var(--tt-dd);
+      content: counter(ttu) "." counter(ttud);
+    }
+    .lab-ttr .tt-playhead {
+      position: absolute;
+      left: var(--R);
+      bottom: var(--foot-h);
+      z-index: 4;
+      display: block;
+      width: 3px;
+      height: calc(var(--ruler-h) + var(--dash-h));
+      margin-left: -1px;
+      background: var(--paper);
+    }
+    /* his speed on the ruler's trace, under the playhead: the trace's box is 32px tall, 28px off the bottom */
+    .lab-ttr .tt-dot {
+      position: absolute;
+      left: 50%;
+      bottom: calc(28px + var(--tt-s) / 215 * 32px - 6px);
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      border: 2px solid var(--ink);
+      background: var(--tt-tone);
+    }
+    .lab-ttr .tt-how-go {
+      display: block;
+    }
+  }
+
+  /* phones: one column a screen, the next one showing at the edge */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-width: 700px) {
+    .lab-ttr {
+      --R: 16px;
+      --col: calc(100vw - 56px);
+      --gap: 20px;
+      --scroll: 700svh;
+    }
+    /* The hero's note is its second column, on the next screen of track. What shows of it at the edge is its rule,
+       not cut words. */
+    .lab-ttr .tt-hero {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        "kick how"
+        "h how"
+        "lead how";
+      align-content: stretch;
+      gap: 0 var(--gap);
+    }
+    .lab-ttr .tt-hero-how {
+      align-self: center;
+      padding: 0 0 0 28px;
+      border-top: 0;
+      border-left: 3px solid var(--paper);
+    }
+    .lab-ttr .tt-hero-h {
+      align-self: center;
+      margin: 0 0 0 -0.04em;
+      font-size: calc(var(--col) * 0.23);
+    }
+    .lab-ttr .tt-hero-dl {
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+    .lab-ttr .tt-steps li {
+      font-size: min(84px, 10svh);
+    }
+    .lab-ttr .tt-shot-body {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      padding-right: var(--R);
+    }
+    .lab-ttr .tt-shot-num {
+      align-self: flex-start;
+      font-size: min(58vw, 28svh);
+    }
+    .lab-ttr .tt-shot-text {
+      flex: 0 0 auto;
+      max-width: calc(100vw - 2 * var(--R) - 16px);
+    }
+    .lab-ttr .tt-shot-line {
+      font-size: 21px;
+    }
+    .lab-ttr .tt-dash {
+      gap: 12px;
+      padding-left: calc(var(--R) + 10px);
+    }
+    .lab-ttr .tt-dash-dist,
+    .lab-ttr .tt-note {
+      display: none !important;
+    }
+    .lab-ttr .tt-dash-speed {
+      font-size: 30px;
+    }
+  }
+
+  /* phones and short screens: a slimmer dashboard and ruler, a tighter hero */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-width: 700px),
+    (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-height: 760px) {
+    .lab-ttr {
+      --dash-h: 44px;
+      --ruler-h: 60px;
+      --foot-h: 28px;
+    }
+    .lab-ttr .tt-profile {
+      top: 5px;
+      height: 28px;
+    }
+    .lab-ttr .tt-marks {
+      top: 35px;
+      height: 11px;
+    }
+    .lab-ttr .tt-lab {
+      top: 48px;
+    }
+    .lab-ttr .tt-unfired {
+      height: 35px;
+    }
+    .lab-ttr .tt-dot {
+      bottom: calc(27px + var(--tt-s) / 215 * 28px - 6px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-height: 760px) {
+    .lab-ttr .tt-hero-h {
+      margin: 0.1em 0 0.12em -0.04em;
+    }
+    .lab-ttr .tt-lead {
+      margin-bottom: 14px;
+      font-size: 22px;
+    }
+    .lab-ttr .tt-how-big {
+      font-size: 20px;
+    }
+    .lab-ttr .tt-how {
+      margin-top: 8px;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .lab-ttr .tt-ctl-intro {
+      margin-bottom: 12px;
+      font-size: 19px;
+    }
+    .lab-ttr .tt-ctl-keys div {
+      padding: 7px 0;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+  }
+}

@@ -1,0 +1,1111 @@
+/* Lab variation "Kinetic · Trails": speed leaves a trail. Every big word carries six hard copies of itself, one tick
+   back each, spaced by how far KSCERATO moves in a tick at that speed (--s, u/s), set at the width of that speed
+   (Archivo 62% standing, 125% at 215 u/s) and coloured as the panel colours it: amber over the limit, red near top
+   speed. Under 73 u/s the copies close up, the word turns green and locks. Static by default, each band at its own
+   tick; with scroll-driven animations and motion welcome, each band plays the clip up to its tick as it comes up the
+   screen, and the verdicts and findings arrive at speed and lock. Scoped to .lab-kt. */
+
+@property --s {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --t {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 195213;
+}
+@property --si {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --sd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kw {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --ka {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --ks {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kd {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kf {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.lab-kt {
+  --ink: #0a0a0a;
+  --paper: #f1ede2;
+  --dim: #b8b4aa;
+  --off: #46443f;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --wide: "Archivo Variable", "Arial Black", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --edge: clamp(16px, 3vw, 44px);
+
+  background: var(--ink);
+  color: var(--paper);
+  font: 450 17px/1.55 var(--wide);
+  font-stretch: 100%;
+  overflow-x: clip;
+}
+
+.lab-kt a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.lab-kt a:hover {
+  text-decoration-thickness: 4px;
+}
+.lab-kt :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.lab-kt code {
+  font: 500 0.88em/1 var(--mono);
+}
+.lab-kt b {
+  font-weight: 800;
+}
+.lab-kt .kt-live {
+  display: none;
+}
+
+/* ---------- speeds for single words (the bands get theirs from the generated block) ---------- */
+
+.lab-kt .kt-v-fast { --s: 215; }
+.lab-kt .kt-v-move { --s: 152; }
+.lab-kt .kt-v-limit { --s: 73.1; }
+.lab-kt .kt-v-stop { --s: 2.2; }
+
+/* ---------- the trail ---------- */
+
+/* The panel's colour for the speed, worked out where the speed is: green under 73.05 u/s (accurate), red from
+   204.25 (95% of 215), amber between. */
+.lab-kt .kt-tr,
+.lab-kt .kt-meta {
+  --okf: clamp(0, (73.05 - var(--s)) * 1000, 1);
+  --badf: clamp(0, (var(--s) - 204.25) * 1000, 1);
+  --tone: color-mix(
+    in srgb,
+    var(--ok) calc(var(--okf) * 100%),
+    color-mix(in srgb, var(--bad) calc(var(--badf) * 100%), var(--warn))
+  );
+}
+.lab-kt .kt-tr {
+  position: relative;
+  display: grid;
+  width: fit-content;
+  /* Moving: paper over a trail in the panel's colour. Locked: green. */
+  color: color-mix(in srgb, var(--ok) calc(var(--okf) * 100%), var(--paper));
+}
+.lab-kt .kt-tr > *,
+.lab-kt .kt-gh > * {
+  grid-area: 1 / 1;
+}
+/* On the word and its copies, not the trail itself: a font shorthand there would reset it. The box runs from the
+   cap height to the baseline, so the corner marks sit on the letters. */
+.lab-kt .kt-tx,
+.lab-kt .kt-g {
+  font-stretch: calc(62% + min(var(--s), 215) * 0.293%);
+  text-box: trim-both cap alphabetic;
+}
+/* The copies are moved with translate, which paints them in the positioned layer: the word goes there too, last. */
+.lab-kt .kt-tx {
+  position: relative;
+}
+.lab-kt .kt-gh {
+  display: grid;
+  pointer-events: none;
+  user-select: none;
+}
+/* Copy k sits k ticks back: k x speed x 0.16em per 215 u/s, and fades into the black a step at a time. */
+.lab-kt .kt-g {
+  translate: calc(var(--s) * var(--k) * -0.16em / 215) 0;
+  color: color-mix(in srgb, var(--tone) calc(108% - var(--k) * 15%), var(--ink));
+  /* Under 4 u/s the copies would be a pixel or two apart, which reads as blur: gone by then. */
+  opacity: clamp(0, var(--s) / 4 - 1, 1);
+}
+.lab-kt .kt-g1 { --k: 1; }
+.lab-kt .kt-g2 { --k: 2; }
+.lab-kt .kt-g3 { --k: 3; }
+.lab-kt .kt-g4 { --k: 4; }
+.lab-kt .kt-g5 { --k: 5; }
+.lab-kt .kt-g6 { --k: 6; }
+/* Locked: corner marks round the word, as a camera marks focus. */
+.lab-kt .kt-tr::after {
+  --m: clamp(2px, 0.03em, 4px);
+  --l: clamp(10px, 0.16em, 34px);
+  content: "";
+  position: absolute;
+  inset: max(-0.1em, -16px) max(-0.12em, -20px);
+  pointer-events: none;
+  opacity: var(--okf);
+  background:
+    linear-gradient(var(--ok) 0 0) 0 0 / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 0 0 / var(--m) var(--l) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 0 / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 0 / var(--m) var(--l) no-repeat,
+    linear-gradient(var(--ok) 0 0) 0 100% / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 0 100% / var(--m) var(--l) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 100% / var(--l) var(--m) no-repeat,
+    linear-gradient(var(--ok) 0 0) 100% 100% / var(--m) var(--l) no-repeat;
+}
+
+/* ---------- top bar ---------- */
+
+.lab-kt .kt-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--paper);
+}
+.lab-kt .kt-brand {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--edge);
+  font: 900 22px/1 var(--wide);
+  font-stretch: 125%;
+  text-decoration: none;
+}
+.lab-kt .kt-nav {
+  display: flex;
+  align-items: stretch;
+}
+.lab-kt .kt-nav a {
+  display: flex;
+  align-items: center;
+  padding: 15px 18px;
+  border-left: 2px solid var(--paper);
+  font: 700 13px/1 var(--wide);
+  font-stretch: 112%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.lab-kt .kt-nav a:hover,
+.lab-kt .kt-nav a:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+}
+.lab-kt .kt-nav .kt-dl {
+  padding: 15px 26px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 900;
+}
+.lab-kt .kt-nav .kt-dl:hover,
+.lab-kt .kt-nav .kt-dl:focus-visible {
+  background: var(--warn);
+}
+
+/* ---------- bands ---------- */
+
+/* Headings sit on the right edge, so a word that grows past the page runs off on the trail's side. */
+.lab-kt .kt-band {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 14px var(--edge) 0;
+  overflow: hidden;
+  border-top: 2px solid var(--paper);
+}
+.lab-kt .kt-meta {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  font: 700 12px/1.2 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+}
+.lab-kt .kt-meta-n {
+  padding: 1px 6px;
+  background: var(--tone);
+  color: var(--ink);
+}
+.lab-kt .kt-keys {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.lab-kt .kt-key {
+  color: var(--off);
+}
+.lab-kt .kt-key-w { color: color-mix(in srgb, var(--paper) calc(var(--kw) * 100%), var(--off)); }
+.lab-kt .kt-key-a { color: color-mix(in srgb, var(--paper) calc(var(--ka) * 100%), var(--off)); }
+.lab-kt .kt-key-s { color: color-mix(in srgb, var(--paper) calc(var(--ks) * 100%), var(--off)); }
+.lab-kt .kt-key-d { color: color-mix(in srgb, var(--paper) calc(var(--kd) * 100%), var(--off)); }
+.lab-kt .kt-key-fire { color: color-mix(in srgb, var(--ok) calc(var(--kf) * 100%), var(--off)); }
+
+.lab-kt .kt-h {
+  margin: 0.3em 0 0.16em;
+  font: 900 64px/0.8 var(--wide);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* At 125% wide each heading spans about four fifths of the page: the rest is room for the trail. */
+.lab-kt .kt-len-3 { font-size: min(31.67vw, 400px); }
+.lab-kt .kt-len-4 { font-size: min(23.75vw, 330px); }
+.lab-kt .kt-len-5 { font-size: 19.0vw; }
+.lab-kt .kt-len-6 { font-size: 15.83vw; }
+.lab-kt .kt-len-7 { font-size: 13.57vw; }
+.lab-kt .kt-len-8 { font-size: 11.88vw; }
+.lab-kt .kt-len-9 { font-size: 10.56vw; }
+.lab-kt .kt-len-10 { font-size: 9.5vw; }
+.lab-kt .kt-len-11 { font-size: 8.64vw; }
+.lab-kt .kt-len-12 { font-size: 7.92vw; }
+.lab-kt .kt-len-13 { font-size: 7.31vw; }
+.lab-kt .kt-len-14 { font-size: 6.79vw; }
+.lab-kt .kt-len-15 { font-size: 6.33vw; }
+.lab-kt .kt-len-16 { font-size: 5.94vw; }
+.lab-kt .kt-len-17 { font-size: 5.59vw; }
+.lab-kt .kt-len-18 { font-size: 5.28vw; }
+
+/* ---------- hero ---------- */
+
+.lab-kt .kt-hero {
+  display: flex;
+  flex-direction: column;
+  min-height: max(720px, calc(100svh - 50px));
+  padding-top: 22px;
+}
+.lab-kt .kt-hero-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 var(--edge);
+}
+.lab-kt .kt-kicker {
+  font: 700 13px/1.45 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lab-kt .kt-kicker-r {
+  max-width: 32em;
+  text-align: right;
+  font-weight: 500;
+  color: var(--dim);
+}
+.lab-kt .kt-hero .kt-band {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-top: 18px;
+  border-top: 0;
+}
+.lab-kt .kt-hero .kt-h {
+  font-size: min(19.5vw, 44svh);
+  margin-top: 0.1em;
+}
+.lab-kt .kt-plate {
+  padding: 24px var(--edge) 0;
+}
+.lab-kt .kt-plate-box {
+  position: relative;
+  height: clamp(90px, 14svh, 160px);
+  border-bottom: 2px solid var(--paper);
+}
+.lab-kt .kt-plate svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lab-kt .kt-tick {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.lab-kt .kt-tick-ok { stroke: var(--ok); }
+.lab-kt .kt-tick-warn { stroke: var(--warn); }
+.lab-kt .kt-tick-bad { stroke: var(--bad); }
+.lab-kt .kt-limit {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1;
+  stroke-dasharray: 5 5;
+  vector-effect: non-scaling-stroke;
+}
+.lab-kt .kt-shotline {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.lab-kt .kt-plate-shot,
+.lab-kt .kt-plate-limit {
+  position: absolute;
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lab-kt .kt-plate-shot {
+  top: -18px;
+  translate: -100% 0;
+  padding-right: 8px;
+  color: var(--ok);
+}
+.lab-kt .kt-plate-limit {
+  left: 0;
+  top: calc(66% - 7px);
+  padding-right: 6px;
+  background: var(--ink);
+  color: var(--dim);
+}
+.lab-kt .kt-plate figcaption {
+  margin-top: 8px;
+  font: 500 13px/1.4 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-kt .kt-hero-low {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 26px var(--edge) 30px;
+}
+.lab-kt .kt-lead {
+  max-width: 15em;
+  margin-bottom: 22px;
+  font: 800 clamp(22px, 2.4vw, 34px) / 1.12 var(--wide);
+}
+.lab-kt .kt-hero-dl {
+  display: inline-block;
+  padding: 16px 22px;
+  background: var(--paper);
+  color: var(--ink) !important;
+  font: 900 15px/1 var(--wide);
+  font-stretch: 118%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-kt .kt-hero-dl:hover,
+.lab-kt .kt-hero-dl:focus-visible {
+  background: var(--warn);
+}
+.lab-kt .kt-hero-num,
+.lab-kt .kt-shot-num {
+  display: flex;
+  align-items: baseline;
+  gap: 30px;
+}
+.lab-kt .kt-num {
+  font: 900 min(12vw, 18svh) / 0.8 var(--wide);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.lab-kt .kt-hero-num small,
+.lab-kt .kt-shot-num small {
+  white-space: nowrap;
+  font: 700 13px/1.3 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* ---------- sections ---------- */
+
+/* The body's own clip goes to the viewport, so the sections clip what arrives from off the page. */
+.lab-kt .kt-sec,
+.lab-kt .kt-foot {
+  overflow-x: clip;
+}
+.lab-kt .kt-body {
+  padding: clamp(32px, 5vw, 72px) var(--edge) clamp(56px, 8vw, 120px);
+}
+
+/* 01: three steps, slowing to a stop */
+.lab-kt .kt-steps {
+  display: grid;
+  grid-template-columns: 1.5fr 1.2fr 0.9fr;
+  gap: clamp(16px, 3vw, 48px);
+  align-items: end;
+}
+.lab-kt .kt-steps li {
+  border-top: 2px solid var(--paper);
+  padding-top: 18px;
+}
+.lab-kt .kt-step-n {
+  margin-left: auto;
+  font: 900 clamp(110px, 15vw, 230px) / 0.8 var(--wide);
+  letter-spacing: -0.04em;
+}
+.lab-kt .kt-steps p {
+  margin-top: 18px;
+  font: 700 clamp(18px, 1.6vw, 22px) / 1.3 var(--wide);
+}
+.lab-kt .kt-aside {
+  margin: 26px 0 40px;
+  font: 600 13px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-kt .kt-notes {
+  max-width: 760px;
+}
+.lab-kt .kt-notes li {
+  padding: 12px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+}
+.lab-kt .kt-notes li:last-child {
+  border-bottom: 1px solid rgb(241 237 226 / 0.35);
+}
+
+/* 02: the panel */
+.lab-kt .kt-read {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(24px, 5vw, 80px);
+  align-items: start;
+}
+.lab-kt .kt-fig img {
+  width: 100%;
+  border: 2px solid var(--paper);
+}
+.lab-kt .kt-parts li {
+  display: grid;
+  grid-template-columns: 2.4ch 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 2px solid var(--paper);
+  font: 700 clamp(19px, 1.8vw, 26px) / 1.25 var(--wide);
+}
+.lab-kt .kt-parts li:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.lab-kt .kt-part-n {
+  font: 900 1.5em/0.8 var(--wide);
+  font-stretch: 62%;
+  color: var(--warn);
+}
+
+/* the rule */
+.lab-kt .kt-legend li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 22%);
+  gap: 24px;
+  align-items: end;
+  padding: 18px 0 14px;
+  border-bottom: 2px solid var(--off);
+}
+.lab-kt .kt-leg-word {
+  margin-left: auto;
+  font: 900 min(11vw, 170px) / 0.8 var(--wide);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.lab-kt .kt-leg-text {
+  font: 700 19px/1.3 var(--wide);
+}
+.lab-kt .kt-leg-text small {
+  display: block;
+  margin-top: 6px;
+  font: 600 12px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-kt .kt-ruler {
+  position: relative;
+  height: 58px;
+  margin: 34px 0 48px;
+  border-top: 3px solid var(--paper);
+  font: 600 12px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lab-kt .kt-ruler span {
+  position: absolute;
+  top: 0;
+  height: 46px;
+  padding: 12px 0 0 8px;
+  border-left: 3px solid var(--paper);
+  white-space: nowrap;
+}
+.lab-kt .kt-ruler-0 {
+  left: 0;
+  color: var(--ok);
+}
+.lab-kt .kt-ruler-73 {
+  left: 34%;
+  color: var(--warn);
+  border-color: var(--warn) !important;
+}
+.lab-kt .kt-ruler-215 {
+  right: 0;
+  padding: 12px 8px 0 0 !important;
+  border-left: 0 !important;
+  border-right: 3px solid var(--bad);
+  color: var(--bad);
+}
+.lab-kt .kt-timings {
+  display: grid;
+  gap: 22px;
+}
+.lab-kt .kt-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px 20px;
+}
+.lab-kt .kt-quote {
+  font: 900 clamp(34px, 5.4vw, 82px) / 0.95 var(--wide);
+  letter-spacing: -0.02em;
+}
+.lab-kt .kt-time > span {
+  order: -1;
+  font: 600 13px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* three shots */
+.lab-kt .kt-ex {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 36px);
+}
+.lab-kt .kt-ex img {
+  width: 100%;
+  border: 2px solid var(--paper);
+}
+.lab-kt .kt-ex figcaption {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  margin-top: 14px;
+}
+.lab-kt .kt-ex figcaption > span:last-child {
+  color: var(--dim);
+}
+.lab-kt .kt-tag {
+  font: 900 clamp(28px, 3.4vw, 50px) / 0.9 var(--wide);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* 03: controls */
+.lab-kt .kt-ctl {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 32px clamp(24px, 5vw, 80px);
+  align-items: start;
+}
+.lab-kt .kt-ctl-intro {
+  grid-column: 1 / -1;
+  max-width: 22em;
+  font: 800 clamp(24px, 3vw, 44px) / 1.1 var(--wide);
+}
+.lab-kt .kt-ctl-keys div {
+  display: grid;
+  grid-template-columns: 2.2em 1fr;
+  gap: 16px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 2px solid var(--paper);
+}
+.lab-kt .kt-ctl-keys div:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.lab-kt .kt-ctl-keys dt {
+  font: 900 34px/0.9 var(--wide);
+  font-stretch: 62%;
+  color: var(--ok);
+}
+
+/* 04: problems */
+.lab-kt .kt-probs li {
+  max-width: 30em;
+  padding: 16px 0;
+  border-top: 2px solid var(--paper);
+  font: 700 clamp(20px, 2.2vw, 30px) / 1.25 var(--wide);
+}
+.lab-kt .kt-probs li:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.lab-kt .kt-big-link {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.2em;
+  margin-top: 40px;
+  font: 900 clamp(40px, 7.4vw, 116px) / 0.9 var(--wide);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-kt .kt-big-word {
+  white-space: nowrap;
+}
+.lab-kt .kt-big-link:hover .kt-tx,
+.lab-kt .kt-big-link:focus-visible .kt-tx,
+.lab-kt .kt-big-link:hover .kt-arrow {
+  color: var(--warn);
+}
+
+/* FAQ */
+.lab-kt .kt-faq div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 12px clamp(24px, 4vw, 64px);
+  padding: 22px 0 26px;
+  border-top: 2px solid var(--paper);
+}
+.lab-kt .kt-faq div:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.lab-kt .kt-faq dt {
+  font: 900 clamp(26px, 3.2vw, 46px) / 1 var(--wide);
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+}
+
+/* 05: checked */
+.lab-kt .kt-check-lead {
+  max-width: 20em;
+  font: 800 clamp(24px, 3vw, 44px) / 1.1 var(--wide);
+}
+.lab-kt .kt-facts {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 24px;
+  margin: 40px 0 56px;
+}
+.lab-kt .kt-facts div {
+  border-top: 3px solid var(--paper);
+  padding-top: 12px;
+}
+.lab-kt .kt-facts dt {
+  font: 900 clamp(64px, 10vw, 160px) / 0.85 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+  color: var(--ok);
+}
+.lab-kt .kt-facts dd {
+  margin-top: 10px;
+  font: 600 13px/1.4 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lab-kt .kt-find a {
+  display: grid;
+  grid-template-columns: 3.4ch minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+  text-decoration: none;
+}
+.lab-kt .kt-find a:hover .kt-find-t,
+.lab-kt .kt-find a:focus-visible .kt-find-t {
+  text-decoration: underline;
+}
+.lab-kt .kt-find-n {
+  justify-self: end;
+  font: 900 34px/0.9 var(--wide);
+  letter-spacing: -0.02em;
+}
+.lab-kt .kt-find-t {
+  font-weight: 600;
+}
+.lab-kt .kt-find-s {
+  padding: 3px 8px;
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+}
+.lab-kt .kt-find-fixed { background: var(--ok); }
+.lab-kt .kt-find-added { background: var(--warn); }
+.lab-kt .kt-check-foot {
+  margin-top: 28px;
+}
+.lab-kt .kt-check-all {
+  margin-left: 14px;
+  font-weight: 800;
+}
+
+/* the shot: a screen of its own */
+.lab-kt .kt-shot {
+  display: flex;
+  flex-direction: column;
+  min-height: 112svh;
+}
+.lab-kt .kt-shot .kt-h {
+  font-size: 10.4vw;
+}
+.lab-kt .kt-shot .kt-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  padding-top: 28px;
+}
+.lab-kt .kt-shot-num .kt-num {
+  font-size: min(36vw, 60svh);
+  letter-spacing: -0.04em;
+}
+.lab-kt .kt-shot-line {
+  max-width: 26em;
+  font: 800 clamp(22px, 2.6vw, 38px) / 1.15 var(--wide);
+}
+.lab-kt .kt-ok {
+  color: var(--ok);
+}
+
+/* footer */
+.lab-kt .kt-foot .kt-body {
+  padding-bottom: 90px;
+}
+.lab-kt .kt-after {
+  margin-bottom: 18px;
+  font: 700 13px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+.lab-kt .kt-credits {
+  max-width: 52em;
+  font-size: 15px;
+  color: #c9c5ba;
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 900px) {
+  .lab-kt .kt-nav a:not(.kt-dl) {
+    display: none;
+  }
+  .lab-kt .kt-read,
+  .lab-kt .kt-ctl,
+  .lab-kt .kt-faq div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-kt .kt-ex {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 420px;
+    margin-left: auto;
+  }
+  .lab-kt .kt-legend li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .lab-kt .kt-leg-text {
+    text-align: right;
+  }
+  .lab-kt .kt-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lab-kt .kt-facts div:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 700px) {
+  .lab-kt .kt-hero-top {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-kt .kt-kicker-r {
+    text-align: left;
+  }
+  .lab-kt .kt-hero-low {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .lab-kt .kt-hero-low > div {
+    align-self: flex-start;
+  }
+  .lab-kt .kt-num {
+    font-size: 24vw;
+  }
+  /* Long headings wrap rather than shrink; every copy wraps the same way. */
+  .lab-kt .kt-h {
+    font-size: 13vw;
+    line-height: 0.86;
+    text-align: right;
+    white-space: normal;
+  }
+  .lab-kt .kt-h.kt-len-3,
+  .lab-kt .kt-h.kt-len-4 {
+    font-size: 24vw;
+  }
+  .lab-kt .kt-shot .kt-h {
+    font-size: 15vw;
+  }
+  .lab-kt .kt-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-kt .kt-ruler-73 {
+    display: none;
+  }
+  .lab-kt .kt-ruler {
+    height: 80px;
+  }
+  .lab-kt .kt-ruler-215 {
+    height: 68px !important;
+    padding-top: 36px !important;
+  }
+  .lab-kt .kt-find a {
+    grid-template-columns: 3.4ch minmax(0, 1fr);
+  }
+  .lab-kt .kt-find-s {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .lab-kt .kt-keys {
+    margin-left: 0;
+  }
+}
+
+/* ---------- kinetic: scroll plays the clip ---------- */
+
+@keyframes kt-arrive {
+  from {
+    --s: 215;
+    translate: 55vw 0;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Each band plays the clip from the previous band's tick to its own, one step a tick, as it comes up the
+       screen; from its middle up it holds its own tick. */
+    .lab-kt .kt-play,
+    .lab-kt .kt-shot-num {
+      animation-duration: auto;
+      animation-timing-function: step-end;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 45%;
+    }
+    .lab-kt .kt-play .kt-static {
+      display: none;
+    }
+    .lab-kt .kt-play .kt-live {
+      display: inline;
+    }
+    .lab-kt .kt-c-tick::before {
+      counter-reset: kttick var(--t);
+      content: counter(kttick);
+    }
+    .lab-kt .kt-c-speed::before {
+      counter-reset: ktsi var(--si) ktsd var(--sd);
+      content: counter(ktsi) "." counter(ktsd);
+    }
+    /* Verdicts, steps, tags and findings arrive at top speed and brake into place in six frames. */
+    .lab-kt .kt-steps li,
+    .lab-kt .kt-leg,
+    .lab-kt .kt-time,
+    .lab-kt .kt-ex figcaption,
+    .lab-kt .kt-big-link,
+    .lab-kt .kt-find li {
+      animation: kt-arrive auto steps(6, end) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 38%;
+    }
+  }
+}
+
+/* generated by kinetic-trails/keyframes.mjs from src/lib/trace.ts and bands.json: do not edit by hand */
+.lab-kt .kt-at-hero { --s: 174.4; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+.lab-kt .kt-at-watch { --s: 147.7; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+.lab-kt .kt-at-read { --s: 123.9; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+.lab-kt .kt-at-rule { --s: 215; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+.lab-kt .kt-at-shots { --s: 159.7; --kw: 0; --ka: 1; --ks: 0; --kd: 1; --kf: 0; }
+.lab-kt .kt-at-controls { --s: 66.6; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+.lab-kt .kt-at-problems { --s: 132.1; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+.lab-kt .kt-at-faq { --s: 185.9; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+.lab-kt .kt-at-checked { --s: 144.3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+.lab-kt .kt-at-shot { --s: 2.2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+.lab-kt .kt-at-foot { --s: 43; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lab-kt .kt-at-watch { animation-name: kt-watch; }
+    .lab-kt .kt-at-read { animation-name: kt-read; }
+    .lab-kt .kt-at-rule { animation-name: kt-rule; }
+    .lab-kt .kt-at-shots { animation-name: kt-shots; }
+    .lab-kt .kt-at-controls { animation-name: kt-controls; }
+    .lab-kt .kt-at-problems { animation-name: kt-problems; }
+    .lab-kt .kt-at-faq { animation-name: kt-faq; }
+    .lab-kt .kt-at-checked { animation-name: kt-checked; }
+    .lab-kt .kt-at-shot { animation-name: kt-shot; }
+    .lab-kt .kt-at-foot { animation-name: kt-foot; }
+  }
+}
+@keyframes kt-watch {
+  0% { --s: 174.4; --t: 195213; --si: 174; --sd: 4; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  8.333% { --s: 178.1; --t: 195214; --si: 178; --sd: 1; --kw: 0; --ka: 1; --ks: 1; --kd: 0; --kf: 0; }
+  16.667% { --s: 178.2; --t: 195215; --si: 178; --sd: 2; --kw: 0; --ka: 1; --ks: 1; --kd: 0; --kf: 0; }
+  25% { --s: 170.4; --t: 195216; --si: 170; --sd: 4; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  33.333% { --s: 162.3; --t: 195217; --si: 162; --sd: 3; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  41.667% { --s: 156.9; --t: 195218; --si: 156; --sd: 9; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  50% { --s: 153.7; --t: 195219; --si: 153; --sd: 7; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  58.333% { --s: 152.3; --t: 195220; --si: 152; --sd: 3; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  66.667% { --s: 152.5; --t: 195221; --si: 152; --sd: 5; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  75% { --s: 153.7; --t: 195222; --si: 153; --sd: 7; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  83.333% { --s: 155.8; --t: 195223; --si: 155; --sd: 8; --kw: 0; --ka: 0; --ks: 1; --kd: 0; --kf: 0; }
+  91.667% { --s: 154.7; --t: 195224; --si: 154; --sd: 7; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+  100% { --s: 147.7; --t: 195225; --si: 147; --sd: 7; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+}
+@keyframes kt-read {
+  0% { --s: 147.7; --t: 195225; --si: 147; --sd: 7; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+  12.5% { --s: 143.4; --t: 195226; --si: 143; --sd: 4; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+  25% { --s: 141.3; --t: 195227; --si: 141; --sd: 3; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+  37.5% { --s: 141.2; --t: 195228; --si: 141; --sd: 2; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+  50% { --s: 142.5; --t: 195229; --si: 142; --sd: 5; --kw: 0; --ka: 0; --ks: 1; --kd: 1; --kf: 0; }
+  62.5% { --s: 136.4; --t: 195230; --si: 136; --sd: 4; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  75% { --s: 129.3; --t: 195231; --si: 129; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  87.5% { --s: 125.3; --t: 195232; --si: 125; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  100% { --s: 123.9; --t: 195233; --si: 123; --sd: 9; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+}
+@keyframes kt-rule {
+  0% { --s: 123.9; --t: 195233; --si: 123; --sd: 9; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  3.125% { --s: 124.7; --t: 195234; --si: 124; --sd: 7; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  6.25% { --s: 127.2; --t: 195235; --si: 127; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  9.375% { --s: 130.8; --t: 195236; --si: 130; --sd: 8; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  12.5% { --s: 135.1; --t: 195237; --si: 135; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  15.625% { --s: 139.8; --t: 195238; --si: 139; --sd: 8; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  18.75% { --s: 144.7; --t: 195239; --si: 144; --sd: 7; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  21.875% { --s: 149.6; --t: 195240; --si: 149; --sd: 6; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  25% { --s: 154.5; --t: 195241; --si: 154; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  28.125% { --s: 159.2; --t: 195242; --si: 159; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  31.25% { --s: 163.8; --t: 195243; --si: 163; --sd: 8; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  34.375% { --s: 168.2; --t: 195244; --si: 168; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  37.5% { --s: 172.4; --t: 195245; --si: 172; --sd: 4; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  40.625% { --s: 176.4; --t: 195246; --si: 176; --sd: 4; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  43.75% { --s: 180.1; --t: 195247; --si: 180; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  46.875% { --s: 183.6; --t: 195248; --si: 183; --sd: 6; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  50% { --s: 182.5; --t: 195249; --si: 182; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  53.125% { --s: 186.1; --t: 195250; --si: 186; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  56.25% { --s: 189.5; --t: 195251; --si: 189; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  59.375% { --s: 192.5; --t: 195252; --si: 192; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  62.5% { --s: 195.3; --t: 195253; --si: 195; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  65.625% { --s: 197.9; --t: 195254; --si: 197; --sd: 9; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  68.75% { --s: 200.3; --t: 195255; --si: 200; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  71.875% { --s: 202.5; --t: 195256; --si: 202; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  75% { --s: 204.5; --t: 195257; --si: 204; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  78.125% { --s: 206.3; --t: 195258; --si: 206; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  81.25% { --s: 208.1; --t: 195259; --si: 208; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  84.375% { --s: 209.6; --t: 195260; --si: 209; --sd: 6; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  87.5% { --s: 211.1; --t: 195261; --si: 211; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  90.625% { --s: 212.4; --t: 195262; --si: 212; --sd: 4; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  93.75% { --s: 213.6; --t: 195263; --si: 213; --sd: 6; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  96.875% { --s: 214.8; --t: 195264; --si: 214; --sd: 8; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  100% { --s: 215; --t: 195265; --si: 215; --sd: 0; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+}
+@keyframes kt-shots {
+  0% { --s: 215; --t: 195265; --si: 215; --sd: 0; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  12.5% { --s: 185.7; --t: 195266; --si: 185; --sd: 7; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  25% { --s: 186.7; --t: 195267; --si: 186; --sd: 7; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  37.5% { --s: 187.5; --t: 195268; --si: 187; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  50% { --s: 188.3; --t: 195269; --si: 188; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  62.5% { --s: 189.1; --t: 195270; --si: 189; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  75% { --s: 178.7; --t: 195271; --si: 178; --sd: 7; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  87.5% { --s: 173.9; --t: 195272; --si: 173; --sd: 9; --kw: 0; --ka: 1; --ks: 0; --kd: 1; --kf: 0; }
+  100% { --s: 159.7; --t: 195273; --si: 159; --sd: 7; --kw: 0; --ka: 1; --ks: 0; --kd: 1; --kf: 0; }
+}
+@keyframes kt-controls {
+  0% { --s: 159.7; --t: 195273; --si: 159; --sd: 7; --kw: 0; --ka: 1; --ks: 0; --kd: 1; --kf: 0; }
+  16.667% { --s: 137.3; --t: 195274; --si: 137; --sd: 3; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  33.333% { --s: 114.2; --t: 195275; --si: 114; --sd: 2; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  50% { --s: 95.1; --t: 195276; --si: 95; --sd: 1; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  66.667% { --s: 80.4; --t: 195277; --si: 80; --sd: 4; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  83.333% { --s: 71; --t: 195278; --si: 71; --sd: 0; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  100% { --s: 66.6; --t: 195279; --si: 66; --sd: 6; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+}
+@keyframes kt-problems {
+  0% { --s: 66.6; --t: 195279; --si: 66; --sd: 6; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  11.111% { --s: 67.2; --t: 195280; --si: 67; --sd: 2; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  22.222% { --s: 71.7; --t: 195281; --si: 71; --sd: 7; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  33.333% { --s: 79; --t: 195282; --si: 79; --sd: 0; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  44.444% { --s: 87.9; --t: 195283; --si: 87; --sd: 9; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  55.556% { --s: 97.3; --t: 195284; --si: 97; --sd: 3; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  66.667% { --s: 106.6; --t: 195285; --si: 106; --sd: 6; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  77.778% { --s: 115.6; --t: 195286; --si: 115; --sd: 6; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  88.889% { --s: 124.1; --t: 195287; --si: 124; --sd: 1; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  100% { --s: 132.1; --t: 195288; --si: 132; --sd: 1; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+}
+@keyframes kt-faq {
+  0% { --s: 132.1; --t: 195288; --si: 132; --sd: 1; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  10% { --s: 139.6; --t: 195289; --si: 139; --sd: 6; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  20% { --s: 146.5; --t: 195290; --si: 146; --sd: 5; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  30% { --s: 152.9; --t: 195291; --si: 152; --sd: 9; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  40% { --s: 158.8; --t: 195292; --si: 158; --sd: 8; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  50% { --s: 164.3; --t: 195293; --si: 164; --sd: 3; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  60% { --s: 169.4; --t: 195294; --si: 169; --sd: 4; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  70% { --s: 174; --t: 195295; --si: 174; --sd: 0; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  80% { --s: 178.3; --t: 195296; --si: 178; --sd: 3; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  90% { --s: 182.3; --t: 195297; --si: 182; --sd: 3; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  100% { --s: 185.9; --t: 195298; --si: 185; --sd: 9; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+}
+@keyframes kt-checked {
+  0% { --s: 185.9; --t: 195298; --si: 185; --sd: 9; --kw: 0; --ka: 1; --ks: 0; --kd: 0; --kf: 0; }
+  50% { --s: 177.2; --t: 195299; --si: 177; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  100% { --s: 144.3; --t: 195300; --si: 144; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+}
+@keyframes kt-shot {
+  0% { --s: 144.3; --t: 195300; --si: 144; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  33.333% { --s: 50.6; --t: 195301; --si: 50; --sd: 6; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  66.667% { --s: 25.8; --t: 195302; --si: 25; --sd: 8; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 0; }
+  100% { --s: 2.2; --t: 195303; --si: 2; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+}
+@keyframes kt-foot {
+  0% { --s: 2.2; --t: 195303; --si: 2; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  8.333% { --s: 14.2; --t: 195304; --si: 14; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  16.667% { --s: 26.2; --t: 195305; --si: 26; --sd: 2; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  25% { --s: 38.1; --t: 195306; --si: 38; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  33.333% { --s: 44.9; --t: 195307; --si: 44; --sd: 9; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  41.667% { --s: 45.7; --t: 195308; --si: 45; --sd: 7; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  50% { --s: 46.5; --t: 195309; --si: 46; --sd: 5; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  58.333% { --s: 47.3; --t: 195310; --si: 47; --sd: 3; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  66.667% { --s: 48.1; --t: 195311; --si: 48; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  75% { --s: 48.9; --t: 195312; --si: 48; --sd: 9; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  83.333% { --s: 49.1; --t: 195313; --si: 49; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  91.667% { --s: 46.1; --t: 195314; --si: 46; --sd: 1; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+  100% { --s: 43; --t: 195315; --si: 43; --sd: 0; --kw: 0; --ka: 0; --ks: 0; --kd: 1; --kf: 1; }
+}
+.lab-kt .kt-plate-shot { left: 96.81%; }
+/* end generated */

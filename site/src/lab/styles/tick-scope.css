@@ -1,0 +1,1130 @@
+/* Tick · Scope: the demo on a digital storage oscilloscope. A bezel, a dark screen with a dotted graticule, CH1
+   yellow, CH2 cyan, crisp strokes and no glow. Green, amber and red stay the panel's verdicts. */
+
+.lab-scope {
+  --bez: #18191b;
+  --bez-2: #24272b;
+  --bez-line: #383c41;
+  --ring: #0b0c0d;
+  --silk: #cdd1d5;
+  --silk-dim: #959ba2;
+  --scr: #050807;
+  --scr-2: #0b110f;
+  --grat: rgb(185 200 193 / 0.3);
+  --grat-faint: rgb(185 200 193 / 0.08);
+  --line: rgb(185 200 193 / 0.22);
+  --ink: #dfe6e2;
+  --dim: #8f9b95;
+  --ch1: #f4e24c;
+  --ch2: #3bd3e6;
+  --cur: #f2f2f2;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+
+  background: var(--bez)
+    repeating-linear-gradient(180deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px);
+  color: var(--ink);
+  font: 400 16px/1.6 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-scope a {
+  color: var(--ink);
+  text-decoration: underline dotted rgb(223 230 226 / 0.55);
+  text-underline-offset: 4px;
+}
+.lab-scope a:hover {
+  text-decoration-style: solid;
+}
+.lab-scope :focus-visible {
+  outline: 2px solid var(--cur);
+  outline-offset: 2px;
+}
+.lab-scope code {
+  font: inherit;
+  color: var(--cur);
+  font-weight: 600;
+}
+.lab-scope b {
+  font-weight: 650;
+  color: var(--cur);
+}
+
+.sc {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 0 28px 64px;
+}
+
+/* ---------- The nameplate ---------- */
+
+.sc-plate {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 20px 0 16px;
+  color: var(--silk);
+}
+.lab-scope .sc-brand {
+  font: 700 24px/1 var(--mono);
+  letter-spacing: 0.32em;
+  color: var(--silk);
+  text-decoration: none;
+  padding-right: 28px;
+  border-right: 1px solid var(--bez-line);
+}
+.sc-model {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 600 15px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+}
+.sc-model-sub {
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--silk-dim);
+}
+.sc-spec {
+  display: flex;
+  margin-left: auto;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--silk-dim);
+}
+.sc-spec span {
+  padding: 0 14px;
+  border-left: 1px solid var(--bez-line);
+}
+
+/* ---------- Screen and the right-hand bezel ---------- */
+
+.sc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+}
+
+.sc-screen {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 0 32px 56px;
+  border: 12px solid var(--ring);
+  border-right: 0;
+  background: var(--scr);
+}
+/* The page's own graticule: faint lines every 64px under everything. */
+.sc-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, var(--grat-faint) 1px, transparent 1px) 0 0 / 64px 100%,
+    linear-gradient(180deg, var(--grat-faint) 1px, transparent 1px) 0 0 / 100% 64px;
+  pointer-events: none;
+}
+
+/* The label strip (screen), the ring, then the bezel with the buttons. */
+.sc-side {
+  --strip: 176px;
+  padding: 12px 0;
+  background:
+    linear-gradient(var(--ring), var(--ring)) 0 0 / calc(var(--strip) + 12px) 12px no-repeat,
+    linear-gradient(var(--ring), var(--ring)) 0 100% / calc(var(--strip) + 12px) 12px no-repeat,
+    linear-gradient(90deg, var(--scr) 0 var(--strip), var(--ring) var(--strip) calc(var(--strip) + 12px), transparent 0);
+}
+.sc-side-in {
+  position: sticky;
+  top: 0;
+  padding: 18px 0;
+}
+.sc-soft-group {
+  width: var(--strip);
+  padding: 0 0 6px 14px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.sc-soft {
+  margin-bottom: 22px;
+  border-left: 1px solid var(--line);
+}
+.sc-soft li + li {
+  margin-top: -1px;
+}
+.lab-scope .sc-soft a {
+  display: grid;
+  grid-template-columns: var(--strip) 12px 1fr;
+  align-items: center;
+  min-height: 52px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.sc-soft-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.sc-soft-cat {
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.16em;
+  color: var(--dim);
+}
+.sc-soft-name {
+  font: 500 15px/1.25 var(--mono);
+  letter-spacing: 0.02em;
+}
+.sc-soft-menu .sc-soft-name {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+}
+.sc-soft-btn {
+  grid-column: 3;
+  justify-self: center;
+  width: 40px;
+  height: 22px;
+  border: 1px solid var(--bez-line);
+  border-top-color: #4d5258;
+  background: var(--bez-2);
+}
+.lab-scope .sc-soft a:hover .sc-soft-label,
+.lab-scope .sc-soft a:focus-visible .sc-soft-label {
+  background: var(--scr-2);
+}
+.lab-scope .sc-soft a:focus-visible {
+  outline: none;
+}
+.lab-scope .sc-soft a:focus-visible .sc-soft-label {
+  outline: 2px solid var(--cur);
+  outline-offset: -2px;
+}
+.lab-scope .sc-soft a:hover .sc-soft-btn,
+.lab-scope .sc-soft a:active .sc-soft-btn {
+  background: #1d2023;
+  border-top-color: var(--bez-line);
+  transform: translateY(1px);
+}
+.lab-scope .sc-soft a.is-on .sc-soft-label {
+  background: var(--ink);
+  color: var(--scr);
+}
+.lab-scope .sc-soft a.is-on .sc-soft-cat {
+  color: #3a4440;
+}
+
+/* ---------- The display ---------- */
+
+.sc-hero {
+  padding-top: 16px;
+}
+.sc-status,
+.sc-zoom-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-bottom: 10px;
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sc-status-run {
+  padding: 2px 8px;
+  background: var(--ink);
+  color: var(--scr);
+  font-weight: 700;
+}
+.sc-status-dim {
+  color: var(--dim);
+}
+.sc-status-file {
+  margin-left: auto;
+}
+
+.sc-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 920px) minmax(204px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.sc-stage {
+  position: relative;
+  container: stage / inline-size;
+  max-width: calc((100vh - 150px) * 1.25);
+  min-width: min(100%, 560px);
+}
+
+/* The on-screen label: the page's title, set in the graticule's empty top left. */
+.sc-label h1 {
+  margin: 0 0 8px;
+  font: 160 clamp(52px, 11.5cqw, 116px) / 0.86 var(--mono);
+  letter-spacing: -0.045em;
+  color: var(--cur);
+}
+.sc-label p {
+  max-width: 24em;
+  margin: 0 0 16px;
+  font-size: max(15px, 1.75cqw);
+  line-height: 1.45;
+  color: var(--ink);
+}
+@container stage (min-width: 620px) {
+  .sc-label {
+    position: absolute;
+    z-index: 2;
+    left: 2.6%;
+    top: 2.4%;
+    width: 40%;
+  }
+  .sc-label p {
+    margin: 0;
+  }
+}
+
+.sc-plot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 8;
+  border: 1px solid var(--grat);
+  background: var(--scr);
+}
+.sc-plot-7 {
+  aspect-ratio: 10 / 7;
+}
+.sc-plot-8 {
+  --rows: 8;
+}
+.sc-plot-7 {
+  --rows: 7;
+}
+/* Dotted graticule: lines every division, broken into dots by a mask. */
+.sc-grat,
+.sc-axes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sc-grat::before,
+.sc-grat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sc-grat::before {
+  background: linear-gradient(90deg, var(--grat) 1px, transparent 1px) -0.5px 0 / 10% 100%;
+  mask: repeating-linear-gradient(180deg, #000 0 1px, transparent 1px 5px);
+}
+.sc-grat::after {
+  background: linear-gradient(180deg, var(--grat) 1px, transparent 1px) 0 -0.5px / 100% calc(100% / var(--rows));
+  mask: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 5px);
+}
+/* The centre axes, with five minor ticks per division. */
+.sc-axes::before,
+.sc-axes::after {
+  content: "";
+  position: absolute;
+}
+.sc-axes::before {
+  left: 0;
+  right: 0;
+  top: calc(50% - 5px);
+  height: 11px;
+  background:
+    linear-gradient(var(--grat), var(--grat)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--grat) 1px, transparent 1px) -0.5px 0 / 2% 100%;
+}
+.sc-axes::after {
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 5px);
+  width: 11px;
+  background:
+    linear-gradient(var(--grat), var(--grat)) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(180deg, var(--grat) 1px, transparent 1px) 0 -0.5px / 100% calc(100% / var(--rows) / 5);
+}
+
+.sc-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sc-svg text {
+  font-family: var(--mono);
+}
+.sc-ch1 {
+  fill: none;
+  stroke: var(--ch1);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sc-lane {
+  fill: none;
+  stroke: var(--ch2);
+  stroke-width: 1.5;
+}
+.sc-lane-names text {
+  fill: var(--ch2);
+  font-size: 22px;
+  font-weight: 600;
+}
+.sc-limit line {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 7 5;
+}
+.sc-limit text {
+  fill: var(--ink);
+  font-size: 22px;
+  font-weight: 500;
+}
+.sc-ch1-mark path,
+.sc-ch1-mark text {
+  fill: var(--ch1);
+}
+.sc-ch1-mark text {
+  font-size: 22px;
+  font-weight: 700;
+}
+.sc-cursors line {
+  stroke: var(--cur);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.sc-cursors text {
+  fill: var(--cur);
+  font-size: 24px;
+  font-weight: 700;
+}
+.sc-trig path,
+.sc-trig text {
+  fill: var(--cur);
+}
+.sc-trig text {
+  font-size: 22px;
+  font-weight: 700;
+}
+.sc-dot {
+  fill: var(--ch1);
+}
+.sc-dot.is-under {
+  fill: var(--ok);
+}
+
+/* The results bar: badges with a channel-coloured edge, hairlines, no boxes. */
+.sc-results {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sc-badge {
+  padding: 8px 0 8px 12px;
+  border-left: 3px solid var(--line);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.sc-badge-1 {
+  border-left-color: var(--ch1);
+}
+.sc-badge-2 {
+  border-left-color: var(--ch2);
+}
+.sc-badge-cur {
+  border-left-color: var(--cur);
+}
+.sc-badge-head {
+  margin-bottom: 6px;
+  font: 600 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.sc-badge-1 .sc-badge-head {
+  color: var(--ch1);
+}
+.sc-badge-2 .sc-badge-head {
+  color: var(--ch2);
+}
+.sc-badge dl div {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  gap: 6px;
+  padding: 3px 0;
+}
+.sc-badge dt {
+  white-space: nowrap;
+  color: var(--dim);
+}
+.sc-badge dd {
+  margin: 0;
+  color: var(--ink);
+}
+.sc-badge .sc-badge-big dd {
+  font-size: 20px;
+  white-space: nowrap;
+  font-weight: 300;
+  line-height: 1.1;
+  color: var(--cur);
+}
+
+/* ---------- Menus (sections) ---------- */
+
+.sc-sec {
+  padding: 84px 0 8px;
+  scroll-margin-top: 8px;
+}
+.sc-mh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px 32px;
+  margin-bottom: 36px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--grat);
+}
+.sc-mh-mode {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--dim);
+}
+.sc-mode {
+  padding: 5px 10px;
+  background: var(--ink);
+  color: var(--scr);
+  font-weight: 700;
+}
+.sc-mh h2 {
+  margin: 0;
+  font: 230 clamp(36px, 4.2vw, 58px) / 1 var(--mono);
+  letter-spacing: -0.04em;
+  color: var(--cur);
+}
+
+/* The record view beside each menu's title. */
+.sc-rec {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sc-rec-svg {
+  width: 200px;
+  height: auto;
+  overflow: visible;
+}
+.sc-rec-lim {
+  stroke: var(--dim);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.sc-rec-path {
+  fill: none;
+  stroke: var(--ch1);
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+.sc-rec-br {
+  stroke: var(--cur);
+  stroke-width: 1.5;
+}
+.sc-rec-read {
+  display: flex;
+  flex-direction: column;
+  min-width: 15ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.sc-rec-read span + span {
+  color: var(--ch1);
+}
+.sc-rec-read .sc-rec-under {
+  color: var(--ok);
+}
+
+.sc-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.sc-lead {
+  max-width: 44em;
+  margin-bottom: 28px;
+  font-size: 18px;
+}
+.sc-sub {
+  margin: 56px 0 14px;
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* Screen captures. */
+.sc-cap {
+  border: 1px solid var(--line);
+  background: var(--scr-2);
+}
+.sc-cap figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  font: 500 12px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.sc-cap figcaption span:first-child {
+  color: var(--ink);
+}
+.sc-cap img {
+  width: 100%;
+}
+.sc-cap-note {
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+/* ACQUIRE */
+.sc-seq li {
+  display: grid;
+  grid-template-columns: 9ch minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-bottom: 1px dotted var(--grat);
+  font-size: 20px;
+  line-height: 1.4;
+}
+.sc-seq-n {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+.lab-scope .sc-run {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 20px;
+  align-items: center;
+  margin: 32px 0 28px;
+  padding: 14px 18px 14px 14px;
+  border: 1px solid var(--ink);
+  text-decoration: none;
+}
+.sc-run-key {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 44px;
+  background: var(--ink);
+  color: var(--scr);
+  font: 800 14px/1 var(--mono);
+  letter-spacing: 0.14em;
+}
+.sc-run-label {
+  font: 250 34px/1.05 var(--mono);
+  letter-spacing: -0.02em;
+  color: var(--cur);
+}
+.sc-run-url {
+  font-size: 13px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.lab-scope .sc-run:hover,
+.lab-scope .sc-run:focus-visible {
+  background: var(--ink);
+  outline: none;
+}
+.lab-scope .sc-run:hover .sc-run-label,
+.lab-scope .sc-run:focus-visible .sc-run-label,
+.lab-scope .sc-run:hover .sc-run-url,
+.lab-scope .sc-run:focus-visible .sc-run-url {
+  color: var(--scr);
+}
+.lab-scope .sc-run:hover .sc-run-key,
+.lab-scope .sc-run:focus-visible .sc-run-key {
+  background: var(--scr);
+  color: var(--ink);
+}
+.sc-notes li {
+  position: relative;
+  padding: 6px 0 6px 24px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.sc-notes li::before {
+  content: "—";
+  position: absolute;
+  left: 0;
+  color: var(--dim);
+}
+
+/* MEASURE */
+.sc-meas {
+  width: 100%;
+}
+.sc-meas caption,
+.sc-log caption {
+  padding-bottom: 10px;
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--dim);
+}
+.sc-meas th,
+.sc-meas td {
+  padding: 13px 0;
+  border-top: 1px dotted var(--grat);
+  text-align: left;
+  vertical-align: baseline;
+}
+.sc-meas tr:last-child > * {
+  border-bottom: 1px dotted var(--grat);
+}
+.sc-meas th {
+  width: 5ch;
+  font: 700 14px/1 var(--mono);
+  color: var(--dim);
+}
+.sc-meas td {
+  font-size: 17px;
+}
+
+.sc-mask {
+  margin-top: 40px;
+}
+.sc-mask-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--dim);
+}
+.sc-mask li {
+  display: grid;
+  grid-template-columns: 6.5ch 10ch minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.sc-mask li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.sc-mask-res {
+  padding: 3px 0;
+  text-align: center;
+  font: 800 12px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--scr);
+}
+.sc-mask-word {
+  font: 700 18px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+}
+.sc-mask-text {
+  font-size: 16px;
+}
+.lab-scope .is-ok .sc-mask-res {
+  background: var(--ok);
+}
+.lab-scope .is-warn .sc-mask-res {
+  background: var(--warn);
+}
+.lab-scope .is-bad .sc-mask-res {
+  background: var(--bad);
+}
+.lab-scope .is-ok .sc-mask-word,
+.lab-scope .sc-tag.is-ok,
+.lab-scope .sc-timings .is-ok .sc-timings-q {
+  color: var(--ok);
+}
+.lab-scope .is-warn .sc-mask-word,
+.lab-scope .sc-tag.is-warn,
+.lab-scope .sc-timings .is-warn .sc-timings-q {
+  color: var(--warn);
+}
+.lab-scope .is-bad .sc-mask-word {
+  color: var(--bad);
+}
+
+/* CURSORS */
+.sc-zoom {
+  max-width: 900px;
+}
+.sc-zoom-dt {
+  position: absolute;
+  top: 4%;
+  left: 3%;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font: 220 clamp(24px, 4.2vw, 52px) / 1 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--cur);
+}
+.sc-zoom-dt span {
+  font-size: 0.45em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.sc-timings {
+  margin-top: 36px;
+}
+.sc-timings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-top: 1px dotted var(--grat);
+}
+.sc-timings li:last-child {
+  border-bottom: 1px dotted var(--grat);
+}
+.sc-timings-q {
+  font: 250 clamp(26px, 3vw, 40px) / 1.1 var(--mono);
+  letter-spacing: -0.03em;
+}
+.sc-timings-t {
+  font-size: 17px;
+}
+.sc-refs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.sc-tag {
+  font-weight: 700;
+}
+
+/* UTILITY */
+.sc-keys li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px dotted var(--grat);
+  font-size: 16px;
+}
+.sc-keys li:last-child {
+  border-bottom: 1px dotted var(--grat);
+}
+.sc-key {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  min-width: 48px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #5d646a;
+  border-bottom-width: 3px;
+  background: var(--bez-2);
+  font: 700 14px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--silk);
+}
+.sc-key-wide {
+  min-width: 72px;
+  font-size: 12px;
+}
+
+/* FAULT */
+.sc-faults li {
+  display: grid;
+  grid-template-columns: 7ch minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-top: 1px dotted var(--grat);
+  font-size: 19px;
+}
+.sc-faults li:last-child {
+  border-bottom: 1px dotted var(--grat);
+}
+.sc-fault-n {
+  justify-self: start;
+  padding: 2px 7px;
+  border: 1px solid var(--ink);
+  font: 700 13px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+}
+.sc-more {
+  margin-top: 24px;
+  font-size: 16px;
+}
+
+/* HELP */
+.sc-faq > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px 40px;
+  padding: 22px 0;
+  border-top: 1px dotted var(--grat);
+}
+.sc-faq > div:last-child {
+  border-bottom: 1px dotted var(--grat);
+}
+.sc-faq dt {
+  font: 300 24px/1.25 var(--mono);
+  letter-spacing: -0.02em;
+  color: var(--cur);
+}
+.sc-faq dt::before {
+  content: "? ";
+  color: var(--dim);
+}
+.sc-faq dd {
+  margin: 0;
+  max-width: 40em;
+  font-size: 16px;
+}
+
+/* LOG */
+.sc-big {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 64px;
+  margin: 12px 0 48px;
+}
+.sc-big dt {
+  font: 180 clamp(56px, 8vw, 112px) / 0.95 var(--mono);
+  letter-spacing: -0.05em;
+  color: var(--cur);
+}
+.sc-big dd {
+  margin: 8px 0 0;
+  max-width: 22ch;
+  font-size: 15px;
+  color: var(--dim);
+}
+.sc-log {
+  width: 100%;
+}
+.sc-log th {
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--grat);
+  font: 600 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--dim);
+}
+.sc-log td {
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px dotted var(--grat);
+  vertical-align: baseline;
+  font-size: 15px;
+}
+.lab-scope .sc-log td a {
+  text-decoration: none;
+}
+.lab-scope .sc-log td a:hover {
+  text-decoration: underline dotted;
+}
+.sc-log-n {
+  width: 6ch;
+  color: var(--dim);
+}
+.lab-scope .sc-log-n a {
+  color: var(--dim);
+}
+.sc-log-state {
+  width: 10ch;
+  color: var(--ch2);
+  white-space: nowrap;
+}
+
+/* ---------- Bezel foot ---------- */
+
+.sc-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--silk-dim);
+}
+.sc-foot p:first-child {
+  max-width: 64em;
+}
+.lab-scope .sc-foot a {
+  color: var(--silk);
+}
+.sc-foot-cal {
+  flex: none;
+  align-self: start;
+  padding: 3px 8px;
+  border: 1px solid var(--bez-line);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------- Narrower ---------- */
+
+@media (max-width: 1180px) {
+  .sc-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-stage {
+    max-width: none;
+  }
+  .sc-results {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+  }
+}
+
+@media (max-width: 960px) {
+  .sc {
+    padding: 0 12px 48px;
+  }
+  .sc-plate {
+    flex-wrap: wrap;
+    gap: 10px 18px;
+  }
+  .sc-spec {
+    margin-left: 0;
+  }
+  .sc-spec span:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .sc-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The soft keys move above the screen, in a row of their own. */
+  .sc-side {
+    order: -1;
+    padding: 0 0 12px;
+    background: none;
+  }
+  .sc-side-in {
+    position: static;
+    padding: 0;
+  }
+  .sc-soft-group {
+    width: auto;
+    padding: 10px 0 6px;
+    color: var(--silk-dim);
+  }
+  .sc-soft {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    background: var(--scr);
+  }
+  .sc-soft-menu {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sc-soft-menu li:last-child {
+    grid-column: span 2;
+  }
+  .sc-soft li {
+    display: grid;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .sc-soft li + li {
+    margin-top: 0;
+  }
+  .lab-scope .sc-soft a {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 48px;
+  }
+  .sc-soft-label {
+    padding: 6px 10px;
+    border: 0;
+  }
+  .sc-soft-btn {
+    display: none;
+  }
+  .sc-soft-menu .sc-soft-name {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  .sc-screen {
+    padding: 0 16px 40px;
+    border: 8px solid var(--ring);
+  }
+  .sc-status-file {
+    margin-left: 0;
+  }
+  .sc-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .sc-mh {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-refs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-faq > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-foot {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 560px) {
+  .sc-svg text {
+    display: none;
+  }
+  .sc-seq li,
+  .sc-faults li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    font-size: 18px;
+  }
+  .sc-mask li {
+    grid-template-columns: 6.5ch minmax(0, 1fr);
+  }
+  .sc-mask-text {
+    grid-column: 2;
+  }
+  .sc-log-state {
+    width: auto;
+  }
+  .sc-rec-svg {
+    width: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-soft-btn,
+  .sc-soft-label {
+    transition: background 0.12s;
+  }
+}

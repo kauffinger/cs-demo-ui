@@ -1,0 +1,577 @@
+---
+// Lab variation "Swiss · Standard": the Guide typeset as a technical standard. A cover with the document number,
+// a contents page, a foreword, numbered clauses with their numbers in the margin, defined terms, numbered tables
+// and figures, NOTEs and EXAMPLEs, the FAQ as informative annexes and the latest findings as the bibliography.
+// The French titles are for show; the text is the site's. Plain CSS in ../../lab/styles/swiss-standard.css.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import Trace from "../../lab/seventy-three-swiss/Trace.astro";
+import Head from "../../lab/swiss-standard/Head.astro";
+import Sheet from "../../lab/swiss-standard/Sheet.astro";
+import "../../lab/styles/swiss-standard.css";
+import {
+  MEANING,
+  NAME,
+  RELEASES,
+  CSDM,
+  WRONG_VERDICT,
+  checked,
+  credits,
+  download,
+  examples,
+  faq,
+  guide,
+  latestFindings,
+  nav,
+} from "../../lab/content";
+import { LIMIT, MAX_SPEED, TICK_MS, accurateSpeed, judge, speedAt, timingText } from "../../lib/trace";
+
+const found = await latestFindings(8);
+const REF = `${NAME} 73:2026(E)`;
+const SHOT_TICK = 195303;
+const shot = judge(0);
+const limit = Math.round(LIMIT);
+const share = Math.round((LIMIT / MAX_SPEED) * 100);
+const minus = (n: number) => (n < 0 ? `−${-n}` : n > 0 ? `+${n}` : "0");
+
+// The headings, once: the clauses use them and so does the contents page.
+const H = {
+  contents: { en: "Contents", fr: "Sommaire" },
+  foreword: { id: "ss-foreword", en: "Foreword", fr: "Avant-propos", page: "iii" },
+  intro: { id: "ss-intro", en: "Introduction", fr: "Introduction", page: "iv" },
+  scope: { id: "ss-1", n: "1", en: "Scope", fr: "Domaine d'application", page: "1" },
+  refs: { id: "ss-2", n: "2", en: "Normative references", fr: "Références normatives", page: "1" },
+  terms: {
+    id: "ss-3",
+    n: "3",
+    en: "Terms, definitions and abbreviated terms",
+    fr: "Termes, définitions et abréviations",
+    page: "1",
+  },
+  watch: { id: "ss-4", n: "4", en: guide.watch.title, fr: "Regarder une démo", page: "2" },
+  read: { id: "ss-5", n: "5", en: guide.read.title, fr: "Lire le panneau", page: "3" },
+  controls: { id: "ss-6", n: "6", en: guide.controls.title, fr: "Commandes", page: "4" },
+  problems: { id: "ss-7", n: "7", en: guide.problems.title, fr: "Problèmes", page: "4" },
+  checked: { id: "ss-8", n: "8", en: checked.title, fr: "Comment c'est vérifié", page: "5" },
+  bib: { id: "ss-bib", en: "Bibliography", fr: "Bibliographie", page: "7" },
+};
+
+const questionsFr = [
+  "Vais-je être banni par VAC ?",
+  "Montre-t-il ce qu'il y avait sur mon écran ?",
+  "Quand un tir est-il précis ?",
+  "Mac ou Linux ?",
+];
+const annexes = faq.map((f, i) => ({
+  ...f,
+  letter: "ABCD"[i],
+  id: `ss-annex-${"abcd"[i]}`,
+  fr: questionsFr[i],
+  page: "6",
+}));
+
+const contents = [
+  H.foreword,
+  H.intro,
+  H.scope,
+  H.refs,
+  H.terms,
+  H.watch,
+  H.read,
+  H.controls,
+  H.problems,
+  H.checked,
+  ...annexes.map((a) => ({ id: a.id, n: `Annex ${a.letter}`, en: `(informative) ${a.q}`, page: a.page })),
+  H.bib,
+];
+
+// Table 1: the example shot. Table 2: its last ticks, from trace.ts.
+const example = [
+  ["Player", "KSCERATO"],
+  ["Match", "FURIA vs NaVi, Nuke, round 22"],
+  ["Weapon", "AK-47"],
+  ["Top speed", `${MAX_SPEED} u/s`],
+  ["Limit", `${limit} u/s, ${share}% of the top speed`],
+  ["Shot", `tick ${SHOT_TICK}`],
+  ["One tick", `${TICK_MS} ms`],
+];
+const ticks = Array.from({ length: 9 }, (_, i) => i - 6).map((t) => ({
+  t,
+  tick: SHOT_TICK + t,
+  ms: minus(Math.round(t * TICK_MS)),
+  speed: speedAt(t).toFixed(1),
+  under: accurateSpeed(speedAt(t)),
+}));
+
+// The parts of Figure 2 and the controls of Figure 6, as figure keys.
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<LabPage slug="swiss-standard" title="Swiss · Standard" themeColor="#fbfaf6" bodyClass="lab-ss">
+  <div class="ss-doc">
+    <header class="ss-run ss-grid">
+      <p class="ss-brand"><a href="/">{NAME}</a></p>
+      <nav class="ss-nav" aria-label="Site">
+        <ul>
+          {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        </ul>
+      </nav>
+      <p class="ss-dl"><a href={download.href}>{download.label} ↓</a></p>
+    </header>
+
+    <main id="main">
+      <!-- Cover -->
+      <section class="ss-cover ss-grid" aria-labelledby="ss-title">
+        <p class="ss-kind">Standard<span lang="fr" aria-hidden="true">Norme</span></p>
+        <p class="ss-ed">
+          First edition<span lang="fr" aria-hidden="true">Première édition</span><b>2026-12</b>
+        </p>
+        <p class="ss-docno" aria-hidden="true"><span class="ss-docno-a">{NAME}</span> <span class="ss-docno-b">73</span></p>
+        <hr class="ss-rule" />
+        <h1 id="ss-title">{MEANING} — {guide.title}</h1>
+        <p class="ss-tfr" lang="fr" aria-hidden="true">Vérificateur des excuses des joueurs — Guide</p>
+        <p class="ss-lead">{guide.description}</p>
+        <dl class="ss-meta">
+          <div>
+            <dt>Reference number</dt>
+            <dd>{REF}</dd>
+          </div>
+          <div>
+            <dt>Supersedes</dt>
+            <dd>All previous excuses</dd>
+          </div>
+          <div>
+            <dt>Obtainable from</dt>
+            <dd><a href={RELEASES}>GitHub releases ↓</a></dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- ii: Contents -->
+      <Sheet page="ii" reference={REF}>
+        <nav class="ss-sec" aria-labelledby="ss-contents">
+          <Head id="ss-contents" en={H.contents.en} fr={H.contents.fr} />
+          <ol class="ss-toc">
+            {
+              contents.map((c) => (
+                <li>
+                  <a href={`#${c.id}`}>
+                    {"n" in c && c.n && <span class="ss-toc-n">{c.n}</span>}
+                    <span class="ss-toc-t">{c.en}</span>
+                    <span class="ss-toc-l" aria-hidden="true" />
+                    <span class="ss-toc-p">{c.page}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+      </Sheet>
+
+      <!-- iii: Foreword -->
+      <Sheet page="iii" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.foreword.id}>
+          <Head {...H.foreword} />
+          <p class="ss-t" set:html={credits.html} />
+          <p class="ss-t">
+            Attention is drawn to the possibility that some of the excuses in this document may be true. See <a
+              href="#ss-annex-b">Annex B</a
+            >.
+          </p>
+        </section>
+      </Sheet>
+
+      <!-- iv: Introduction -->
+      <Sheet page="iv" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.intro.id}>
+          <Head {...H.intro} />
+          <p class="ss-t">
+            Figure 1, Table 1 and Table 2 give the shot used as the example in this document.
+          </p>
+          <figure class="ss-fig ss-fig-wide">
+            <Trace id="ss-trw" class="ss-trace ss-trace-wide" width={1180} height={430} size={13} every={200} />
+            <Trace id="ss-trn" class="ss-trace ss-trace-narrow" width={600} height={420} size={20} every={500} short />
+            <div class="ss-keys">
+              <p class="ss-key-h">Key</p>
+              <dl class="ss-key ss-key-lines">
+                <dt><span class="ss-sw" /></dt>
+                <dd>speed over the limit</dd>
+                <dt><span class="ss-sw ss-sw-ok" /></dt>
+                <dd>speed under the limit</dd>
+                <dt><span class="ss-sw ss-sw-dash" /></dt>
+                <dd>the limit, {limit} u/s</dd>
+              </dl>
+            </div>
+            <figcaption>Figure 1 — KSCERATO's counter-strafe, speed per tick</figcaption>
+          </figure>
+
+          <table class="ss-tbl ss-tbl-kv">
+            <caption>Table 1 — The example shot</caption>
+            <tbody>
+              {
+                example.map(([k, v]) => (
+                  <tr>
+                    <th scope="row">{k}</th>
+                    <td>{v}</td>
+                  </tr>
+                ))
+              }
+              <tr>
+                <th scope="row">Timing</th>
+                <td class="ss-ok ss-strong">{timingText(shot)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <table class="ss-tbl ss-tbl-ticks">
+            <caption>Table 2 — The ticks around the shot</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tick</th>
+                <th scope="col" class="ss-r">ms from the shot</th>
+                <th scope="col" class="ss-r">Speed, u/s</th>
+                <th scope="col">Under {limit} u/s</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                ticks.map((r) => (
+                  <tr class:list={{ "ss-shot": r.t === 0 }}>
+                    <td>
+                      {r.tick}
+                      {r.t === 0 && <b> shot</b>}
+                    </td>
+                    <td class="ss-r">{r.ms}</td>
+                    <td class="ss-r">{r.speed}</td>
+                    <td class:list={{ "ss-ok": r.under }}>{r.under ? "yes" : "no"}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </section>
+      </Sheet>
+
+      <!-- 1: Scope, references, terms -->
+      <Sheet page="1" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.scope.id}>
+          <Head {...H.scope} />
+          <p class="ss-t">{guide.description}</p>
+          <div class="ss-note">
+            <span class="ss-note-k">NOTE</span>
+            <p>{faq[3].q} See <a href="#ss-annex-d">Annex D</a>.</p>
+          </div>
+        </section>
+
+        <section class="ss-sec" aria-labelledby={H.refs.id}>
+          <Head {...H.refs} />
+          <p class="ss-t">The following documents are referred to in the text.</p>
+          <ul class="ss-refs">
+            <li>{NAME}, <a href={guide.full.href}><i>{guide.full.label}</i></a></li>
+            <li>{NAME}, <a href={checked.full.href}><i>{checked.full.label}</i></a></li>
+            <li>AkiVer, <a href={CSDM}><i>CS Demo Manager</i></a></li>
+          </ul>
+        </section>
+
+        <section class="ss-sec" aria-labelledby={H.terms.id}>
+          <Head {...H.terms} />
+          <p class="ss-t">For the purposes of this document, the following terms and definitions apply.</p>
+
+          <Head id="ss-3-1" n="3.1" en="Terms and definitions" fr="Termes et définitions" level={3} />
+          <div class="ss-term" id="ss-3-1-1">
+            <span class="ss-n">3.1.1</span>
+            <div class="ss-tb">
+              <dfn>demo</dfn>
+              <p class="ss-def">server's record of the match</p>
+              <p class="ss-tnote">
+                <span class="ss-tnote-k">Note 1 to entry:</span> COPE shows a player's speed, keys and shots as the server
+                had them.
+              </p>
+              <p class="ss-src">[SOURCE: <a href="#ss-annex-b">Annex B</a>]</p>
+            </div>
+          </div>
+          <div class="ss-term" id="ss-3-1-2">
+            <span class="ss-n">3.1.2</span>
+            <div class="ss-tb">
+              <dfn>accurate shot</dfn>
+              <p class="ss-def">
+                when the player is on the ground, under 34% of their weapon's top speed (73 u/s with an AK-47), and the
+                gun has recovered from a jump, a draw or a scope
+              </p>
+              <p class="ss-tnote">
+                <span class="ss-tnote-k">Note 1 to entry:</span> Each shot is judged by the game's own record of it, stored
+                in the demo (<a href="#ss-3-1-1">3.1.1</a>).
+              </p>
+              <p class="ss-src">[SOURCE: <a href="#ss-annex-c">Annex C</a>]</p>
+            </div>
+          </div>
+
+          <Head id="ss-3-2" n="3.2" en="Abbreviated terms" fr="Abréviations" level={3} />
+          <dl class="ss-abbr">
+            <dt>{NAME}</dt>
+            <dd>{MEANING}</dd>
+            <dt>u/s</dt>
+            <dd>units per second</dd>
+            <dt>VAC</dt>
+            <dd>Valve Anti-Cheat</dd>
+          </dl>
+        </section>
+      </Sheet>
+
+      <!-- 2: Watch a demo -->
+      <Sheet page="2" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.watch.id}>
+          <Head {...H.watch} />
+          {
+            guide.watch.steps.map((s, i) => (
+              <div class="ss-p">
+                <span class="ss-n">4.{i + 1}</span>
+                <p class="ss-x" set:html={s} />
+              </div>
+            ))
+          }
+          {
+            guide.watch.notes.map((n, i) => (
+              <div class="ss-note">
+                <span class="ss-note-k">NOTE {i + 1}</span>
+                <p set:html={n} />
+              </div>
+            ))
+          }
+        </section>
+      </Sheet>
+
+      <!-- 3: Read the panel -->
+      <Sheet page="3" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.read.id}>
+          <Head {...H.read} />
+
+          <Head id="ss-5-1" n="5.1" en="Parts" fr="Parties" level={3} />
+          <p class="ss-t">See Figure 2.</p>
+          <figure class="ss-fig ss-fig-key">
+            <Image
+              src={guide.read.image.src}
+              alt={guide.read.image.alt}
+              widths={[560, 852]}
+              sizes="(min-width: 900px) 560px, 100vw"
+            />
+            <div class="ss-keys">
+              <p class="ss-key-h">Key</p>
+              <dl class="ss-key">
+                {
+                  guide.read.parts.map((p, i) => (
+                    <>
+                      <dt>{i + 1}</dt>
+                      <dd set:html={p} />
+                    </>
+                  ))
+                }
+              </dl>
+            </div>
+            <figcaption>Figure 2 — The panel's parts</figcaption>
+          </figure>
+
+          <Head id="ss-5-2" n="5.2" en="Verdicts" fr="Verdicts" level={3} />
+          <table class="ss-tbl">
+            <caption>Table 3 — Verdicts</caption>
+            <thead>
+              <tr>
+                <th scope="col">Panel shows</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                guide.read.verdicts.map((v) => (
+                  <tr>
+                    <td class={`ss-word ss-${v.tone}`}>{v.word}</td>
+                    <td>{v.text}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+
+          <Head id="ss-5-3" n="5.3" en="Timings" fr="Délais" level={3} />
+          <table class="ss-tbl">
+            <caption>Table 4 — Timings</caption>
+            <thead>
+              <tr>
+                <th scope="col">Panel shows</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                guide.read.timings.map((t) => (
+                  <tr>
+                    <td class={`ss-strong ss-${t.tone}`}>{t.quote}</td>
+                    <td>{t.text}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+          <div class="ss-note">
+            <span class="ss-note-k">EXAMPLE</span>
+            <p>
+              The shot in Figure 1: <span class="ss-ok ss-strong">{timingText(shot)}</span>. Table 2 gives its ticks.
+            </p>
+          </div>
+
+          <Head id="ss-5-4" n="5.4" en="Examples" fr="Exemples" level={3} />
+          <ul class="ss-examples">
+            {
+              examples.map((e, i) => (
+                <li>
+                  <figure class="ss-fig">
+                    <span class={`ss-tag ss-${e.tone}`}>{e.tag}</span>
+                    <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 900px) 360px, 100vw" />
+                    <figcaption>
+                      Figure {i + 3} — {e.caption}
+                    </figcaption>
+                  </figure>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+      </Sheet>
+
+      <!-- 4: Controls, problems -->
+      <Sheet page="4" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.controls.id}>
+          <Head {...H.controls} />
+          <div class="ss-p">
+            <span class="ss-n">6.1</span>
+            <p class="ss-x">{guide.controls.intro} See Figure 6.</p>
+          </div>
+          <figure class="ss-fig ss-fig-key">
+            <Image
+              src={guide.controls.image.src}
+              alt={guide.controls.image.alt}
+              widths={[560, 852]}
+              sizes="(min-width: 900px) 560px, 100vw"
+            />
+            <div class="ss-keys">
+              <p class="ss-key-h">Key</p>
+              <dl class="ss-key">
+                {
+                  guide.controls.items.map((c) => (
+                    <>
+                      <dt>{c.key || "—"}</dt>
+                      <dd set:html={c.html} />
+                    </>
+                  ))
+                }
+              </dl>
+            </div>
+            <figcaption>Figure 6 — The panel's controls</figcaption>
+          </figure>
+        </section>
+
+        <section class="ss-sec" aria-labelledby={H.problems.id}>
+          <Head {...H.problems} />
+          {
+            guide.problems.items.map((p, i) => (
+              <div class="ss-p">
+                <span class="ss-n">7.{i + 1}</span>
+                <p class="ss-x" set:html={p} />
+              </div>
+            ))
+          }
+          <div class="ss-note">
+            <span class="ss-note-k">NOTE</span>
+            <p>See the <a href={guide.full.href}>{guide.full.label}</a>.</p>
+          </div>
+        </section>
+      </Sheet>
+
+      <!-- 5: How it's checked -->
+      <Sheet page="5" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.checked.id}>
+          <Head {...H.checked} />
+          <div class="ss-p">
+            <span class="ss-n">8.1</span>
+            <p class="ss-x">{checked.lead} See Table 5.</p>
+          </div>
+          <table class="ss-tbl ss-tbl-basis">
+            <caption>Table 5 — What it is checked against</caption>
+            <tbody>
+              {
+                checked.facts.map((f) => (
+                  <tr>
+                    <td class="ss-r ss-big">{f.value}</td>
+                    <td>{f.label}</td>
+                  </tr>
+                ))
+              }
+              <tr>
+                <td class="ss-r ss-big">{found.total}</td>
+                <td>findings so far, each with its numbers.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="ss-p">
+            <span class="ss-n">8.2</span>
+            <p class="ss-x">
+              The panel got a shot wrong? <a href={WRONG_VERDICT}>{checked.report.label}</a> with the demo and the tick.
+            </p>
+          </div>
+          <div class="ss-note">
+            <span class="ss-note-k">NOTE</span>
+            <p>The findings are listed in the <a href="#ss-bib">Bibliography</a>.</p>
+          </div>
+        </section>
+      </Sheet>
+
+      <!-- 6: Annexes -->
+      <Sheet page="6" reference={REF}>
+        {
+          annexes.map((a) => (
+            <section class="ss-sec ss-annex" aria-labelledby={a.id}>
+              <h2 id={a.id} class="ss-ah">
+                <span class="ss-ah-n">Annex {a.letter}</span>
+                <span class="ss-ah-k">(informative)</span>
+                <span class="ss-ah-t">{a.q}</span>
+                <span class="ss-ah-fr" lang="fr" aria-hidden="true">
+                  Annexe {a.letter} — {a.fr}
+                </span>
+              </h2>
+              <p class="ss-t" set:html={a.a} />
+            </section>
+          ))
+        }
+      </Sheet>
+
+      <!-- 7: Bibliography -->
+      <Sheet page="7" reference={REF}>
+        <section class="ss-sec" aria-labelledby={H.bib.id}>
+          <Head {...H.bib} />
+          <p class="ss-t">
+            The latest {found.rows.length} of {found.total} findings, newest first. A bar in the margin marks the newest.
+          </p>
+          <ol class="ss-bib">
+            {
+              found.rows.map((f, i) => (
+                <li class:list={{ "ss-new": i === 0 }}>
+                  <span class="ss-n">[{pad(f.number)}]</span>
+                  <p class="ss-x">
+                    <a href={f.href} set:html={f.html} />. <span class="ss-state">{f.state}.</span>
+                  </p>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="ss-t"><a href={checked.full.href}>{checked.full.label} →</a></p>
+        </section>
+      </Sheet>
+    </main>
+
+    <footer class="ss-back ss-grid">
+      <p class="ss-back-ref">{REF}</p>
+      <p class="ss-back-meta">Descriptors: demos, speed, shots, excuses.</p>
+      <p class="ss-back-meta">Price based on 7 pages.</p>
+    </footer>
+  </div>
+</LabPage>

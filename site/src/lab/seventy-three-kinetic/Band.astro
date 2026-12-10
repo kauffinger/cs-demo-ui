@@ -1,0 +1,27 @@
+---
+// A section's heading band: its colour and the heading's width are the speed at the band's tick. Scrolling (where
+// the browser can, and motion is welcome) swaps both for the live speed.
+import type { Moment } from "./moment";
+
+interface Props {
+  at: Moment;
+  id: string;
+  title: string;
+  n?: string;
+  as?: "h1" | "h2";
+}
+
+const { at, id, title, n, as = "h2" } = Astro.props;
+const Tag = as;
+// Font size by length, so every heading fills the width at full speed.
+const len = Math.max(3, Math.min(18, title.replace(/\s/g, "").length + Math.ceil((title.split(/\s+/).length - 1) * 0.4)));
+---
+
+<div class={`k-band c-${at.tone}`}>
+  <p class="k-meta" aria-hidden="true">
+    {n && <span class="k-meta-n">{n}</span>}
+    <span class="k-static">TICK {at.tick} · {at.speed.toFixed(1)} U/S · {at.keys}</span>
+    <span class="k-live">TICK <span class="k-live-tick"></span> · <span class="k-live-speed"></span> U/S</span>
+  </p>
+  <Tag id={id} class={`k-h ${at.w}`} data-len={len}>{title}</Tag>
+</div>

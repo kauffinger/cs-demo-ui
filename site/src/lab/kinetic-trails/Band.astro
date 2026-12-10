@@ -1,0 +1,31 @@
+---
+// A section's heading band at its tick: the tick, the speed and the keys held, then the heading with its trail.
+// Where the browser has scroll-driven animations, the band plays the clip from the previous band's tick to its own
+// as it comes up the screen (keyframes.mjs).
+import Trail from "./Trail.astro";
+import { at, type Band } from "./moment";
+
+interface Props {
+  band: Band;
+  id: string;
+  title: string;
+  n?: string;
+  as?: "h1" | "h2";
+}
+
+const { band, id, title, n, as = "h2" } = Astro.props;
+const m = at(band);
+// Font size by length, so the heading spans about four fifths of the page at top speed.
+const len = Math.max(3, Math.min(18, title.replace(/\s/g, "").length + Math.ceil((title.split(/\s+/).length - 1) * 0.4)));
+const keys = ["W", "A", "S", "D", "FIRE"];
+---
+
+<div class={`kt-band kt-at-${band}${band === "hero" ? "" : " kt-play"}`}>
+  <p class="kt-meta" aria-hidden="true">
+    {n && <span class="kt-meta-n">{n}</span>}
+    <span class="kt-static">TICK {m.tick} · {m.speed.toFixed(1)} U/S</span>
+    <span class="kt-live">TICK <span class="kt-c-tick"></span> · <span class="kt-c-speed"></span> U/S</span>
+    <span class="kt-keys">{keys.map((k) => <span class={`kt-key kt-key-${k.toLowerCase()}`}>{k}</span>)}</span>
+  </p>
+  <Trail as={as} id={id} text={title} class={`kt-h kt-len-${len}`} />
+</div>

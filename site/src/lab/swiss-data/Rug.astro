@@ -1,0 +1,65 @@
+---
+// Fig. 7: every finding, one mark at its number, in a row for its state. "Fixed by 42" counts as Fixed,
+// "Superseded by 30" as Superseded. Each mark links to its finding; the index after it is the same, in words.
+interface Row {
+  number: number;
+  state: string;
+  href: string;
+  title: string;
+}
+
+interface Props {
+  rows: Row[];
+}
+
+const { rows } = Astro.props;
+const total = rows.length;
+const kind = (state: string) => state.replace(/ by .*$| \(.*\)$/, "");
+const byKind = new Map<string, Row[]>();
+for (const r of rows) byKind.set(kind(r.state), [...(byKind.get(kind(r.state)) ?? []), r]);
+const groups = [...byKind].sort((a, b) => b[1].length - a[1].length);
+const x = (n: number) => `${(((n - 1) / total) * 100).toFixed(3)}%`;
+const xc = (n: number) => `${(((n - 0.5) / total) * 100).toFixed(3)}%`;
+const w = `${(100 / total - 0.35).toFixed(3)}%`;
+const labels = [1, ...Array.from({ length: Math.floor(total / 10) }, (_, i) => (i + 1) * 10).filter((n) => n < total - 3), total];
+---
+
+<div class="sd-rug">
+  {
+    groups.map(([name, members]) => (
+      <>
+        <span class="sd-rug-name">{name}</span>
+        <svg class="sd-rug-row" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0" x2="100%" y1="50%" y2="50%" />
+          {members.map((r) => (
+            <a href={r.href} tabindex="-1">
+              <title>
+                {r.number}. {r.title} ({r.state})
+              </title>
+              <rect x={x(r.number)} width={w} y="0" height="100%" />
+            </a>
+          ))}
+        </svg>
+        <span class="sd-rug-n">{members.length}</span>
+      </>
+    ))
+  }
+  <span></span>
+  <svg class="sd-rug-axis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    {
+      labels.map((n) => (
+        <>
+          <line x1={xc(n)} x2={xc(n)} y1="0" y2="5" />
+          <text
+            x={n === 1 ? "0" : n === total ? "100%" : xc(n)}
+            y="20"
+            text-anchor={n === 1 ? "start" : n === total ? "end" : "middle"}
+          >
+            {n}
+          </text>
+        </>
+      ))
+    }
+  </svg>
+  <span class="sd-rug-n">{total}</span>
+</div>

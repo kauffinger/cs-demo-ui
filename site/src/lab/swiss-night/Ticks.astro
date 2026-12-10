@@ -1,0 +1,94 @@
+---
+// KSCERATO's counter-strafe as lines of light: one vertical line per tick, as tall as his speed, green where the
+// tick is under the limit. The trace runs over their tops. Drawn at a fixed size and scaled as one.
+import { FIRST, LAST, LIMIT, SPEED, TICK_MS, accurateSpeed, judge, timingText } from "../../lib/trace";
+
+interface Props {
+  id: string;
+  width: number;
+  height: number;
+  /** Label size in the drawing's units. */
+  size: number;
+  /** A time label every this many ms. */
+  every: number;
+  /** A shorter limit label, for the narrow drawing. */
+  short?: boolean;
+  class?: string;
+}
+
+const { id, width: W, height: H, size: fs, every, short = false, class: cls } = Astro.props;
+const shot = judge(0);
+const TOP = 225;
+
+const m = { l: fs * 3.4, r: fs * 1.2, t: fs * 4.6, b: fs * 3.4 };
+const x = (tick: number) => m.l + ((tick - FIRST) / (LAST - FIRST)) * (W - m.l - m.r);
+const y = (v: number) => m.t + (1 - v / TOP) * (H - m.t - m.b);
+const f = (n: number) => n.toFixed(1);
+
+const base = y(0);
+const yLimit = y(LIMIT);
+const line = SPEED.map((v, i) => `${i ? "L" : "M"}${f(x(i + FIRST))} ${f(y(v))}`).join("");
+const bars = (under: boolean) =>
+  SPEED.map((v, i) => (accurateSpeed(v) === under ? `M${f(x(i + FIRST))} ${f(base)}V${f(y(v))}` : "")).join("");
+
+// A tick mark every 100 ms, a label every `every` ms, both counted from the shot.
+const minors: number[] = [];
+for (let ms = Math.ceil((FIRST * TICK_MS) / 100) * 100; ms <= LAST * TICK_MS; ms += 100) minors.push(ms);
+const labels = minors.filter((ms) => ms % every === 0);
+const speeds = [0, 50, 100, 150, 200];
+const xs = (ms: number) => x(ms / TICK_MS);
+const fmt = (ms: number) => (ms === 0 ? "0" : `${ms < 0 ? "−" : "+"}${Math.abs(ms)}`);
+---
+
+<svg class={cls} viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-t`} xmlns="http://www.w3.org/2000/svg">
+  <title id={`${id}-t`}>
+    Speed per tick before and after the shot at tick 195303, one line per tick. It falls under the 73 u/s limit 2 ticks
+    before the shot: {timingText(shot)}.
+  </title>
+  <defs>
+    <clipPath id={`${id}-over`}><rect x="0" y="0" width={W} height={f(yLimit)}></rect></clipPath>
+    <clipPath id={`${id}-under`}><rect x="0" y={f(yLimit)} width={W} height={f(H - yLimit)}></rect></clipPath>
+  </defs>
+
+  <g class="nt-grid">
+    {speeds.slice(1).map((v) => <path d={`M${f(m.l)} ${f(y(v))}H${f(W - m.r)}`} />)}
+  </g>
+
+  <!-- One line per tick -->
+  <path class="nt-bar" d={bars(false)}></path>
+  <path class="nt-bar nt-bar-ok" d={bars(true)}></path>
+
+  <g class="nt-axis">
+    <path d={`M${f(m.l)} ${f(m.t - fs)}V${f(base)}H${f(W - m.r)}`}></path>
+    {minors.map((ms) => <path d={`M${f(xs(ms))} ${f(base)}v${ms % every === 0 ? fs * 0.7 : fs * 0.35}`} />)}
+    {speeds.map((v) => <path d={`M${f(m.l)} ${f(y(v))}h${-fs * 0.5}`} />)}
+  </g>
+  <g class="nt-label" font-size={fs}>
+    {labels.map((ms) => <text x={f(xs(ms))} y={f(base + fs * 2)} text-anchor="middle">{fmt(ms)}</text>)}
+    {speeds.map((v) => <text x={f(m.l - fs * 0.8)} y={f(y(v) + fs * 0.35)} text-anchor="end">{v}</text>)}
+    <text x={f(W - m.r)} y={f(base + fs * 3.2)} text-anchor="end">ms from the shot</text>
+    <text x={f(m.l)} y={f(m.t - fs * 1.6)}>u/s</text>
+  </g>
+
+  <!-- The limit -->
+  <path class="nt-limit" d={`M${f(m.l)} ${f(yLimit)}H${f(W - m.r)}`}></path>
+  <text class="nt-label nt-limit-t" font-size={fs} x={f(m.l + fs * 0.6)} y={f(yLimit - fs * 0.6)}>
+    {short ? "Limit 73 u/s" : "Limit 73 u/s, 34% of the AK-47's 215"}
+  </text>
+
+  <!-- The trace over the tops: white over the limit, green under it -->
+  <path class="nt-over" d={line} clip-path={`url(#${id}-over)`}></path>
+  <path class="nt-under" d={line} clip-path={`url(#${id}-under)`}></path>
+
+  <!-- The stop and the shot, labelled above the plot -->
+  <path class="nt-stop" d={`M${f(x(shot.from))} ${f(fs * 1.9)}V${f(base)}`}></path>
+  <path class="nt-shot" d={`M${f(x(0))} ${f(fs * 0.2)}V${f(base)}`}></path>
+  <path class="nt-span" d={`M${f(x(shot.from))} ${f(fs * 3.3)}H${f(x(0))}`}></path>
+  <circle class="nt-dot" cx={f(x(0))} cy={f(y(SPEED[-FIRST]))} r={fs * 0.32}></circle>
+  <text class="nt-label nt-shot-t" font-size={fs} x={f(x(0) - fs * 0.5)} y={f(fs * 1.1)} text-anchor="end">
+    Shot, tick 195303
+  </text>
+  <text class="nt-label nt-ok-t" font-size={fs} x={f(x(shot.from) - fs * 0.5)} y={f(fs * 2.7)} text-anchor="end">
+    {timingText(shot)}
+  </text>
+</svg>

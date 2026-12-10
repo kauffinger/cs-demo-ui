@@ -1,0 +1,1260 @@
+/* Lab variation "Kinetic · Track": scroll is time, sideways is distance. The Guide is a run of sections that slides
+   past as far as KSCERATO moved (route.css, from src/lib/trace.ts), so it runs fast through his strafe and stops at
+   his shot. Archivo's width axis and the panel's colours stand for his speed, as on 73 · Kinetic.
+   Static by default: the sections stack, each set at its own tick. With scroll-driven animations, motion welcome and
+   room to read, the track plays. Scoped to .lab-ktr. */
+
+@property --kt-d {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kt-s {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 174.4;
+}
+@property --kt-tick {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 195213;
+}
+@property --kt-speed {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 174;
+}
+@property --kt-sd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 4;
+}
+@property --kt-dist {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kt-dd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kt-tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2b33d;
+}
+@property --kt-ka {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --kt-ks {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kt-kd {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kt-fire {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.lab-ktr {
+  --ink: #0a0a0a;
+  --paper: #f1ede2;
+  --dim: #b8b4aa;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --wide: "Archivo Variable", "Arial Black", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --edge: clamp(16px, 3vw, 44px);
+  --bar-h: 56px;
+  --n: 1;
+  --st-w: 100%;
+  --st-tone: var(--warn);
+
+  background: var(--ink);
+  color: var(--paper);
+  font: 450 17px/1.55 var(--wide);
+  font-stretch: 100%;
+  overflow-x: clip;
+}
+
+.lab-ktr a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.lab-ktr a:hover {
+  text-decoration-thickness: 4px;
+}
+.lab-ktr :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.lab-ktr code {
+  font: 500 0.88em/1 var(--mono);
+}
+.lab-ktr b {
+  font-weight: 800;
+}
+
+/* ---------- the width scale, 3% steps, and the panel's colours ---------- */
+
+.lab-ktr .w-62 { --st-w: 62%; }
+.lab-ktr .w-65 { --st-w: 65%; }
+.lab-ktr .w-68 { --st-w: 68%; }
+.lab-ktr .w-71 { --st-w: 71%; }
+.lab-ktr .w-74 { --st-w: 74%; }
+.lab-ktr .w-77 { --st-w: 77%; }
+.lab-ktr .w-80 { --st-w: 80%; }
+.lab-ktr .w-83 { --st-w: 83%; }
+.lab-ktr .w-86 { --st-w: 86%; }
+.lab-ktr .w-89 { --st-w: 89%; }
+.lab-ktr .w-92 { --st-w: 92%; }
+.lab-ktr .w-95 { --st-w: 95%; }
+.lab-ktr .w-98 { --st-w: 98%; }
+.lab-ktr .w-101 { --st-w: 101%; }
+.lab-ktr .w-104 { --st-w: 104%; }
+.lab-ktr .w-107 { --st-w: 107%; }
+.lab-ktr .w-110 { --st-w: 110%; }
+.lab-ktr .w-113 { --st-w: 113%; }
+.lab-ktr .w-116 { --st-w: 116%; }
+.lab-ktr .w-119 { --st-w: 119%; }
+.lab-ktr .w-122 { --st-w: 122%; }
+.lab-ktr .w-125 { --st-w: 125%; }
+
+.lab-ktr .c-ok { --st-tone: var(--ok); }
+.lab-ktr .c-warn { --st-tone: var(--warn); }
+.lab-ktr .c-bad { --st-tone: var(--bad); }
+.lab-ktr .kt-t-ok { color: var(--ok); }
+.lab-ktr .kt-t-warn { color: var(--warn); }
+.lab-ktr .kt-t-bad { color: var(--bad); }
+
+.lab-ktr .n-1 { --n: 1; }
+.lab-ktr .n-2 { --n: 2; }
+.lab-ktr .n-3 { --n: 3; }
+
+/* ---------- top bar ---------- */
+
+.lab-ktr .kt-bar {
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: var(--bar-h);
+  border-bottom: 2px solid var(--paper);
+  background: var(--ink);
+}
+.lab-ktr .kt-brand {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--edge);
+  font: 900 22px/1 var(--wide);
+  font-stretch: 125%;
+  text-decoration: none;
+}
+.lab-ktr .kt-nav {
+  display: flex;
+  align-items: stretch;
+}
+.lab-ktr .kt-nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  border-left: 2px solid var(--paper);
+  font: 700 13px/1 var(--wide);
+  font-stretch: 112%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.lab-ktr .kt-nav a:hover,
+.lab-ktr .kt-nav a:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+}
+.lab-ktr .kt-nav .kt-dl {
+  padding: 0 26px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 900;
+}
+.lab-ktr .kt-nav .kt-dl:hover,
+.lab-ktr .kt-nav .kt-dl:focus-visible {
+  background: var(--warn);
+}
+
+/* ---------- the stage, static: the sections stack ---------- */
+
+.lab-ktr .kt-dash,
+.lab-ktr .kt-note,
+.lab-ktr .kt-playhead {
+  display: none;
+}
+
+/* bands: a section's heading at his speed where it reaches him */
+.lab-ktr .kt-band {
+  position: relative;
+  padding: 10px 14px 0;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--st-tone);
+  color: var(--ink);
+}
+.lab-ktr .kt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font: 700 12px/1.25 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ktr .kt-meta-n {
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-ktr .kt-h {
+  margin: 0.14em 0 0 -0.04em;
+  padding-bottom: 0.1em;
+  font: 900 64px/0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+/* Each heading's size, so that at 125% it spans its band. */
+.lab-ktr .kt-h[data-len="3"] { font-size: min(36cqw, 15svh); }
+.lab-ktr .kt-h[data-len="4"] { font-size: min(27cqw, 15svh); }
+.lab-ktr .kt-h[data-len="5"] { font-size: min(21.6cqw, 15svh); }
+.lab-ktr .kt-h[data-len="6"] { font-size: min(18cqw, 15svh); }
+.lab-ktr .kt-h[data-len="7"] { font-size: min(15.4cqw, 15svh); }
+.lab-ktr .kt-h[data-len="8"] { font-size: min(13.5cqw, 15svh); }
+.lab-ktr .kt-h[data-len="9"] { font-size: min(12cqw, 15svh); }
+.lab-ktr .kt-h[data-len="10"] { font-size: min(10.8cqw, 15svh); }
+.lab-ktr .kt-h[data-len="11"] { font-size: min(9.8cqw, 15svh); }
+.lab-ktr .kt-h[data-len="12"] { font-size: min(9cqw, 15svh); }
+.lab-ktr .kt-h[data-len="13"] { font-size: min(8.3cqw, 15svh); }
+.lab-ktr .kt-h[data-len="14"] { font-size: min(7.7cqw, 15svh); }
+.lab-ktr .kt-h[data-len="15"] { font-size: min(7.2cqw, 15svh); }
+.lab-ktr .kt-h[data-len="16"] { font-size: min(6.75cqw, 15svh); }
+.lab-ktr .kt-h[data-len="17"] { font-size: min(6.35cqw, 15svh); }
+.lab-ktr .kt-h[data-len="18"] { font-size: min(6cqw, 15svh); }
+.lab-ktr .kt-h[data-len="19"] { font-size: min(5.7cqw, 15svh); }
+.lab-ktr .kt-h[data-len="20"] { font-size: min(5.4cqw, 15svh); }
+
+.lab-ktr .kt-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-ktr .kt-paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ktr .kt-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 32px clamp(24px, 3vw, 48px);
+  align-items: start;
+  padding: clamp(28px, 4vw, 56px) var(--edge) clamp(48px, 6vw, 88px);
+}
+
+/* hero: a colour field at his speed */
+.lab-ktr .kt-hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "kick kick"
+    "h h"
+    "lead how";
+  align-content: space-between;
+  gap: 0 clamp(24px, 3vw, 48px);
+  min-height: calc(100svh - var(--bar-h));
+  padding: 22px var(--edge) 32px;
+  container-type: inline-size;
+  background: var(--st-tone);
+  color: var(--ink);
+}
+.lab-ktr .kt-kicker {
+  grid-area: kick;
+  font: 700 13px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lab-ktr .kt-hero-h {
+  grid-area: h;
+  margin: 0.2em 0 0.25em -0.04em;
+  font: 900 min(24.8cqw, 27svh) / 0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+.lab-ktr .kt-hero-lead {
+  grid-area: lead;
+  align-self: end;
+}
+.lab-ktr .kt-lead {
+  max-width: 15em;
+  margin-bottom: 22px;
+  font: 800 clamp(22px, 2.3vw, 34px) / 1.12 var(--wide);
+}
+.lab-ktr .kt-hero-dl {
+  display: inline-block;
+  padding: 16px 22px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 15px/1 var(--wide);
+  font-stretch: 118%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-ktr .kt-hero-dl:hover,
+.lab-ktr .kt-hero-dl:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ktr .kt-hero-how {
+  grid-area: how;
+  align-self: end;
+  border-top: 3px solid var(--ink);
+  padding-top: 12px;
+}
+.lab-ktr .kt-how-big {
+  font: 900 clamp(24px, 2.6vw, 38px) / 1 var(--wide);
+  font-stretch: 125%;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.lab-ktr .kt-how {
+  margin-top: 14px;
+  max-width: 30em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.lab-ktr .kt-how-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font: 700 12px/1.3 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lab-ktr .kt-how-go {
+  display: none;
+}
+
+/* 01: three steps, slowing to a stop */
+.lab-ktr .kt-steps li {
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr);
+  gap: 18px;
+  align-items: end;
+  padding: 10px 0 14px;
+  border-top: 2px solid var(--paper);
+  font-size: min(110px, 11svh);
+}
+.lab-ktr .kt-step-n {
+  font: 900 1em/0.8 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.04em;
+  text-box: trim-both cap alphabetic;
+}
+.lab-ktr .kt-steps p {
+  font: 700 clamp(17px, 1.5vw, 21px) / 1.3 var(--wide);
+}
+.lab-ktr .kt-notes li {
+  padding: 11px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.lab-ktr .kt-notes li:last-child {
+  border-bottom: 1px solid rgb(241 237 226 / 0.35);
+}
+.lab-ktr .kt-aside {
+  margin-top: 18px;
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* 02: the panel */
+.lab-ktr .kt-fig img {
+  width: 100%;
+  border: 3px solid currentColor;
+}
+.lab-ktr .kt-parts li {
+  display: grid;
+  grid-template-columns: 2.2ch 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 2px solid var(--ink);
+  font: 700 clamp(18px, 1.7vw, 24px) / 1.25 var(--wide);
+}
+.lab-ktr .kt-parts li:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-ktr .kt-part-n {
+  font: 900 1.5em/0.8 var(--wide);
+  font-stretch: 62%;
+}
+
+/* 03: controls */
+.lab-ktr .kt-ctl-intro {
+  margin-bottom: 18px;
+  font: 800 clamp(20px, 2vw, 28px) / 1.12 var(--wide);
+}
+.lab-ktr .kt-ctl-keys div {
+  display: grid;
+  grid-template-columns: 2em 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 2px solid var(--ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.lab-ktr .kt-ctl-keys div:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-ktr .kt-ctl-keys dt {
+  font: 900 32px/0.9 var(--wide);
+  font-stretch: 62%;
+}
+
+/* three shots */
+.lab-ktr .kt-ex img {
+  width: auto;
+  max-width: 100%;
+  max-height: 50svh;
+  border: 2px solid var(--paper);
+}
+.lab-ktr .kt-ex figcaption {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.lab-ktr .kt-tag {
+  font: 900 clamp(28px, 3.2vw, 48px) / 0.9 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* width = speed */
+.lab-ktr .kt-legend li {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0 12px;
+  border-bottom: 2px solid currentColor;
+}
+.lab-ktr .kt-leg-word {
+  font: 900 min(76px, 8.5svh, 14vw) / 0.82 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.lab-ktr .kt-leg-text {
+  font: 700 17px/1.3 var(--wide);
+  color: var(--paper);
+}
+.lab-ktr .kt-unfired-note {
+  padding-bottom: 18px;
+  border-bottom: 2px solid var(--paper);
+  font: 600 17px/1.45 var(--wide);
+}
+.lab-ktr .kt-timings {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+.lab-ktr .kt-timings li {
+  display: grid;
+  gap: 6px;
+}
+.lab-ktr .kt-timings q {
+  font: 900 clamp(30px, 3.4vw, 54px) / 0.95 var(--wide);
+  font-stretch: var(--st-w);
+  letter-spacing: -0.02em;
+  quotes: "“" "”";
+}
+.lab-ktr .kt-timings span {
+  font: 600 13px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+
+/* 04: problems */
+.lab-ktr .kt-probs li {
+  padding: 14px 0;
+  border-top: 2px solid var(--ink);
+  font: 700 clamp(18px, 1.6vw, 23px) / 1.28 var(--wide);
+}
+.lab-ktr .kt-probs li:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-ktr .kt-big-link {
+  display: inline-block;
+  margin-top: 28px;
+  font: 900 clamp(38px, 4.4vw, 72px) / 0.9 var(--wide);
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+.lab-ktr .kt-big-link:hover,
+.lab-ktr .kt-big-link:focus-visible {
+  background: var(--ink);
+  color: var(--paper);
+  outline: none;
+}
+
+/* the shot: where the track stops */
+.lab-ktr .kt-shot .kt-h {
+  font-size: min(11cqw, 17svh);
+}
+.lab-ktr .kt-shot-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: clamp(20px, 3vw, 40px) var(--edge) clamp(48px, 6vw, 88px);
+}
+.lab-ktr .kt-shot-num {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font: 900 min(30vw, 34svh) / 0.8 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.04em;
+  color: var(--ok);
+  text-box: trim-both cap alphabetic;
+}
+.lab-ktr .kt-shot-num small {
+  font: 700 clamp(16px, 1.6vw, 22px) / 1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lab-ktr .kt-shot-text {
+  flex: 1 1 22em;
+  max-width: 34em;
+}
+.lab-ktr .kt-shot-line {
+  font: 800 clamp(22px, 2.4vw, 36px) / 1.15 var(--wide);
+}
+.lab-ktr .kt-after-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 2px solid var(--paper);
+  font: 700 13px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+.lab-ktr .kt-down {
+  display: none;
+  color: var(--paper);
+}
+
+/* the ruler: one mark per tick, spaced by distance */
+.lab-ktr .kt-ruler {
+  padding: 28px var(--edge) 40px;
+  border-top: 2px solid var(--paper);
+}
+.lab-ktr .kt-ruler-cap {
+  margin-bottom: 14px;
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-ktr .kt-ruler-box {
+  position: relative;
+  height: 66px;
+}
+.lab-ktr .kt-profile,
+.lab-ktr .kt-marks {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+}
+.lab-ktr .kt-profile {
+  top: 6px;
+  height: 32px;
+}
+.lab-ktr .kt-marks {
+  top: 40px;
+  height: 12px;
+}
+.lab-ktr .kt-profile path {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lab-ktr .kt-profile .kt-limit {
+  stroke: var(--paper);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 5;
+}
+.lab-ktr .kt-run-ok { stroke: var(--ok); }
+.lab-ktr .kt-run-warn { stroke: var(--warn); }
+.lab-ktr .kt-run-bad { stroke: var(--bad); }
+.lab-ktr .kt-mark {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lab-ktr .kt-mark-ten {
+  stroke-width: 2;
+}
+.lab-ktr .kt-lab {
+  position: absolute;
+  top: 54px;
+  padding-left: 4px;
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ktr .kt-at-p0 {
+  color: var(--ok);
+}
+.lab-ktr .kt-end {
+  left: 100%;
+  color: var(--dim);
+}
+.lab-ktr .kt-unfired {
+  position: absolute;
+  top: 0;
+  height: 40px;
+  border-inline: 2px solid var(--ok);
+}
+.lab-ktr .kt-unfired span {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  padding: 2px 6px;
+  background: var(--ok);
+  color: var(--ink);
+  font: 700 10px/1.1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* In the plain stack the ruler is only as wide as the page. Labels near its end would stick out:
+   the shot label ends at its mark, +10 and the end label go, and the unfired tag turns left. */
+@media (prefers-reduced-motion: reduce), (max-height: 559px) {
+  .lab-ktr .kt-end,
+  .lab-ktr .kt-at-p10 {
+    display: none;
+  }
+  .lab-ktr .kt-at-p0 {
+    padding: 0 4px 0 0;
+    translate: -100% 0;
+  }
+  .lab-ktr .kt-unfired span {
+    left: auto;
+    right: 100%;
+  }
+}
+/* On a phone the last 30 ticks share a few pixels with the shot label. */
+@media (prefers-reduced-motion: reduce) and (max-width: 700px), (max-height: 559px) and (max-width: 700px) {
+  .lab-ktr .kt-at-n30,
+  .lab-ktr .kt-at-n20,
+  .lab-ktr .kt-at-n10 {
+    display: none;
+  }
+}
+@supports not (animation-timeline: view()) {
+  @media (max-width: 700px) {
+    .lab-ktr .kt-at-n30,
+    .lab-ktr .kt-at-n20,
+    .lab-ktr .kt-at-n10 {
+      display: none;
+    }
+  }
+  .lab-ktr .kt-end,
+  .lab-ktr .kt-at-p10 {
+    display: none;
+  }
+  .lab-ktr .kt-at-p0 {
+    padding: 0 4px 0 0;
+    translate: -100% 0;
+  }
+  .lab-ktr .kt-unfired span {
+    left: auto;
+    right: 100%;
+  }
+}
+
+/* ---------- after the clip ---------- */
+
+.lab-ktr .kt-aband {
+  padding: 10px var(--edge) 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ktr .kt-paper .kt-aband {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab-ktr .kt-paper .kt-aband .kt-meta-n {
+  background: var(--paper);
+  color: var(--ink);
+}
+.lab-ktr .kt-ah {
+  margin: 0.14em 0 0 -0.04em;
+  padding-bottom: 0.1em;
+  font: 900 min(15vw, 190px) / 0.8 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+.lab-ktr .kt-abody {
+  padding: clamp(32px, 5vw, 72px) var(--edge) clamp(56px, 8vw, 120px);
+}
+.lab-ktr .kt-check-lead {
+  max-width: 20em;
+  font: 800 clamp(24px, 3vw, 44px) / 1.1 var(--wide);
+}
+.lab-ktr .kt-facts {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 24px;
+  margin: 40px 0 56px;
+}
+.lab-ktr .kt-facts div {
+  border-top: 3px solid var(--paper);
+  padding-top: 12px;
+}
+.lab-ktr .kt-facts dt {
+  font: 900 clamp(64px, 10vw, 160px) / 0.85 var(--wide);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+}
+.lab-ktr .kt-facts dd {
+  margin-top: 10px;
+  font: 600 13px/1.4 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lab-ktr .kt-find a {
+  display: grid;
+  grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid rgb(241 237 226 / 0.35);
+  text-decoration: none;
+}
+.lab-ktr .kt-find a:hover .kt-find-t,
+.lab-ktr .kt-find a:focus-visible .kt-find-t {
+  text-decoration: underline;
+}
+.lab-ktr .kt-find-n {
+  font: 900 30px/0.9 var(--wide);
+  font-stretch: 62%;
+}
+.lab-ktr .kt-find-t {
+  font-weight: 600;
+}
+.lab-ktr .kt-find-s {
+  padding: 3px 8px;
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+}
+.lab-ktr .kt-find-fixed { background: var(--ok); }
+.lab-ktr .kt-find-added { background: var(--warn); }
+.lab-ktr .kt-check-foot {
+  margin-top: 28px;
+}
+.lab-ktr .kt-check-all {
+  margin-left: 14px;
+  font-weight: 800;
+}
+.lab-ktr .kt-faq div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 12px clamp(24px, 4vw, 64px);
+  padding: 22px 0 26px;
+  border-top: 2px solid var(--ink);
+}
+.lab-ktr .kt-faq div:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+.lab-ktr .kt-faq dt {
+  font: 900 clamp(26px, 3.2vw, 46px) / 1 var(--wide);
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+}
+
+.lab-ktr .kt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 32px;
+  padding: 36px var(--edge) 90px;
+  border-top: 2px solid var(--paper);
+}
+.lab-ktr .kt-foot-brand {
+  font: 900 40px/1 var(--wide);
+  font-stretch: 125%;
+}
+.lab-ktr .kt-credits {
+  flex: 1 1 30em;
+  max-width: 52em;
+  font-size: 15px;
+  color: #c9c5ba;
+}
+
+/* ---------- narrow screens, static ---------- */
+
+@media (max-width: 900px) {
+  .lab-ktr .kt-nav a:not(.kt-dl) {
+    display: none;
+  }
+  .lab-ktr .kt-cols,
+  .lab-ktr .kt-faq div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-ktr .kt-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lab-ktr .kt-facts div:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 700px) {
+  .lab-ktr {
+    --bar-h: 48px;
+  }
+  .lab-ktr .kt-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "kick" "h" "lead" "how";
+    gap: 28px;
+  }
+  .lab-ktr .kt-hero-h {
+    margin: 0.3em 0 0 -0.04em;
+  }
+  .lab-ktr .kt-find a {
+    grid-template-columns: 3.2ch minmax(0, 1fr);
+  }
+  .lab-ktr .kt-find-s {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* ---------- the track: scroll plays the run ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+    .lab-ktr {
+      /* the playhead's place, a column, a gap, and how much scroll the run takes */
+      --R: 5vw;
+      --col: clamp(300px, 30vw, 580px);
+      --gap: 3vw;
+      --slot: calc(var(--col) + var(--gap));
+      --scroll: 900svh;
+      --dash-h: 48px;
+      --ruler-h: 66px;
+      /* a strip under the ruler, the lab switch's room */
+      --foot-h: 30px;
+    }
+    .lab-ktr .kt-bar {
+      position: sticky;
+      top: 0;
+    }
+    .lab-ktr .kt-track {
+      height: calc(100svh - var(--bar-h) + var(--scroll));
+      view-timeline: --kt-route block;
+      view-timeline-inset: var(--bar-h) 0px;
+    }
+    .lab-ktr .kt-stage {
+      position: sticky;
+      top: var(--bar-h);
+      height: calc(100svh - var(--bar-h));
+      /* clip, not hidden: focus can't scroll the stage out of step with the run */
+      overflow: clip;
+      container-type: inline-size;
+      animation:
+        kt-glide linear both,
+        kt-tick step-end both;
+      animation-timeline: --kt-route, --kt-route;
+      animation-range: contain, contain;
+    }
+    .lab-ktr .kt-run {
+      position: absolute;
+      top: 0;
+      left: var(--R);
+      display: flex;
+      align-items: flex-start;
+      width: max-content;
+      height: 100%;
+      transform: translateX(calc(var(--kt-d) * -100%));
+      will-change: transform;
+    }
+    .lab-ktr .kt-sec {
+      display: flex;
+      flex-direction: column;
+      width: calc(var(--n) * var(--slot) - var(--gap));
+      height: calc(100% - var(--dash-h) - var(--ruler-h) - var(--foot-h));
+      margin-right: var(--gap);
+    }
+    .lab-ktr .kt-cols {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      column-gap: var(--gap);
+      padding: clamp(16px, 3svh, 30px) 0 0;
+    }
+    .lab-ktr .kt-paper .kt-cols {
+      padding-inline: 22px;
+    }
+    /* a picture takes the height its column has left */
+    .lab-ktr .kt-cols {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .lab-ktr .kt-ctl {
+      display: flex;
+      flex-direction: column;
+      align-self: stretch;
+      min-height: 0;
+    }
+    .lab-ktr .kt-ctl .kt-fig {
+      display: flex;
+      flex: 0 1 auto;
+      min-height: 0;
+      padding-bottom: 16px;
+    }
+    .lab-ktr .kt-ctl .kt-fig img {
+      width: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .lab-ktr .kt-hero {
+      display: grid;
+      min-height: 0;
+      column-gap: var(--gap);
+      padding: 18px 22px 24px;
+    }
+    .lab-ktr .kt-ex img {
+      max-height: calc(100svh - var(--bar-h) - var(--dash-h) - var(--ruler-h) - var(--foot-h) - 13svh - 190px);
+    }
+
+    /* the shot sits at the end of the run and fills the screen when the run stops */
+    .lab-ktr .kt-shot {
+      position: absolute;
+      top: 0;
+      left: 100%;
+      width: calc(100cqw - var(--R));
+      margin: 0;
+    }
+    .lab-ktr .kt-shot-body {
+      flex: 1;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      padding: clamp(16px, 3svh, 30px) var(--R) 20px 22px;
+    }
+    .lab-ktr .kt-shot-num {
+      align-self: center;
+    }
+    .lab-ktr .kt-shot-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .lab-ktr .kt-down {
+      display: inline;
+    }
+
+    /* the ruler moves with the run and runs on to the end of the clip */
+    .lab-ktr .kt-ruler {
+      position: absolute;
+      left: 0;
+      bottom: var(--foot-h);
+      width: var(--kt-ruler-w);
+      height: var(--ruler-h);
+      padding: 0;
+      border: 0;
+    }
+    .lab-ktr .kt-ruler-cap {
+      display: none;
+    }
+    .lab-ktr .kt-ruler-box {
+      height: 100%;
+    }
+
+    /* the dashboard and the playhead stay where they are */
+    .lab-ktr .kt-dash {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--ruler-h) + var(--foot-h));
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      height: var(--dash-h);
+      padding: 0 var(--R) 0 calc(var(--R) + 16px);
+      border-top: 2px solid var(--paper);
+      background: var(--ink);
+      font: 700 12px/1 var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lab-ktr .kt-dash p {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .lab-ktr .kt-dash-speed {
+      min-width: 5.2ch;
+      font: 900 34px/1 var(--wide);
+      font-stretch: 62%;
+      color: var(--kt-tone);
+    }
+    .lab-ktr .kt-dash-speed small {
+      font: 700 11px/1 var(--mono);
+      color: var(--paper);
+    }
+    .lab-ktr .kt-keys {
+      gap: 4px !important;
+    }
+    .lab-ktr .kt-key {
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 4px;
+      border: 2px solid var(--paper);
+      font: 800 11px/1 var(--mono);
+    }
+    .lab-ktr .kt-key-a {
+      background: rgb(241 237 226 / var(--kt-ka));
+      color: color-mix(in srgb, var(--ink) calc(var(--kt-ka) * 100%), var(--paper));
+    }
+    .lab-ktr .kt-key-s {
+      background: rgb(241 237 226 / var(--kt-ks));
+      color: color-mix(in srgb, var(--ink) calc(var(--kt-ks) * 100%), var(--paper));
+    }
+    .lab-ktr .kt-key-d {
+      background: rgb(241 237 226 / var(--kt-kd));
+      color: color-mix(in srgb, var(--ink) calc(var(--kt-kd) * 100%), var(--paper));
+    }
+    .lab-ktr .kt-key-fire {
+      border-color: color-mix(in srgb, var(--ok) calc(var(--kt-fire) * 100%), var(--paper));
+      background: rgb(163 227 91 / var(--kt-fire));
+      color: color-mix(in srgb, var(--ink) calc(var(--kt-fire) * 100%), var(--paper));
+    }
+    .lab-ktr .kt-note {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: var(--foot-h);
+      padding: 0 var(--R);
+      border-top: 1px solid rgb(241 237 226 / 0.25);
+      font: 700 11px/1 var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .lab-ktr .kt-live-speed::before {
+      counter-reset: kts var(--kt-speed) ktsd var(--kt-sd);
+      content: counter(kts) "." counter(ktsd);
+    }
+    .lab-ktr .kt-live-tick::before {
+      counter-reset: ktt var(--kt-tick);
+      content: counter(ktt);
+    }
+    .lab-ktr .kt-live-dist::before {
+      counter-reset: ktu var(--kt-dist) ktud var(--kt-dd);
+      content: counter(ktu) "." counter(ktud);
+    }
+    .lab-ktr .kt-playhead {
+      position: absolute;
+      left: var(--R);
+      bottom: var(--foot-h);
+      z-index: 4;
+      display: block;
+      width: 3px;
+      height: calc(var(--ruler-h) + var(--dash-h));
+      margin-left: -1px;
+      background: var(--paper);
+    }
+    /* his speed on the ruler's trace, under the playhead: the trace's box is 32px tall, 28px off the bottom */
+    .lab-ktr .kt-dot {
+      position: absolute;
+      left: 50%;
+      bottom: calc(28px + var(--kt-s) / 215 * 32px - 6px);
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      background: var(--kt-tone);
+    }
+    .lab-ktr .kt-how-go {
+      display: inline;
+    }
+  }
+
+  /* phones: one column a screen, the next one showing at the edge */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-width: 700px) {
+    .lab-ktr {
+      --R: 16px;
+      --col: calc(100vw - 56px);
+      --gap: 20px;
+      --scroll: 700svh;
+    }
+    .lab-ktr .kt-hero {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        "kick how"
+        "h how"
+        "lead how";
+      align-content: stretch;
+      gap: 0 var(--gap);
+    }
+    .lab-ktr .kt-hero-h {
+      align-self: center;
+      margin: 0 0 0 -0.04em;
+      font-size: calc(var(--col) * 0.23);
+    }
+    .lab-ktr .kt-hero-how {
+      align-self: center;
+    }
+    .lab-ktr .kt-paper .kt-cols {
+      padding-inline: 16px;
+    }
+    .lab-ktr .kt-hero-dl {
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+    .lab-ktr .kt-steps li {
+      font-size: min(84px, 10svh);
+    }
+    .lab-ktr .kt-shot-body {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      padding-right: var(--R);
+    }
+    .lab-ktr .kt-shot-num {
+      align-self: flex-start;
+      font-size: min(58vw, 28svh);
+    }
+    .lab-ktr .kt-shot-text {
+      flex: 0 0 auto;
+      max-width: calc(100vw - 2 * var(--R) - 16px);
+    }
+    .lab-ktr .kt-shot-line {
+      font-size: 21px;
+    }
+    .lab-ktr .kt-dash {
+      gap: 12px;
+      padding-left: calc(var(--R) + 10px);
+    }
+    .lab-ktr .kt-dash-dist,
+    .lab-ktr .kt-note {
+      display: none !important;
+    }
+    .lab-ktr .kt-dash-speed {
+      font-size: 30px;
+    }
+  }
+
+  /* phones and short screens: a slimmer dashboard and ruler, a tighter hero */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-width: 700px),
+    (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-height: 760px) {
+    .lab-ktr {
+      --dash-h: 44px;
+      --ruler-h: 60px;
+      --foot-h: 28px;
+    }
+    .lab-ktr .kt-profile {
+      top: 5px;
+      height: 28px;
+    }
+    .lab-ktr .kt-marks {
+      top: 35px;
+      height: 11px;
+    }
+    .lab-ktr .kt-lab {
+      top: 48px;
+    }
+    .lab-ktr .kt-unfired {
+      height: 35px;
+    }
+    .lab-ktr .kt-dot {
+      bottom: calc(27px + var(--kt-s) / 215 * 28px - 6px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-height: 760px) {
+    .lab-ktr .kt-hero-h {
+      margin: 0.1em 0 0.12em -0.04em;
+    }
+    .lab-ktr .kt-lead {
+      margin-bottom: 14px;
+      font-size: 22px;
+    }
+    .lab-ktr .kt-how-big {
+      font-size: 22px;
+    }
+    .lab-ktr .kt-how {
+      margin-top: 8px;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .lab-ktr .kt-ctl-intro {
+      margin-bottom: 12px;
+      font-size: 19px;
+    }
+    .lab-ktr .kt-ctl-keys div {
+      padding: 7px 0;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+  }
+}

@@ -1,0 +1,361 @@
+---
+// Lab variation "Track · Trails": Kinetic · Track's run with Kinetic · Trails' copies. Scroll is time and sideways is
+// distance: the Guide slides past as far as KSCERATO ran (src/lib/trace.ts), brakes where he did and holds on his
+// shot. Everything on the stage also shows where it was one, two, three and four ticks ago, so the copies are as far
+// apart as the track moves in a tick: long through the strafe, short through the counter-strafe, gone at the shot.
+// Where the page doesn't play (no scroll-driven animations, reduced motion, a short screen) the sections stack, each
+// with its trail at the speed it reaches him. Keyframes from ../../lab/track-trails/keyframes.mjs. No JS.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import Band from "../../lab/track-trails/Band.astro";
+import { LABELS, SHOT_TICK, TO_SHOT, arrival, at, keysAt, ruler, unfiredStop, widthClass } from "../../lab/kinetic-track/route";
+import "../../lab/styles/track-trails.css";
+import "../../lab/track-trails/route.css";
+import { MEANING, NAME, checked, credits, download, examples, faq, guide, latestFindings, nav } from "../../lab/content";
+import { FIRST, LAST, LIMIT, MAX_SPEED, SPEED, TICK_MS, judge, timingText } from "../../lib/trace";
+
+const found = await latestFindings(8);
+const pad = (n: number) => String(n).padStart(2, "0");
+const tones: Record<string, string> = { Fixed: "fixed", Added: "added", Fact: "fact", Checked: "checked" };
+
+const hero = arrival("hero");
+const shot = at(0);
+const end = at(LAST);
+const verdict = timingText(judge(0)); // "stopped 31 ms before"
+const toShotS = ((-FIRST * TICK_MS) / 1000).toFixed(1);
+const R = ruler(100);
+
+// Where he was under the limit and didn't fire: "Width = speed" reaches him there.
+const stop = unfiredStop()!;
+const stopTicks = stop.to - stop.from + 1;
+const stopMin = Math.min(...SPEED.slice(stop.from - FIRST, stop.to - FIRST + 1));
+
+const legend = [
+  { word: "IN AIR", tone: "bad", speed: MAX_SPEED, text: guide.read.verdicts[2].text },
+  { word: "MOVING", tone: "warn", speed: 152, text: guide.read.verdicts[1].text },
+  { word: "ACCURATE", tone: "ok", speed: 2.2, text: guide.read.verdicts[0].text },
+];
+const stepSpeeds = [MAX_SPEED, LIMIT, 0];
+const stepTones = ["bad", "warn", "ok"];
+const label = (t: number) => (t === 0 ? `${SHOT_TICK} SHOT` : t > 0 ? `+${t}` : `−${-t}`);
+const labelClass = (t: number) => `tt-at-${t < 0 ? "n" : "p"}${Math.abs(t)}`;
+const ghosts = [4, 3, 2, 1]; // the farthest first, so the nearer copies paint over it
+---
+
+<LabPage slug="track-trails" title="Track · Trails" themeColor="#0a0a0a" bodyClass="lab-ttr">
+  <header class="tt-bar">
+    <a href="/" class="tt-brand">{NAME}</a>
+    <nav class="tt-nav" aria-label="Site">
+      {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+      <a href={download.href} class="tt-dl">{download.label}</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- The track: tall, so scrolling it takes time; the stage stays put and the run slides past. -->
+    <div class="tt-track">
+      <div class="tt-stage">
+        <div class="tt-run">
+          <!-- HERO: where he starts, at 174 u/s. -->
+          <section class="tt-sec tt-s-hero tt-hero n-2" aria-labelledby="tt-title">
+            <p class={`tt-kicker c-${hero.tone}`}>
+              {NAME} · {MEANING} <span aria-hidden="true">· TICK {hero.tick} · {hero.speed.toFixed(1)} U/S · {hero.keys}</span>
+            </p>
+            <h1 id="tt-title" class={`tt-hero-h tt-trail ${hero.w}`}>{guide.title}</h1>
+            <div class="tt-hero-lead">
+              <p class="tt-lead">{guide.description}</p>
+              <a href={download.href} class="tt-hero-dl">Download for Windows <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="tt-hero-how">
+              <p class="tt-how-big">Scroll = time.<br />Sideways = distance.<br />Copies = ticks back.</p>
+              <p class="tt-how">
+                KSCERATO's counter-strafe, FURIA vs NaVi, Nuke, round 22: the {toShotS} s to his shot. The page moves as
+                far as he ran, {TO_SHOT.toFixed(1)} units, and brakes where he did. Everything on it also shows where it was
+                one to four ticks ago, so the copies spread as far as he moves in a tick, in the panel's colour for his
+                speed.
+              </p>
+              <p class="tt-how-go" aria-hidden="true">Scroll →</p>
+            </div>
+          </section>
+
+          <!-- 01 WATCH -->
+          <section class="tt-sec tt-s-watch n-2" aria-labelledby="tt-watch">
+            <Band at={arrival("watch")} id="tt-watch" title={guide.watch.title} n="01" />
+            <div class="tt-cols">
+              <ol class="tt-steps">
+                {
+                  guide.watch.steps.map((s, i) => (
+                    <li>
+                      <span class={`tt-step-n tt-t-${stepTones[i]} ${widthClass(stepSpeeds[i])}`} aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <p set:html={s} />
+                    </li>
+                  ))
+                }
+              </ol>
+              <div>
+                <ul class="tt-notes">
+                  {guide.watch.notes.map((n) => <li set:html={n} />)}
+                </ul>
+                <p class="tt-aside">Three steps, slowing down. The third one stops.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 02 READ -->
+          <section class="tt-sec tt-s-read n-2" aria-labelledby="tt-read">
+            <Band at={arrival("read")} id="tt-read" title={guide.read.title} n="02" />
+            <div class="tt-cols">
+              <figure class="tt-fig">
+                <Image
+                  class="tt-frame"
+                  src={guide.read.image.src}
+                  alt={guide.read.image.alt}
+                  widths={[440, 852]}
+                  sizes="(min-width: 700px) 30vw, 90vw"
+                  loading="eager"
+                />
+              </figure>
+              <ol class="tt-parts">
+                {
+                  guide.read.parts.map((p, i) => (
+                    <li>
+                      <span class="tt-part-n" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <span set:html={p} />
+                    </li>
+                  ))
+                }
+              </ol>
+            </div>
+          </section>
+
+          <!-- 03 CONTROLS -->
+          <section class="tt-sec tt-s-controls n-2" aria-labelledby="tt-controls">
+            <Band at={arrival("controls")} id="tt-controls" title={guide.controls.title} n="03" />
+            <div class="tt-cols">
+              <div class="tt-ctl">
+                <p class="tt-ctl-intro">{guide.controls.intro}</p>
+                <figure class="tt-fig">
+                  <Image
+                    class="tt-frame"
+                    src={guide.controls.image.src}
+                    alt={guide.controls.image.alt}
+                    widths={[440, 852]}
+                    sizes="(min-width: 700px) 30vw, 90vw"
+                    loading="eager"
+                  />
+                </figure>
+              </div>
+              <dl class="tt-ctl-keys">
+                {
+                  guide.controls.items.map((c) => (
+                    <div>
+                      <dt>{c.key || "M1"}</dt>
+                      <dd set:html={c.html} />
+                    </div>
+                  ))
+                }
+              </dl>
+            </div>
+          </section>
+
+          <!-- THREE SHOTS -->
+          <section class="tt-sec tt-s-shots n-3" aria-labelledby="tt-shots">
+            <Band at={arrival("shots")} id="tt-shots" title="Three shots" />
+            <ul class="tt-cols tt-ex">
+              {
+                examples.map((e) => (
+                  <li>
+                    <figure>
+                      <Image class="tt-frame" src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 700px) 30vw, 90vw" loading="eager" />
+                      <figcaption>
+                        <span class={`tt-tag tt-trail tt-t-${e.tone} ${e.tone === "ok" ? "w-62" : "w-125"}`}>{e.tag}</span>
+                        <span>{e.caption}</span>
+                      </figcaption>
+                    </figure>
+                  </li>
+                ))
+              }
+            </ul>
+          </section>
+
+          <!-- WIDTH = SPEED: it reaches him where he was under the limit and didn't fire. -->
+          <section class="tt-sec tt-s-rule n-2" aria-labelledby="tt-rule">
+            <Band at={arrival("rule")} id="tt-rule" title="Width = speed" n="→" lock />
+            <div class="tt-cols">
+              <ul class="tt-legend">
+                {
+                  legend.map((v) => (
+                    <li class={`tt-t-${v.tone}`}>
+                      <span class={`tt-leg-word tt-trail ${widthClass(v.speed)}`}>{v.word}</span>
+                      <span class="tt-leg-text">{v.text}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+              <div class="tt-rule-r">
+                <p class="tt-unfired-note">
+                  <b class="tt-t-ok">Right here</b>, ticks {SHOT_TICK + stop.from} to {SHOT_TICK + stop.to}, he was under {
+                    LIMIT.toFixed(0)
+                  } u/s for {stopTicks} ticks, down to {stopMin.toFixed(1)}, holding {keysAt(stop.from)}. No shot. The
+                  copies close up and the track slows with him.
+                </p>
+                <ul class="tt-timings">
+                  {
+                    guide.read.timings.map((t) => (
+                      <li class={`tt-t-${t.tone}`}>
+                        <q class={t.tone === "ok" ? "w-62" : "w-110"}>{t.quote}</q>
+                        <span>{t.text}</span>
+                      </li>
+                    ))
+                  }
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- 04 PROBLEMS -->
+          <section class="tt-sec tt-s-problems n-1" aria-labelledby="tt-problems">
+            <Band at={arrival("problems")} id="tt-problems" title={guide.problems.title} n="04" />
+            <div class="tt-cols">
+              <div>
+                <ul class="tt-probs">
+                  {guide.problems.items.map((p) => <li set:html={p} />)}
+                </ul>
+                <a href={guide.full.href} class="tt-big-link tt-trail">{guide.full.label} <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </section>
+
+          <!-- THE SHOT: where the track stops and the copies close into the word. -->
+          <section class="tt-sec tt-s-shot tt-shot" aria-labelledby="tt-shot">
+            <Band at={shot} id="tt-shot" title={verdict} n="!!" lock />
+            <div class="tt-shot-body">
+              <p class="tt-shot-num" aria-hidden="true"><span class="tt-trail tt-lock">{shot.speed.toFixed(1)}</span><small>u/s</small></p>
+              <div class="tt-shot-text">
+                <p class="tt-shot-line">
+                  Tick {SHOT_TICK}. {shot.speed.toFixed(1)} u/s, D held. KSCERATO fires. The panel says{" "}
+                  <b class="tt-t-ok">ACCURATE</b>, {verdict}.
+                </p>
+                <p class="tt-after-line">
+                  {LAST} ticks later: {end.speed.toFixed(1)} u/s. Moving again.
+                  <span class="tt-down">Keep scrolling ↓</span>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- The ruler: one mark per tick, spaced by the distance he covered in it, under his speed. Its marks
+               leave copies too, in the ruler's own units: one tick back is his distance in one tick. -->
+          <div class="tt-ruler" aria-hidden="true">
+            <p class="tt-ruler-cap">The run: {LAST - FIRST + 1} ticks, one mark each, spaced by how far he moved.</p>
+            <div class="tt-ruler-box">
+              <svg class="tt-profile" viewBox={`0 0 ${R.end} 100`} preserveAspectRatio="none">
+                <path class="tt-limit" d={`M0 ${R.limit}H${R.end}`}></path>
+                {R.runs.map((r) => <path class={`tt-run-${r.tone}`} d={r.d}></path>)}
+              </svg>
+              <svg class="tt-marks" viewBox={`0 0 ${R.end} 2`} preserveAspectRatio="none">
+                {
+                  ghosts.map((k) => (
+                    <g class={`tt-gm tt-gm${k}`}>
+                      <path d={R.ticks} />
+                      <path class="tt-ten" d={R.tens} />
+                    </g>
+                  ))
+                }
+                <path class="tt-mark" d={R.ticks}></path>
+                <path class="tt-mark tt-ten" d={R.tens}></path>
+              </svg>
+              {LABELS.map((t) => <span class={`tt-lab ${labelClass(t)}`}>{label(t)}</span>)}
+              <span class="tt-lab tt-end">+{LAST} end of clip</span>
+              <span class="tt-unfired"><span>Under {LIMIT.toFixed(0)}, no shot</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- The dashboard and the playhead: where he is now. They stay; the run moves. -->
+        <div class="tt-dash" aria-hidden="true">
+          <p class="tt-dash-speed"><span class="tt-live-speed"></span><small>u/s</small></p>
+          <p class="tt-keys">
+            <span class="tt-key tt-key-a">A</span><span class="tt-key tt-key-s">S</span><span class="tt-key tt-key-d"
+              >D</span
+            ><span class="tt-key tt-key-fire">M1</span>
+          </p>
+          <p class="tt-dash-tick">TICK <span class="tt-live-tick"></span></p>
+          <p class="tt-dash-dist"><span class="tt-live-dist"></span> U RUN</p>
+        </div>
+        <p class="tt-note" aria-hidden="true">Scroll = time · sideways = distance · each copy one tick back</p>
+        <div class="tt-playhead" aria-hidden="true"><span class="tt-dot"></span></div>
+      </div>
+    </div>
+
+    <!-- After the clip: the reference, in normal flow, still. -->
+    <section class="tt-after tt-ink" aria-labelledby="tt-checked">
+      <div class="tt-aband">
+        <p class="tt-meta" aria-hidden="true"><span class="tt-meta-n">05</span><span>After the clip</span></p>
+        <h2 id="tt-checked" class="tt-ah">{checked.title}</h2>
+      </div>
+      <div class="tt-abody">
+        <p class="tt-check-lead">{checked.lead}</p>
+        <dl class="tt-facts">
+          {
+            checked.facts.map((f) => (
+              <div>
+                <dt>{f.value}</dt>
+                <dd>{f.label}</dd>
+              </div>
+            ))
+          }
+          <div>
+            <dt>{found.total}</dt>
+            <dd>findings so far, each with its numbers.</dd>
+          </div>
+        </dl>
+        <ol class="tt-find">
+          {
+            found.rows.map((f) => (
+              <li>
+                <a href={f.href}>
+                  <span class="tt-find-n">{pad(f.number)}</span>
+                  <span class="tt-find-t" set:html={f.html} />
+                  <span class={`tt-find-s tt-find-${tones[f.state] ?? "fact"}`}>{f.state}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="tt-check-foot">
+          The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the tick.
+          <a href={checked.full.href} class="tt-check-all">{checked.full.label} →</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="tt-after tt-paper" aria-labelledby="tt-faq">
+      <div class="tt-aband">
+        <p class="tt-meta" aria-hidden="true"><span class="tt-meta-n">??</span><span>After the clip</span></p>
+        <h2 id="tt-faq" class="tt-ah">FAQ</h2>
+      </div>
+      <div class="tt-abody">
+        <dl class="tt-faq">
+          {
+            faq.map((f) => (
+              <div>
+                <dt>{f.q}</dt>
+                <dd set:html={f.a} />
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="tt-foot">
+    <p class="tt-foot-brand">{NAME}</p>
+    <p class="tt-credits" set:html={credits.html} />
+  </footer>
+</LabPage>

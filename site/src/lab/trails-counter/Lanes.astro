@@ -1,0 +1,88 @@
+---
+// The whole clip as one plate, one column per tick: his speed on top (the panel's colours, the 73 u/s limit dashed),
+// the keys as lanes under it, the stretches where the other key brakes him shaded, and his shot. Over it, which way
+// he is taken to be moving in each stretch (keyframes.mjs writes the label places into the CSS).
+import { SHOT_TICK, brakes, stretches, ticks, toneOf } from "./moment";
+import { LIMIT, MAX_SPEED } from "../../lib/trace";
+
+const first = ticks[0].t;
+const N = ticks.length;
+const TOP = 56; // the speed area's floor
+const y = (s: number) => (TOP - (s / MAX_SPEED) * (TOP - 2)).toFixed(2);
+
+// One bar per tick, as tall as his speed.
+const bars = ticks.map((k) => ({ x: k.t - first + 0.19, y: y(k.s), h: (TOP - Number(y(k.s))).toFixed(2), tone: toneOf(k.s) }));
+
+// Runs of a held key as rectangles.
+function lane(key: "a" | "d" | "s" | "fire") {
+  const runs: [number, number][] = [];
+  for (const k of ticks) {
+    if (!k.keys[key]) continue;
+    const last = runs.at(-1);
+    if (last && last[1] === k.t - 1) last[1] = k.t;
+    else runs.push([k.t, k.t]);
+  }
+  return runs.map(([a, b]) => ({ x: a - first, w: b - a + 1 }));
+}
+const lanes = [
+  { key: "a" as const, y: 62, h: 8 },
+  { key: "d" as const, y: 74, h: 8 },
+  { key: "s" as const, y: 86, h: 4 },
+  { key: "fire" as const, y: 94, h: 6 },
+];
+const place = (t: number) => `tc-x${t < 0 ? "m" : ""}${Math.abs(t)}`;
+const shotX = 0 - first + 0.5;
+---
+
+<figure class="tc-plate">
+  <div class="tc-plate-in">
+    <div class="tc-plate-labels" aria-hidden="true">
+      {
+        stretches.map((s) => (
+          <span class:list={["tc-pl-lab", place(Math.round((s.from + s.to) / 2)), s.pull ? "tc-pl-brake" : "tc-pl-run"]}>
+            {s.pull ? (
+              <>
+                {s.dir < 0 ? "D" : "A"}
+                <span class="tc-pl-long"> brakes</span>
+              </>
+            ) : s.dir < 0 ? (
+              <>
+                ←<span class="tc-pl-long"> A way</span>
+              </>
+            ) : (
+              <>
+                <span class="tc-pl-long">D way </span>→
+              </>
+            )}
+          </span>
+        ))
+      }
+    </div>
+    <div class="tc-plate-box">
+      <span class="tc-pl-shot tc-x0" aria-hidden="true">his shot · {ticks[0 - first].s} u/s</span>
+      <svg viewBox={`0 0 ${N} 100`} preserveAspectRatio="none" aria-hidden="true">
+        {brakes.map((b) => <rect class="tc-ln-brake" x={b.from - first} y="0" width={b.to - b.from + 1} height={TOP} />)}
+        <path class="tc-ln-limit" d={`M0 ${y(LIMIT)}H${N}`}></path>
+        {bars.map((b) => <rect class={`tc-ln-${b.tone}`} x={b.x} y={b.y} width="0.62" height={b.h} />)}
+        {
+          lanes.map((l) =>
+            lane(l.key).map((r) => <rect class={`tc-ln-key tc-ln-${l.key}`} x={r.x} y={l.y} width={r.w} height={l.h} />),
+          )
+        }
+        <path class="tc-ln-shot" d={`M${shotX} 0V100`}></path>
+      </svg>
+      <span class="tc-lane tc-lane-a" aria-hidden="true">A</span>
+      <span class="tc-lane tc-lane-d" aria-hidden="true">D</span>
+      <span class="tc-lane tc-lane-s" aria-hidden="true">S</span>
+      <span class="tc-lane tc-lane-fire" aria-hidden="true">M1</span>
+      <span class="tc-pl-limit" aria-hidden="true">73 u/s</span>
+    </div>
+  </div>
+  <figcaption>
+    Speed and keys, one column per tick, {N} ticks. Shaded: the other key brakes him. A demo's speed has no direction,
+    so the arrows are read from the keys: while the other key is held his speed falls, and where it bottoms out and
+    climbs again he is taken to be moving that key's way. Twice it bottoms out without stopping: {brakes[0].low} u/s at
+    tick {SHOT_TICK + brakes[0].to}, {brakes[1].low} u/s at tick {SHOT_TICK + brakes[1].to}. At tick {SHOT_TICK}:{" "}
+    {ticks[0 - first].s} u/s, and he fires.
+  </figcaption>
+</figure>

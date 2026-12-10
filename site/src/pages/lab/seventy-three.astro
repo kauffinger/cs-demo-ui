@@ -1,0 +1,273 @@
+---
+// Lab variation 03, "73": the Guide as a poster about the speed limit. Giant type, hard colour fields, the speed
+// trace and its dashed 73 line across the page. Plain CSS in ../../lab/styles/seventy-three.css, no JS.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import "../../lab/styles/seventy-three.css";
+import { MEANING, NAME, checked, credits, download, examples, faq, guide, latestFindings, nav } from "../../lab/content";
+
+const found = await latestFindings(8);
+const pad = (n: number) => String(n).padStart(2, "0");
+const marquee = ["ACCURATE", "MOVING", "IN AIR", "STOPPED 31 MS BEFORE", "94 MS TOO EARLY", "73 U/S"];
+// Over the limit on top, under it below the dashed line.
+const fast = [...guide.read.verdicts].filter((v) => v.tone !== "ok").reverse();
+const slow = guide.read.verdicts.filter((v) => v.tone === "ok");
+const tones: Record<string, string> = { Fixed: "fixed", Added: "added", Fact: "fact", Checked: "checked" };
+---
+
+<LabPage slug="seventy-three" title="73" themeColor="#0a0a0a" bodyClass="lab-73">
+  <header class="t-bar">
+    <a href="/" class="t-brand">{NAME}</a>
+    <nav class="t-nav" aria-label="Site">
+      {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+      <a href={download.href} class="t-dl">{download.label}</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO: the limit, as big as it gets. -->
+    <section class="t-hero" aria-labelledby="t-title">
+      <p class="t-hero-num" aria-hidden="true">73</p>
+      <svg class="t-trace" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <clipPath id="t-above"><rect x="0" y="0" width="1000" height="372"></rect></clipPath>
+          <clipPath id="t-below"><rect x="0" y="372" width="1000" height="228"></rect></clipPath>
+        </defs>
+        <path class="t-limit" d="M0 372H1000"></path>
+        <path
+          class="t-path t-path-fast"
+          clip-path="url(#t-above)"
+          d="M-10 120C60 96 120 104 170 150S250 110 300 96 400 70 440 120 500 300 540 420 600 452 640 446 690 438 720 450 770 470 800 380 870 90 1010 60"
+        ></path>
+        <path
+          class="t-path t-path-slow"
+          clip-path="url(#t-below)"
+          d="M-10 120C60 96 120 104 170 150S250 110 300 96 400 70 440 120 500 300 540 420 600 452 640 446 690 438 720 450 770 470 800 380 870 90 1010 60"
+        ></path>
+        <path class="t-shot" d="M716 300V560"></path>
+      </svg>
+      <p class="t-limit-label" aria-hidden="true"><b>73</b> u/s · AK-47 · 34% of top speed</p>
+      <p class="t-shot-label" aria-hidden="true">his shot<br /><b>stopped 31 ms before</b></p>
+
+      <div class="t-hero-copy">
+        <p class="t-kicker">{NAME} · {MEANING}</p>
+        <h1 id="t-title">{guide.title}</h1>
+        <p class="t-lead">{guide.description}</p>
+      </div>
+      <p class="t-unit" aria-hidden="true">U/S</p>
+    </section>
+
+    <div class="t-marquee" aria-hidden="true">
+      <div class="t-marquee-run">
+        {[0, 1].map(() => <span>{marquee.map((m) => <>{m}<i>·</i></>)}</span>)}
+      </div>
+    </div>
+
+    <!-- 01 WATCH: gold. Steps as numerals, falling like a counter-strafe. -->
+    <section class="t-sec t-gold" aria-labelledby="t-watch">
+      <h2 id="t-watch" class="t-side"><span class="t-side-n">01</span>{guide.watch.title}</h2>
+      <div class="t-body">
+        <ol class="t-steps">
+          {
+            guide.watch.steps.map((s, i) => (
+              <li>
+                <span class="t-step-n" aria-hidden="true">{i + 1}</span>
+                <p set:html={s} />
+              </li>
+            ))
+          }
+        </ol>
+        <ul class="t-notes">
+          {guide.watch.notes.map((n) => <li set:html={n} />)}
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 READ: black. The heading across the full width, the parts, then the verdicts around the limit line. -->
+    <section class="t-read-sec t-black" aria-labelledby="t-read">
+      <h2 id="t-read" class="t-wide-h">
+        <span class="t-side-n">02</span>
+        <span class="t-wide-h-t">{guide.read.title}</span>
+      </h2>
+      <div class="t-read">
+        <figure class="t-fig">
+          <Image
+            src={guide.read.image.src}
+            alt={guide.read.image.alt}
+            widths={[520, 852]}
+            sizes="(min-width: 1100px) 560px, 100vw"
+          />
+        </figure>
+        <ol class="t-parts">
+          {
+            guide.read.parts.map((p, i) => (
+              <li>
+                <span class="t-part-n" aria-hidden="true">{i + 1}</span>
+                <span set:html={p} />
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="t-verdicts t-black" aria-label="Verdicts">
+      <p class="t-v-side" aria-hidden="true">above the line</p>
+      <ul>
+        {
+          fast.map((v) => (
+            <li class={`t-v t-v-${v.tone}`}>
+              <span class="t-v-word">{v.word}</span>
+              <span class="t-v-text">{v.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="t-v-line" aria-hidden="true"><span>73 u/s</span></p>
+      <ul>
+        {
+          slow.map((v) => (
+            <li class={`t-v t-v-${v.tone}`}>
+              <span class="t-v-word">{v.word}</span>
+              <span class="t-v-text">{v.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="t-v-side" aria-hidden="true">below the line</p>
+      <ul class="t-timings">
+        {
+          guide.read.timings.map((t) => (
+            <li class={`t-time t-v-${t.tone}`}>
+              <q>{t.quote}</q>
+              <span>{t.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- THREE SHOTS: acid green. -->
+    <section class="t-sec t-green t-shots" aria-labelledby="t-three">
+      <h2 id="t-three" class="t-side"><span class="t-side-n">→</span>Three shots</h2>
+      <div class="t-body">
+        <ul class="t-ex">
+          {
+            examples.map((e) => (
+              <li>
+                <figure>
+                  <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 900px) 300px, 80vw" />
+                  <figcaption>
+                    <span class={`t-tag t-tag-${e.tone}`}>{e.tag}</span>
+                    {e.caption}
+                  </figcaption>
+                </figure>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 CONTROLS: paper. Keys as letters. -->
+    <section class="t-sec t-paper" aria-labelledby="t-controls">
+      <h2 id="t-controls" class="t-side"><span class="t-side-n">03</span>{guide.controls.title}</h2>
+      <div class="t-body t-ctl">
+        <p class="t-ctl-intro">{guide.controls.intro}</p>
+        <figure class="t-fig t-fig-ctl">
+          <Image
+            src={guide.controls.image.src}
+            alt={guide.controls.image.alt}
+            widths={[520, 852]}
+            sizes="(min-width: 1100px) 520px, 100vw"
+          />
+        </figure>
+        <dl class="t-keys">
+          {
+            guide.controls.items.map((c) => (
+              <div>
+                <dt>{c.key || "M1"}</dt>
+                <dd set:html={c.html} />
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- 04 PROBLEMS: red. -->
+    <section class="t-sec t-red" aria-labelledby="t-problems">
+      <h2 id="t-problems" class="t-side"><span class="t-side-n">04</span>{guide.problems.title}</h2>
+      <div class="t-body">
+        <ul class="t-probs">
+          {guide.problems.items.map((p) => <li set:html={p} />)}
+        </ul>
+        <a href={guide.full.href} class="t-big-link">{guide.full.label} <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <!-- FAQ: black, questions at poster size. -->
+    <section class="t-sec t-black t-faq" aria-labelledby="t-faq">
+      <h2 id="t-faq" class="t-side"><span class="t-side-n">??</span>FAQ</h2>
+      <div class="t-body">
+        <dl>
+          {
+            faq.map((f, i) => (
+              <div class="t-qa">
+                <dt>
+                  <span class="t-q-n" aria-hidden="true">Q{i + 1}</span>
+                  {f.q}
+                </dt>
+                <dd set:html={f.a} />
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- CHECKED: gold. The big numbers, then the latest findings. -->
+    <section class="t-sec t-gold t-check" aria-labelledby="t-checked">
+      <h2 id="t-checked" class="t-side"><span class="t-side-n">05</span>{checked.title}</h2>
+      <div class="t-body">
+        <p class="t-check-lead">{checked.lead}</p>
+        <dl class="t-facts">
+          {
+            checked.facts.map((f) => (
+              <div>
+                <dt>{f.value}</dt>
+                <dd>{f.label}</dd>
+              </div>
+            ))
+          }
+          <div>
+            <dt>{found.total}</dt>
+            <dd>findings so far, each with its numbers.</dd>
+          </div>
+        </dl>
+        <ol class="t-find">
+          {
+            found.rows.map((f) => (
+              <li>
+                <a href={f.href}>
+                  <span class="t-find-n">{pad(f.number)}</span>
+                  <span class="t-find-t" set:html={f.html} />
+                  <span class={`t-find-s t-find-${tones[f.state] ?? "fact"}`}>{f.state}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="t-check-foot">
+          The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the tick.
+          <a href={checked.full.href} class="t-check-all">{checked.full.label} →</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="t-foot">
+    <p class="t-credits" set:html={credits.html} />
+    <p class="t-foot-word" aria-hidden="true">{NAME}</p>
+  </footer>
+</LabPage>

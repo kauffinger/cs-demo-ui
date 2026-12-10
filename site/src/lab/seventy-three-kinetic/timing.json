@@ -1,0 +1,17 @@
+{
+  "finale": 0.9037,
+  "finaleMobile": 0.9247,
+  "bands": {
+    "hero": 0,
+    "watch": 0.0661,
+    "read": 0.1626,
+    "rule": 0.2555,
+    "shots": 0.3767,
+    "controls": 0.4694,
+    "problems": 0.5946,
+    "faq": 0.668,
+    "checked": 0.7749,
+    "shot": 0.9037,
+    "foot": 1
+  }
+}

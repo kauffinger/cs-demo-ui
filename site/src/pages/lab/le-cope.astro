@@ -1,0 +1,344 @@
+---
+// Lab variation: a Paris evening paper. The Guide is the lead story, the FAQ the letters page, the findings the
+// corrections column, and the download the one ad in the classifieds that isn't sold out.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import "../../lab/styles/le-cope.css";
+import {
+  MEANING,
+  NAME,
+  checked,
+  credits,
+  download,
+  examples,
+  faq,
+  guide,
+  images,
+  latestFindings,
+  nav,
+} from "../../lab/content";
+
+const { total, rows } = await latestFindings(8);
+
+// The paper's French names for the English sections.
+const rubrique: Record<string, string> = {
+  "Try it": "À l'essai",
+  "Demo report": "Rapport",
+  Guide: "Guide",
+  FAQ: "Questions",
+  GitHub: "Code source",
+};
+
+const ads = [
+  { name: "Aimbot", tag: "LOCKED", ref: "2" },
+  { name: "Excuses", tag: "SOLD OUT", ref: "3" },
+  { name: "Better ping", tag: "SOLD OUT", ref: "4" },
+  { name: "New mouse", tag: "WON'T HELP", ref: "5" },
+  { name: "Luck", tag: "SOLD OUT", ref: "6" },
+  { name: "Croissant", tag: "SOLD OUT", ref: "7" },
+  { name: "Feelings", tag: "NOT DATA", ref: "8" },
+  { name: "Gaming chair", tag: "SIT UP STRAIGHT", ref: "9" },
+];
+---
+
+<LabPage slug="le-cope" title="Le COPE" themeColor="#efe9dc" bodyClass="lab-lecope">
+  <div class="lc-paper">
+    <header class="lc-head">
+      <div class="lc-ear lc-ear-l" aria-hidden="true">
+        <p class="lc-ear-k">Météo</p>
+        <p class="lc-ear-big">73 u/s</p>
+        <p class="lc-ear-s">Ciel dégagé. Vent nul.<br />Arrêt complet conseillé.</p>
+      </div>
+      <p class="lc-mast"><a href="/lab/le-cope/" aria-label={`${NAME}: front page`}>Le COPE</a></p>
+      <div class="lc-ear lc-ear-r" aria-hidden="true">
+        <p class="lc-ear-k">Le quotidien des excuses</p>
+        <p class="lc-ear-s">{MEANING}</p>
+        <p class="lc-ear-s lc-ear-price">Gratuit · CS2 et CS:GO</p>
+      </div>
+    </header>
+
+    <p class="lc-dateline">
+      <span>Paris</span><span>Édition du soir</span><span>Prix : 0 $</span><span>N° {total}</span>
+    </p>
+
+    <nav class="lc-index" aria-label="Sections">
+      <span class="lc-index-k" aria-hidden="true">Dans ce numéro</span>
+      <ul>
+        {
+          nav.map((n) => (
+            <li>
+              <a href={n.href}>
+                <span class="lc-fr" aria-hidden="true">
+                  {rubrique[n.label]}
+                </span>
+                {n.label}
+              </a>
+            </li>
+          ))
+        }
+        <li class="lc-index-dl">
+          <a href={download.href}>
+            <span class="lc-fr" aria-hidden="true">Gratuit</span>
+            {download.label}
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <main id="main">
+      <!-- À LA UNE: the guide -->
+      <article class="lc-lead" aria-labelledby="lc-h1">
+        <header class="lc-lead-head">
+          <p class="lc-kicker">À la une · L'enquête</p>
+          <h1 id="lc-h1" class="lc-h1">{guide.title}</h1>
+          <p class="lc-deck">{guide.description}</p>
+          <p class="lc-byline">Par la rédaction · Paris, ce soir</p>
+        </header>
+
+        <figure class="lc-photo lc-photo-wide">
+          <div class="lc-ht lc-ht-scene">
+            <Image
+              src={images.demoWithPanel}
+              widths={[800, 1200, 1600]}
+              sizes="(min-width: 1320px) 820px, (min-width: 1000px) 62vw, 100vw"
+              loading="eager"
+              alt="CS2 playing a demo, with the COPE panel at the right edge of the screen"
+            />
+          </div>
+          <figcaption>
+            CS2 playing a demo, with the panel at the right edge of the screen.
+            <span class="lc-credit">Photo : la démo</span>
+          </figcaption>
+        </figure>
+
+        <div class="lc-story">
+          <section class="lc-cols" aria-labelledby="lc-watch">
+            <h2 id="lc-watch" class="lc-h3">{guide.watch.title}</h2>
+            <ol class="lc-steps">
+              {guide.watch.steps.map((s) => (
+                <li>
+                  <span set:html={s} />
+                </li>
+              ))}
+            </ol>
+            <h3 class="lc-brief-k">En bref</h3>
+            <ul class="lc-brief">
+              {guide.watch.notes.map((n) => <li set:html={n} />)}
+            </ul>
+          </section>
+        </div>
+
+        <aside class="lc-side" aria-labelledby="lc-read">
+          <h2 id="lc-read" class="lc-side-h">{guide.read.title}</h2>
+          <figure class="lc-photo lc-photo-key">
+            <div class="lc-ht lc-ht-fine">
+              <Image
+                src={guide.read.image.src}
+                widths={[420, 852]}
+                sizes="(min-width: 1000px) 380px, 100vw"
+                alt={guide.read.image.alt}
+              />
+            </div>
+            <figcaption>Le panneau, en cinq parties.</figcaption>
+          </figure>
+          <ol class="lc-parts">
+            {guide.read.parts.map((p) => (
+              <li>
+                <span set:html={p} />
+              </li>
+            ))}
+          </ol>
+          <p class="lc-legend-k">Légende</p>
+          <dl class="lc-legend">
+            {
+              guide.read.verdicts.map((v) => (
+                <div>
+                  <dt class={`lc-ink-${v.tone}`}>{v.word}</dt>
+                  <dd>{v.text}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <ul class="lc-quotes">
+            {
+              guide.read.timings.map((t) => (
+                <li>
+                  <q class={`lc-ink-${t.tone}`}>{t.quote}</q>: {t.text}
+                </li>
+              ))
+            }
+          </ul>
+        </aside>
+      </article>
+
+      <!-- Controls -->
+      <article class="lc-second" aria-labelledby="lc-controls">
+        <figure class="lc-photo">
+          <div class="lc-ht lc-ht-fine">
+            <Image
+              src={guide.controls.image.src}
+              widths={[480, 852]}
+              sizes="(min-width: 1000px) 460px, 100vw"
+              alt={guide.controls.image.alt}
+            />
+          </div>
+          <figcaption>
+            A, B et C : les commandes. <span class="lc-credit">Photo : la démo</span>
+          </figcaption>
+        </figure>
+        <div class="lc-second-text">
+          <p class="lc-kicker">Mode d'emploi</p>
+          <h2 id="lc-controls" class="lc-h2">{guide.controls.title}</h2>
+          <p class="lc-dropcap lc-standfirst">{guide.controls.intro}</p>
+          <ul class="lc-keys">
+              {
+                guide.controls.items.map((c) => (
+                  <li>
+                    {c.key ? <b class="lc-key">{c.key}</b> : <span class="lc-key lc-key-none" aria-hidden="true">·</span>}
+                    <span set:html={c.html} />
+                  </li>
+                ))
+            }
+          </ul>
+          <blockquote class="lc-pull" aria-hidden="true">
+            <p>Click a shot on the graph to replay it.</p>
+          </blockquote>
+        </div>
+      </article>
+
+      <!-- The three states, as a photo strip -->
+      <section class="lc-strip" aria-labelledby="lc-states">
+        <h2 id="lc-states" class="lc-strip-h">
+          <span class="lc-kicker">Reportage</span>
+          Trois états d'un tireur
+        </h2>
+        <div class="lc-strip-row">
+          {
+            examples.map((e, i) => (
+              <figure class="lc-photo">
+                <div class="lc-ht">
+                  <Image src={e.src} widths={[386]} sizes="(min-width: 760px) 386px, 100vw" alt={e.alt} />
+                </div>
+                <figcaption>
+                  <b class={`lc-tag lc-ink-${e.tone}`}>{e.tag}</b> {e.caption}
+                  <span class="lc-credit">Cliché n° {i + 1}</span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- Letters, corrections, faits divers -->
+      <div class="lc-pages">
+        <section class="lc-letters" aria-labelledby="lc-letters">
+          <h2 id="lc-letters" class="lc-col-h">
+            Courrier des lecteurs <span>Letters to the editor</span>
+          </h2>
+          {
+            faq.map((f) => (
+              <div class="lc-letter">
+                <h3 class="lc-letter-q">{f.q}</h3>
+                <p class="lc-letter-a">
+                  <span class="lc-reply" aria-hidden="true">
+                    La rédaction répond.
+                  </span>{" "}
+                  <Fragment set:html={f.a} />
+                </p>
+              </div>
+            ))
+          }
+          <p class="lc-more"><a href="/faq/">Tout le courrier</a></p>
+        </section>
+
+        <section class="lc-corr" aria-labelledby="lc-corr">
+          <h2 id="lc-corr" class="lc-col-h">
+            Corrections &amp; clarifications <span>{checked.title}</span>
+          </h2>
+          <p class="lc-dropcap">{checked.lead}</p>
+          <ul class="lc-facts">
+            {
+              checked.facts.map((f) => (
+                <li>
+                  <b>{f.value}</b> {f.label}
+                </li>
+              ))
+            }
+          </ul>
+          <ol class="lc-corr-list">
+            {
+              rows.map((f) => (
+                <li>
+                  <a href={f.href}>
+                    <span class="lc-corr-n">N° {f.number}</span>
+                    <span class="lc-corr-t" set:html={f.html} />
+                    <span class="lc-corr-s">{f.state}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="lc-corr-foot">
+            The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the
+            tick.
+          </p>
+          <p class="lc-more"><a href={checked.full.href}>{checked.full.label}</a></p>
+        </section>
+
+        <section class="lc-faits" aria-labelledby="lc-faits">
+          <h2 id="lc-faits" class="lc-col-h">Faits divers <span>{guide.problems.title}</span></h2>
+          <ul class="lc-faits-list">
+            {guide.problems.items.map((p) => <li set:html={p} />)}
+          </ul>
+          <p class="lc-more"><a href={guide.full.href}>{guide.full.label}</a></p>
+
+          <div class="lc-cartoon" aria-hidden="true">
+            <p class="lc-cartoon-k">Le dessin du jour</p>
+            <svg viewBox="0 0 240 150" class="lc-cartoon-art">
+              <path class="lc-c-lim" d="M6 104H234" />
+              <path
+                class="lc-c-trace"
+                d="M6 24C34 22 52 28 70 58S94 118 112 118 128 112 140 114 156 120 168 118 192 110 204 74 224 28 234 24"
+              />
+              <g class="lc-c-x">
+                <path d="M150 104V112M150 124V132M138 118H146M154 118H162" />
+                <circle cx="150" cy="118" r="2.2" />
+              </g>
+              <text x="10" y="100" class="lc-c-t">73</text>
+            </svg>
+            <p class="lc-cartoon-cap">« Il courait sur mon écran. »</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Petites annonces -->
+      <section class="lc-ads" aria-labelledby="lc-ads">
+        <h2 id="lc-ads" class="lc-ads-h">Petites annonces</h2>
+        <ul class="lc-ads-grid">
+          <li class="lc-ad lc-ad-buy">
+            <p class="lc-ad-k">Disponible · Réf. 1</p>
+            <p class="lc-ad-name">{NAME}</p>
+            <p class="lc-ad-body">cs-demo-ui · Windows. Free · CS2 and CS:GO. MIT licence.</p>
+            <p class="lc-ad-price">0 $</p>
+            <a href={download.href} class="lc-ad-cta">Download for Windows</a>
+          </li>
+          {
+            ads.map((a) => (
+              <li class="lc-ad lc-ad-out">
+                <p class="lc-ad-k">Réf. {a.ref}</p>
+                <p class="lc-ad-name">{a.name}</p>
+                <p class="lc-ad-tag">{a.tag}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </main>
+
+    <footer class="lc-foot">
+      <p class="lc-foot-k" aria-hidden="true">Mentions</p>
+      <p class="lc-foot-t" set:html={credits.html} />
+      <p class="lc-foot-mast" aria-hidden="true">Le COPE</p>
+    </footer>
+  </div>
+</LabPage>

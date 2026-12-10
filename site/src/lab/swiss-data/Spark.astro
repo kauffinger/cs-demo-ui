@@ -1,0 +1,18 @@
+---
+// A word-sized Fig. 0: the same speeds, 120 by 24, the limit as a hairline and the shot as a dot.
+import { FIRST, LAST, LIMIT, SPEED } from "../../lib/trace";
+
+const W = 120;
+const H = 24;
+const TOP = 225;
+const x = (tick: number) => 1 + ((tick - FIRST) / (LAST - FIRST)) * (W - 4);
+const y = (v: number) => 2 + (1 - v / TOP) * (H - 4);
+const f = (n: number) => n.toFixed(1);
+const line = SPEED.map((v, i) => `${i ? "L" : "M"}${f(x(i + FIRST))} ${f(y(v))}`).join("");
+---
+
+<svg class="sd-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <line class="sd-spark-lim" x1="0" x2={W} y1={f(y(LIMIT))} y2={f(y(LIMIT))}></line>
+  <path d={line}></path>
+  <circle cx={f(x(0))} cy={f(y(SPEED[-FIRST]))} r="2"></circle>
+</svg>

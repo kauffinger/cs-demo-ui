@@ -1,0 +1,1144 @@
+/* Lab variation "Track · Film": Kinetic · Track's run on a reel of film. The film moves as far as KSCERATO ran
+   (reel.css, from src/lib/trace.ts): frames fly past in his strafe and the projector holds on his shot. The sound
+   track along the film is his speed, in the panel's colours.
+   Static by default: the frames lie on a contact sheet, strips of film in rows. With scroll-driven animations,
+   motion welcome and room to read, the reel runs through a fixed gate. Scoped to .lab-tfi. */
+
+@property --tf-d {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tf-tick {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 195213;
+}
+@property --tf-frame {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tf-speed {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 174;
+}
+@property --tf-sd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 4;
+}
+@property --tf-dist {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tf-dd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tf-tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2b33d;
+}
+@property --tf-ka {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --tf-ks {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tf-kd {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tf-fire {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --tf-hold {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* The frame's width and pitch, worked out once on the strip (against the stage) and inherited as lengths. */
+@property --tf-fw {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --tf-pitch {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.lab-tfi {
+  --night: #0b0b0c;
+  --base: #020202;
+  --pic: #151517;
+  --hole: #cbc6b8;
+  --paper: #efebe0;
+  --dim: #aaa69c;
+  --edge-ink: #c4ab7c;
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  --hud: "Saira Semi Condensed", "Arial Narrow", sans-serif;
+  --body: "Archivo Variable", Arial, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --side: clamp(16px, 3vw, 44px);
+  --bar-h: 56px;
+  --edge-h: 18px;
+  --perf-h: 26px;
+  --snd-h: 28px;
+  --line: 12px;
+
+  background: var(--night);
+  color: var(--paper);
+  font: 400 17px/1.55 var(--body);
+  overflow-x: clip;
+}
+
+.lab-tfi a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.lab-tfi a:hover {
+  text-decoration-thickness: 2px;
+}
+.lab-tfi :focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+.lab-tfi code {
+  font: 500 0.88em/1 var(--mono);
+}
+.lab-tfi b {
+  font-weight: 700;
+}
+.lab-tfi .tf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lab-tfi .tf-t-ok {
+  color: var(--ok);
+}
+.lab-tfi .tf-t-warn {
+  color: var(--warn);
+}
+.lab-tfi .tf-t-bad {
+  color: var(--bad);
+}
+
+/* ---------- top bar ---------- */
+
+.lab-tfi .tf-bar {
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--bar-h);
+  padding: 0 var(--side);
+  border-bottom: 1px solid rgb(239 235 224 / 0.22);
+  background: var(--night);
+}
+.lab-tfi .tf-brand {
+  font: 700 22px/1 var(--hud);
+  letter-spacing: 0.12em;
+  text-decoration: none;
+}
+.lab-tfi .tf-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 22px;
+}
+.lab-tfi .tf-nav a {
+  font: 600 15px/1 var(--hud);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.lab-tfi .tf-nav a:hover {
+  text-decoration: underline;
+}
+.lab-tfi .tf-nav .tf-dl-nav {
+  padding: 10px 16px;
+  background: #3d7a1f;
+  color: #fff;
+  font-weight: 700;
+}
+.lab-tfi .tf-nav .tf-dl-nav:hover {
+  background: #4a8f27;
+  text-decoration: none;
+}
+
+/* ---------- the stage, static: a contact sheet ---------- */
+
+.lab-tfi .tf-top,
+.lab-tfi .tf-dash,
+.lab-tfi .tf-gatebox,
+.lab-tfi .tf-foot-note,
+.lab-tfi .tf-head,
+.lab-tfi .tf-tail {
+  display: none;
+}
+.lab-tfi .tf-end {
+  display: contents;
+}
+.lab-tfi .tf-strip {
+  padding: clamp(20px, 4vw, 48px) var(--side);
+}
+.lab-tfi .tf-run {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
+  row-gap: 28px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+/* ---------- a frame: edge print, perforations, sound track, picture ---------- */
+
+.lab-tfi .tf-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--line);
+  grid-template-rows: var(--edge-h) var(--perf-h) var(--snd-h) minmax(0, 1fr) var(--perf-h) var(--edge-h);
+  min-width: 0;
+  background: var(--base);
+  container-type: inline-size;
+}
+.lab-tfi .tf-edge,
+.lab-tfi .tf-perf,
+.lab-tfi .tf-snd {
+  grid-column: 1 / -1;
+}
+.lab-tfi .tf-edge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.6em;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  font: 600 10.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--edge-ink);
+}
+.lab-tfi .tf-stock {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  opacity: 0.75;
+}
+.lab-tfi .tf-no {
+  color: var(--paper);
+}
+@container (max-width: 520px) {
+  .lab-tfi .tf-stock {
+    visibility: hidden;
+  }
+}
+.lab-tfi .tf-lab {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  padding-left: 5px;
+  border-left: 1px solid var(--edge-ink);
+}
+/* Perforations: eight a frame, holes the light shows through. */
+.lab-tfi .tf-perf {
+  background: repeating-linear-gradient(90deg, transparent 0 4.75%, var(--hole) 4.75% 8.25%, transparent 8.25% 12.5%)
+    center / 100% 54% no-repeat;
+}
+.lab-tfi .tf-snd {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.lab-tfi .tf-snd-ok {
+  fill: var(--ok);
+}
+.lab-tfi .tf-snd-warn {
+  fill: var(--warn);
+}
+.lab-tfi .tf-snd-bad {
+  fill: var(--bad);
+}
+.lab-tfi .tf-snd-tick,
+.lab-tfi .tf-snd-ten,
+.lab-tfi .tf-snd-limit {
+  fill: none;
+  stroke: rgb(239 235 224 / 0.4);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lab-tfi .tf-snd-ten {
+  stroke: var(--paper);
+}
+.lab-tfi .tf-snd-limit {
+  stroke: rgb(239 235 224 / 0.3);
+  stroke-dasharray: 2 3;
+}
+
+/* the picture: what the frame shows */
+.lab-tfi .tf-pic {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 300px;
+  padding: clamp(16px, 4.5cqw, 40px);
+  overflow: hidden;
+  background: var(--pic);
+  container-type: inline-size;
+}
+.lab-tfi .tf-leader .tf-pic {
+  align-items: center;
+  justify-content: center;
+  background: var(--base);
+}
+.lab-tfi .tf-leader-word {
+  font: 700 clamp(60px, 30cqw, 260px)/1 var(--hud);
+  color: #2a2a2d;
+  text-transform: uppercase;
+}
+
+.lab-tfi .tf-kick {
+  font: 600 12px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-tfi .tf-h {
+  font: 700 clamp(32px, 9cqw, 72px)/0.95 var(--hud);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.lab-tfi .tf-h-small {
+  font-size: clamp(26px, 6cqw, 48px);
+}
+.lab-tfi .tf-h b {
+  color: var(--paper);
+}
+
+/* title card */
+.lab-tfi .tf-title {
+  margin: auto 0 0 -0.03em;
+  font: 700 clamp(80px, 30cqw, 260px)/0.8 var(--hud);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.lab-tfi .tf-lead {
+  max-width: 26ch;
+  font: 600 clamp(20px, 4.4cqw, 34px)/1.2 var(--hud);
+}
+.lab-tfi .tf-how {
+  max-width: 52ch;
+  font-size: clamp(15px, 2.6cqw, 18px);
+  line-height: 1.5;
+  color: var(--dim);
+}
+.lab-tfi .tf-dl {
+  align-self: flex-start;
+  padding: 13px 20px;
+  background: #3d7a1f;
+  color: #fff;
+  font: 700 16px/1 var(--hud);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.lab-tfi .tf-dl:hover {
+  background: #4a8f27;
+}
+
+/* watch */
+.lab-tfi .tf-steps {
+  display: grid;
+  gap: 0;
+  margin-top: auto;
+}
+.lab-tfi .tf-steps li {
+  display: grid;
+  grid-template-columns: 1.6em 1fr;
+  align-items: baseline;
+  gap: 0 0.5em;
+  padding: 0.45em 0;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+  font-size: clamp(17px, 3.6cqw, 26px);
+  line-height: 1.3;
+}
+.lab-tfi .tf-step-n {
+  font: 700 1.6em/0.8 var(--hud);
+  color: var(--warn);
+}
+.lab-tfi .tf-steps li:last-child .tf-step-n {
+  color: var(--ok);
+}
+.lab-tfi .tf-notes {
+  display: grid;
+  margin-top: auto;
+}
+.lab-tfi .tf-notes li {
+  padding: 0.6em 0;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+  font-size: clamp(16px, 3.1cqw, 22px);
+  line-height: 1.35;
+}
+
+/* read */
+.lab-tfi .tf-parts {
+  display: grid;
+  margin-top: auto;
+}
+.lab-tfi .tf-parts li {
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+  gap: 0 0.5em;
+  padding: 0.4em 0;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+  font-size: clamp(16px, 3.2cqw, 23px);
+  line-height: 1.3;
+}
+.lab-tfi .tf-part-n {
+  font: 700 1em/1.3 var(--mono);
+  color: var(--warn);
+}
+
+/* plates: a picture fills the frame */
+.lab-tfi .tf-plate .tf-pic {
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 2.5cqw, 22px);
+}
+.lab-tfi .tf-plate img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 520px;
+  min-height: 0;
+  object-fit: contain;
+}
+
+/* the three shots: a picture and a subtitle */
+.lab-tfi .tf-example .tf-pic {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+}
+.lab-tfi .tf-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: clamp(17px, 3.4cqw, 24px);
+  text-align: center;
+}
+.lab-tfi .tf-sub-n {
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+.lab-tfi .tf-sub-tag {
+  font: 700 1.5em/1 var(--hud);
+  letter-spacing: 0.04em;
+}
+
+/* controls */
+.lab-tfi .tf-intro {
+  font-size: clamp(16px, 3.2cqw, 22px);
+  line-height: 1.35;
+}
+.lab-tfi .tf-keys {
+  display: grid;
+  margin-top: auto;
+}
+.lab-tfi .tf-keys div {
+  display: grid;
+  grid-template-columns: 2.4em 1fr;
+  gap: 0 0.6em;
+  padding: 0.4em 0;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+  font-size: clamp(15px, 2.7cqw, 19px);
+  line-height: 1.35;
+}
+.lab-tfi .tf-keys dt {
+  font: 700 1em/1.35 var(--mono);
+  color: var(--warn);
+}
+
+/* the last shot's timing */
+.lab-tfi .tf-timings {
+  display: grid;
+  gap: 0.6em;
+  margin-top: auto;
+}
+.lab-tfi .tf-timings li {
+  display: grid;
+  padding-top: 0.5em;
+  border-top: 1px solid currentColor;
+}
+.lab-tfi .tf-timings q {
+  font: 700 clamp(30px, 8.5cqw, 68px)/0.95 var(--hud);
+  text-transform: uppercase;
+  quotes: none;
+}
+.lab-tfi .tf-timings span {
+  color: var(--paper);
+  font-size: clamp(16px, 3cqw, 21px);
+}
+
+/* the verdicts */
+.lab-tfi .tf-verdicts {
+  display: grid;
+  margin-top: auto;
+}
+.lab-tfi .tf-verdicts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1em;
+  padding: 0.15em 0;
+  border-top: 1px solid currentColor;
+}
+.lab-tfi .tf-v-word {
+  font: 700 clamp(34px, 11cqw, 92px)/1 var(--hud);
+  text-transform: uppercase;
+}
+.lab-tfi .tf-v-text {
+  color: var(--paper);
+  font-size: clamp(16px, 3cqw, 21px);
+}
+.lab-tfi .tf-unfired {
+  max-width: 54ch;
+  font-size: clamp(15px, 2.6cqw, 18px);
+  line-height: 1.45;
+  color: var(--dim);
+}
+
+/* problems */
+.lab-tfi .tf-probs {
+  display: grid;
+  margin-top: auto;
+}
+.lab-tfi .tf-probs li {
+  padding: 0.6em 0;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+  font-size: clamp(17px, 3.4cqw, 24px);
+  line-height: 1.35;
+}
+.lab-tfi .tf-more {
+  align-self: flex-start;
+  font: 700 clamp(26px, 7cqw, 56px)/1 var(--hud);
+  text-transform: uppercase;
+  text-decoration-thickness: 2px;
+}
+
+/* the counter-strafe: his last ticks, one bar each */
+.lab-tfi .tf-brake-lead {
+  font: 600 clamp(20px, 4.6cqw, 36px)/1.15 var(--hud);
+  text-transform: uppercase;
+}
+.lab-tfi .tf-brake {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+}
+.lab-tfi .tf-brake li {
+  display: grid;
+  grid-template-columns: 7ch max-content minmax(0, 1fr) 5.5ch;
+  align-items: center;
+  gap: 0 10px;
+  font: 600 clamp(13px, 2.4cqw, 17px)/1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.lab-tfi .tf-b-tick,
+.lab-tfi .tf-b-keys {
+  color: var(--dim);
+}
+.lab-tfi .tf-b-bar {
+  width: 100%;
+  height: clamp(14px, 3cqw, 26px);
+}
+.lab-tfi .tf-b-bar rect {
+  fill: currentColor;
+}
+.lab-tfi .tf-b-limit {
+  stroke: var(--paper);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+.lab-tfi .tf-b-speed {
+  text-align: right;
+}
+
+/* the shot */
+.lab-tfi .tf-shot-card .tf-pic {
+  background: #0f130b;
+}
+.lab-tfi .tf-shot-h {
+  font: 700 clamp(34px, 10cqw, 96px)/0.9 var(--hud);
+  text-transform: uppercase;
+  color: var(--ok);
+}
+.lab-tfi .tf-shot-num {
+  margin-top: auto;
+  font: 700 clamp(90px, 34cqw, 300px)/0.8 var(--hud);
+  color: var(--ok);
+}
+.lab-tfi .tf-shot-num small {
+  margin-left: 0.15em;
+  font: 600 14px/1 var(--mono);
+  color: var(--paper);
+}
+.lab-tfi .tf-shot-line {
+  max-width: 40ch;
+  font-size: clamp(17px, 3.2cqw, 24px);
+  line-height: 1.3;
+}
+.lab-tfi .tf-later {
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-tfi .tf-down {
+  display: none;
+}
+
+/* ---------- after the reel ---------- */
+
+.lab-tfi .tf-after {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 96px) var(--side) 0;
+  font: 400 17px/1.55 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--paper);
+}
+.lab-tfi .tf-after-kick {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(239 235 224 / 0.3);
+  font: 600 12px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--edge-ink);
+}
+.lab-tfi .tf-ah {
+  margin: 18px 0 28px;
+  font: 700 clamp(44px, 8vw, 110px)/0.9 var(--hud);
+  text-transform: uppercase;
+}
+.lab-tfi .tf-after-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 24px clamp(24px, 5vw, 80px);
+}
+.lab-tfi .tf-check-lead {
+  font: 600 clamp(20px, 2.2vw, 28px)/1.25 var(--hud);
+}
+.lab-tfi .tf-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 16px;
+  margin-top: 24px;
+}
+.lab-tfi .tf-facts div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+}
+.lab-tfi .tf-facts dt {
+  font: 700 clamp(28px, 3vw, 40px)/1 var(--hud);
+}
+.lab-tfi .tf-facts dd {
+  color: var(--dim);
+}
+.lab-tfi .tf-find {
+  display: grid;
+}
+.lab-tfi .tf-find a {
+  display: grid;
+  grid-template-columns: 4ch 1fr auto;
+  align-items: baseline;
+  gap: 0 16px;
+  padding: 11px 0;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+  text-decoration: none;
+}
+.lab-tfi .tf-find a:hover .tf-find-t {
+  text-decoration: underline;
+}
+.lab-tfi .tf-find-n {
+  font: 600 15px/1.4 var(--mono);
+  color: var(--edge-ink);
+}
+.lab-tfi .tf-find-s {
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-tfi .tf-find-ok {
+  color: var(--ok);
+}
+.lab-tfi .tf-check-foot {
+  padding-top: 14px;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+  color: var(--dim);
+}
+.lab-tfi .tf-check-all {
+  margin-left: 12px;
+  color: var(--paper);
+  white-space: nowrap;
+}
+.lab-tfi .tf-faq {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 5vw, 80px);
+}
+.lab-tfi .tf-faq div {
+  padding: 18px 0 22px;
+  border-top: 1px solid rgb(239 235 224 / 0.2);
+}
+.lab-tfi .tf-faq dt {
+  margin-bottom: 8px;
+  font: 700 clamp(20px, 2vw, 26px)/1.15 var(--hud);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.lab-tfi .tf-faq dd {
+  max-width: 60ch;
+  color: #d9d5ca;
+}
+.lab-tfi .tf-foot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 40px;
+  max-width: 1500px;
+  margin: clamp(48px, 8vw, 110px) auto 0;
+  padding: 24px var(--side) 72px;
+  border-top: 1px solid rgb(239 235 224 / 0.3);
+}
+.lab-tfi .tf-foot-brand {
+  font: 700 20px/1.3 var(--hud);
+  letter-spacing: 0.12em;
+}
+.lab-tfi .tf-credits {
+  max-width: 80ch;
+  color: var(--dim);
+}
+
+@media (max-width: 800px) {
+  .lab-tfi .tf-after-body,
+  .lab-tfi .tf-faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tfi .tf-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .lab-tfi .tf-bar {
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .lab-tfi .tf-nav {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- the reel: scroll runs the film through the gate ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+    .lab-tfi {
+      --top-h: 40px;
+      --dash-h: 54px;
+      /* a strip under the dashboard, the lab switch's room */
+      --foot-h: 30px;
+      --scroll: 1000svh;
+      --strip-h: calc(100svh - var(--bar-h) - var(--top-h) - var(--dash-h) - var(--foot-h));
+      --pic-h: calc(var(--strip-h) - 2 * var(--edge-h) - 2 * var(--perf-h) - var(--snd-h));
+    }
+    .lab-tfi .tf-bar {
+      position: sticky;
+      top: 0;
+      flex-wrap: nowrap;
+      height: var(--bar-h);
+      padding-block: 0;
+    }
+    .lab-tfi .tf-track {
+      height: calc(100svh - var(--bar-h) + var(--scroll));
+      view-timeline: --tf-reel block;
+      view-timeline-inset: var(--bar-h) 0px;
+    }
+    .lab-tfi .tf-stage {
+      position: sticky;
+      top: var(--bar-h);
+      height: calc(100svh - var(--bar-h));
+      /* clip, not hidden: focus can't scroll the stage out of step with the film */
+      overflow: clip;
+      container-type: inline-size;
+      animation:
+        tf-glide linear both,
+        tf-tick step-end both;
+      animation-timeline: --tf-reel, --tf-reel;
+      animation-range: contain, contain;
+    }
+    /* the frame's width, worked out against the stage by each of its parts */
+    .lab-tfi .tf-stage > * {
+      --tf-fw: clamp(36cqw, calc(var(--pic-h) * 1.3), 62cqw);
+      --tf-pitch: calc(var(--tf-fw) + var(--line));
+    }
+    .lab-tfi .tf-strip {
+      position: absolute;
+      top: var(--top-h);
+      left: 0;
+      right: 0;
+      height: var(--strip-h);
+      padding: 0;
+      background: var(--base);
+    }
+    .lab-tfi .tf-run {
+      position: absolute;
+      top: 0;
+      left: calc(50% - var(--tf-fw) / 2);
+      display: flex;
+      width: max-content;
+      max-width: none;
+      height: 100%;
+      margin: 0;
+      transform: translateX(calc(var(--tf-d) * -100%));
+      will-change: transform;
+    }
+    .lab-tfi .tf-frame {
+      flex: none;
+      width: var(--tf-pitch);
+      height: 100%;
+    }
+    .lab-tfi .tf-pic {
+      min-height: 0;
+      container-type: size;
+    }
+    .lab-tfi .tf-head,
+    .lab-tfi .tf-tail,
+    .lab-tfi .tf-end {
+      position: absolute;
+      top: 0;
+      display: flex;
+      height: 100%;
+    }
+    .lab-tfi .tf-head {
+      right: 100%;
+    }
+    .lab-tfi .tf-end {
+      left: 100%;
+    }
+    .lab-tfi .tf-tail {
+      position: static;
+    }
+
+    /* sizes that fit the frame's height as well as its width */
+    .lab-tfi .tf-pic {
+      padding: min(4.5cqw, 5cqh, 40px);
+      gap: min(14px, 2.4cqh);
+    }
+    .lab-tfi .tf-title {
+      font-size: min(30cqw, 34cqh);
+    }
+    .lab-tfi .tf-lead {
+      font-size: max(19px, min(4.4cqw, 5.4cqh, 34px));
+    }
+    .lab-tfi .tf-h {
+      font-size: max(28px, min(9cqw, 11cqh, 72px));
+    }
+    .lab-tfi .tf-h-small {
+      font-size: max(24px, min(6cqw, 8cqh, 48px));
+    }
+    .lab-tfi .tf-steps li {
+      font-size: max(17px, min(3.6cqw, 4.6cqh, 26px));
+    }
+    .lab-tfi .tf-notes li,
+    .lab-tfi .tf-parts li,
+    .lab-tfi .tf-probs li {
+      font-size: max(15px, min(3.1cqw, 3.8cqh, 22px));
+    }
+    .lab-tfi .tf-keys div {
+      font-size: max(15px, min(2.7cqw, 3.2cqh, 19px));
+    }
+    .lab-tfi .tf-intro {
+      font-size: max(15px, min(3.2cqw, 3.8cqh, 22px));
+    }
+    .lab-tfi .tf-plate img {
+      max-height: 100%;
+    }
+    .lab-tfi .tf-example .tf-pic {
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .lab-tfi .tf-example img {
+      height: 100%;
+    }
+    .lab-tfi .tf-v-word {
+      font-size: max(30px, min(11cqw, 13cqh, 92px));
+    }
+    .lab-tfi .tf-timings q {
+      font-size: max(28px, min(8.5cqw, 11cqh, 68px));
+    }
+    .lab-tfi .tf-more {
+      font-size: max(24px, min(7cqw, 9cqh, 56px));
+    }
+    .lab-tfi .tf-brake-lead {
+      font-size: max(19px, min(4.6cqw, 5.6cqh, 36px));
+    }
+    .lab-tfi .tf-b-bar {
+      height: max(12px, min(3cqw, 4.4cqh, 30px));
+    }
+    .lab-tfi .tf-shot-h {
+      font-size: max(32px, min(10cqw, 12cqh, 96px));
+    }
+    .lab-tfi .tf-shot-num {
+      font-size: min(34cqw, 36cqh);
+    }
+    .lab-tfi .tf-leader-word {
+      font-size: min(30cqw, 60cqh);
+    }
+    .lab-tfi .tf-down {
+      display: inline;
+      margin-left: 10px;
+      color: var(--paper);
+    }
+
+    /* the gate: the frame in it is lit, the rest of the film dimmed */
+    .lab-tfi .tf-gatebox {
+      position: absolute;
+      inset: 0;
+      display: block;
+      overflow: clip;
+      pointer-events: none;
+    }
+    .lab-tfi .tf-gate {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(50% - var(--tf-fw) / 2);
+      width: var(--tf-fw);
+      box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.42);
+    }
+    .lab-tfi .tf-aperture {
+      position: absolute;
+      top: calc(var(--edge-h) + 2px);
+      bottom: 2px;
+      left: -8px;
+      right: -8px;
+      --c: var(--paper);
+      background:
+        linear-gradient(var(--c), var(--c)) top left / 26px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) top left / 2px 26px no-repeat,
+        linear-gradient(var(--c), var(--c)) top right / 26px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) top right / 2px 26px no-repeat,
+        linear-gradient(var(--c), var(--c)) bottom left / 26px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) bottom left / 2px 26px no-repeat,
+        linear-gradient(var(--c), var(--c)) bottom right / 26px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) bottom right / 2px 26px no-repeat;
+    }
+    /* now: his speed under the gate's edge, on the sound track */
+    .lab-tfi .tf-now {
+      position: absolute;
+      top: calc(var(--edge-h) + var(--perf-h) - 4px);
+      left: -1px;
+      width: 3px;
+      height: calc(var(--snd-h) + 8px);
+      background: var(--paper);
+    }
+
+    /* the readouts in the gate's margins */
+    .lab-tfi .tf-top,
+    .lab-tfi .tf-dash {
+      position: absolute;
+      left: calc(50% - var(--tf-fw) / 2);
+      width: var(--tf-fw);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      font: 600 12px/1 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lab-tfi .tf-top {
+      top: 0;
+      height: var(--top-h);
+      color: var(--dim);
+    }
+    .lab-tfi .tf-top b {
+      color: var(--paper);
+      font-weight: 700;
+    }
+    .lab-tfi .tf-hold-word {
+      display: inline-block;
+      padding: 4px 8px;
+      background: var(--ok);
+      color: var(--base);
+      opacity: var(--tf-hold);
+    }
+    .lab-tfi .tf-run-word {
+      display: inline-block;
+      margin-right: 10px;
+      opacity: calc(1 - var(--tf-hold));
+    }
+    .lab-tfi .tf-dash {
+      bottom: var(--foot-h);
+      height: var(--dash-h);
+      justify-content: flex-start;
+    }
+    .lab-tfi .tf-dash p {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .lab-tfi .tf-dash-speed {
+      min-width: 5.4ch;
+      font: 700 34px/1 var(--hud);
+      color: var(--tf-tone);
+    }
+    .lab-tfi .tf-dash-speed small {
+      font: 600 11px/1 var(--mono);
+      color: var(--dim);
+    }
+    .lab-tfi .tf-dash-dist {
+      margin-left: auto;
+      color: var(--dim);
+    }
+    .lab-tfi .tf-keys-live {
+      gap: 4px !important;
+    }
+    .lab-tfi .tf-key {
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 4px;
+      border: 1px solid var(--paper);
+      font: 700 11px/1 var(--mono);
+    }
+    .lab-tfi .tf-key-a {
+      background: rgb(239 235 224 / var(--tf-ka));
+      color: color-mix(in srgb, var(--base) calc(var(--tf-ka) * 100%), var(--paper));
+    }
+    .lab-tfi .tf-key-s {
+      background: rgb(239 235 224 / var(--tf-ks));
+      color: color-mix(in srgb, var(--base) calc(var(--tf-ks) * 100%), var(--paper));
+    }
+    .lab-tfi .tf-key-d {
+      background: rgb(239 235 224 / var(--tf-kd));
+      color: color-mix(in srgb, var(--base) calc(var(--tf-kd) * 100%), var(--paper));
+    }
+    .lab-tfi .tf-key-fire {
+      border-color: color-mix(in srgb, var(--ok) calc(var(--tf-fire) * 100%), var(--paper));
+      background: rgb(163 227 91 / var(--tf-fire));
+      color: color-mix(in srgb, var(--base) calc(var(--tf-fire) * 100%), var(--paper));
+    }
+    .lab-tfi .tf-foot-note {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: var(--foot-h);
+      padding: 0 var(--side);
+      border-top: 1px solid rgb(239 235 224 / 0.18);
+      font: 600 11px/1 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .lab-tfi .tf-live-speed::before {
+      counter-reset: tfs var(--tf-speed) tfsd var(--tf-sd);
+      content: counter(tfs) "." counter(tfsd);
+    }
+    .lab-tfi .tf-live-tick::before {
+      counter-reset: tft var(--tf-tick);
+      content: counter(tft);
+    }
+    .lab-tfi .tf-live-frame::before {
+      counter-reset: tff var(--tf-frame);
+      content: counter(tff, decimal-leading-zero);
+    }
+    .lab-tfi .tf-live-dist::before {
+      counter-reset: tfu var(--tf-dist) tfud var(--tf-dd);
+      content: counter(tfu) "." counter(tfud);
+    }
+  }
+
+  /* phones: one frame a screen, its neighbours showing at the edges */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (max-width: 700px) {
+    .lab-tfi {
+      --edge-h: 15px;
+      --perf-h: 20px;
+      --snd-h: 18px;
+      --line: 8px;
+      --top-h: 36px;
+      --dash-h: 48px;
+      --foot-h: 28px;
+      --scroll: 800svh;
+    }
+    .lab-tfi .tf-nav a:not(.tf-dl-nav) {
+      display: none;
+    }
+    .lab-tfi .tf-stage > * {
+      --tf-fw: calc(100cqw - 40px);
+    }
+    .lab-tfi .tf-edge {
+      font-size: 9.5px;
+      padding: 0 6px;
+    }
+    .lab-tfi .tf-dash {
+      gap: 12px;
+    }
+    .lab-tfi .tf-dash-dist,
+    .lab-tfi .tf-foot-note {
+      display: none;
+    }
+    .lab-tfi .tf-dash-speed {
+      font-size: 30px;
+    }
+    .lab-tfi .tf-top {
+      font-size: 11px;
+      gap: 8px;
+    }
+  }
+}

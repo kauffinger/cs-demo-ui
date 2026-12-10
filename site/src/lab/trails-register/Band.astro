@@ -1,0 +1,39 @@
+---
+// A section's heading at its tick: the printer's slug line (registration target, sheet, tick, speed, how far out
+// of register, keys held), then the heading in two plates. Where the browser has scroll-driven animations, the band
+// plays the clip from the previous band's tick to its own as it comes up the screen (keyframes.mjs).
+import Plate from "./Plate.astro";
+import Target from "./Target.astro";
+import { at, bandNames, type Band } from "./moment";
+
+interface Props {
+  band: Band;
+  id: string;
+  title: string;
+  n?: string;
+  as?: "h1" | "h2";
+}
+
+const { band, id, title, n, as = "h2" } = Astro.props;
+const m = at(band);
+const sheet = String(bandNames.indexOf(band) + 1).padStart(2, "0");
+const sheets = String(bandNames.length).padStart(2, "0");
+// Font size by length, so the heading spans about three quarters of the page.
+const len = Math.max(3, Math.min(18, title.replace(/\s/g, "").length + Math.ceil((title.split(/\s+/).length - 1) * 0.4)));
+const keys = ["W", "A", "S", "D", "FIRE"];
+---
+
+<div class={`rg-band rg-at-${band}${band === "hero" ? "" : " rg-play"}`}>
+  <p class="rg-slug" aria-hidden="true">
+    <Target />
+    {n && <span class="rg-n">{n}</span>}
+    <span class="rg-sheet">Sheet {sheet}/{sheets}</span>
+    <span class="rg-static">Tick {m.tick} · {m.speed.toFixed(1)} u/s · {m.off.toFixed(2)} u a tick</span>
+    <span class="rg-live"
+      >Tick <span class="rg-c-tick"></span> · <span class="rg-c-speed"></span> u/s · <span class="rg-c-dist"></span> u a
+      tick</span
+    >
+    <span class="rg-keys">{keys.map((k) => <span class={`rg-key rg-key-${k.toLowerCase()}`}>{k}</span>)}</span>
+  </p>
+  <Plate as={as} id={id} text={title} class={`rg-h rg-len-${len}`} />
+</div>

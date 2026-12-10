@@ -1,0 +1,359 @@
+---
+// Lab variation 06, TAB: the page as CS2's overlay with TAB held mid-round. Radar for contents, the score at the top,
+// the guide as the scoreboard, timings in the kill feed, the FAQ in all chat, the findings as a second scoreboard.
+import { Image } from "astro:assets";
+import LabPage from "../../lab/LabPage.astro";
+import "../../lab/styles/tab.css";
+import {
+  checked,
+  credits,
+  download,
+  examples,
+  faq,
+  guide,
+  images,
+  latestFindings,
+  MEANING,
+  NAME,
+  nav,
+} from "../../lab/content";
+
+const found = await latestFindings(8);
+const two = (n: number) => String(n).padStart(2, "0");
+const stateClass = (s: string) => `st-${s.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+
+// The radar: one dot per section, where it sits on our made-up map.
+const spots = [
+  { id: "watch", label: guide.watch.title, x: 46, y: 40 },
+  { id: "read", label: guide.read.title, x: 150, y: 42 },
+  { id: "cams", label: "Spectate", x: 82, y: 104 },
+  { id: "controls", label: guide.controls.title, x: 162, y: 108 },
+  { id: "problems", label: guide.problems.title, x: 120, y: 153 },
+  { id: "chat", label: "All chat", x: 32, y: 122 },
+  { id: "findings", label: "Findings", x: 64, y: 158 },
+];
+---
+
+<LabPage slug="tab" title="TAB" themeColor="#0b0c0e" bodyClass="lab-tab">
+  <div class="bg" aria-hidden="true">
+    <Image src={images.demoWithPanel} widths={[1280, 1600]} sizes="100vw" loading="eager" alt="" class="bg-img" />
+  </div>
+
+  <header class="hud">
+    <div class="hud-bar">
+      <a href="/" class="hud-brand">
+        <span class="hud-name">{NAME}</span>
+        <span class="hud-money">$0</span>
+        <span class="hud-meaning">{MEANING}</span>
+      </a>
+
+      <div class="score" aria-label="Score">
+        <div class="score-side ct">
+          <span class="score-n">0</span>
+          <span class="score-l">ACCURATE</span>
+        </div>
+        <div class="score-mid">
+          <span class="score-n mono">73</span>
+          <span class="score-l">AK-47 LIMIT U/S</span>
+        </div>
+        <div class="score-side t">
+          <span class="score-n">0</span>
+          <span class="score-l">MOVING</span>
+        </div>
+      </div>
+
+      <a href={download.href} class="go">{download.label}</a>
+    </div>
+
+    <nav class="tabs" aria-label="Site">
+      {
+        nav.map((n) => (
+          <a href={n.href} class:list={["tab", { on: n.href === "/guide/" }]} aria-current={n.href === "/guide/" ? "page" : undefined}>
+            {n.label}
+          </a>
+        ))
+      }
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="radar" aria-label="On this page">
+      <div class="radar-map">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <g class="map">
+            <path d="M18 18h66v44H18z" />
+            <path d="M116 14h70v58h-70z" />
+            <path d="M68 62h26v86H68z" />
+            <path d="M18 62h26v112H18z" />
+            <path d="M44 140h124v26H44z" />
+            <path d="M150 72h24v68h-24z" />
+            <path d="M94 96h56v20H94z" />
+            <path d="M44 34h24v14H44zM84 34h32v14H84z" />
+          </g>
+          <text x="36" y="34" class="site">B</text>
+          <text x="166" y="30" class="site">A</text>
+          <path class="cone" d="M122 106 98 80h48z" />
+          <path class="you" d="M122 98l6 14-6-3-6 3z" />
+          {
+            spots.map((s, i) => (
+              <g class="dot">
+                <circle cx={s.x} cy={s.y} r="7" />
+                <text x={s.x} y={s.y + 3.2}>
+                  {i + 1}
+                </text>
+              </g>
+            ))
+          }
+        </svg>
+      </div>
+      <ol class="callouts">
+        {
+          spots.map((s, i) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="callout-n">{i + 1}</span>
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </aside>
+
+    <main id="main" class="main">
+      <section class="hero" aria-labelledby="title">
+        <p class="hero-map"><span>COMPETITIVE</span><span>DE_GUIDE</span><span>ROUND 1</span></p>
+        <h1 id="title">{guide.title}</h1>
+        <p class="hero-lead">{guide.description}</p>
+        <p class="hero-hint"><span class="cap">TAB</span> HELD. THE ROUND CAN WAIT.</p>
+        <div class="rail" role="group" aria-label="How each shot was timed">
+          <ul class="feed">
+            {
+              guide.read.timings.map((t, i) => (
+                <li class:list={["kill", { own: i === 0 }]}>
+                  <span class={`kill-a ${t.tone}`}>{t.quote}</span>
+                  <svg class="gun" viewBox="0 0 64 20" aria-hidden="true">
+                    <path d="M2 8h30l2-3h10l1 3h17v3H47l-1 2h-5l-2 6h-6l2-6h-4l-3 3h-5l1-3H9l-3 4H1l2-5z" />
+                  </svg>
+                  <span class="kill-v">{t.text}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </section>
+
+      <section class="board" aria-label="Scoreboard">
+        <div class="board-cols" aria-hidden="true">
+          <span>#</span><span>PLAYER</span><span>MONEY</span>
+        </div>
+
+        <div id="watch" class="team ct">
+          <h2 class="team-head">
+            <span class="team-name">{guide.watch.title}</span>
+            <span class="team-score">{guide.watch.steps.length}</span>
+          </h2>
+          <ol class="rows">
+            {
+              guide.watch.steps.map((s, i) => (
+                <li class="row">
+                  <span class="av">{i + 1}</span>
+                  <span class="row-name" set:html={s} />
+                  <span class="row-money">$0</span>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="spec-head">SPECTATORS <span>{guide.watch.notes.length}</span></p>
+          <ul class="spec">
+            {guide.watch.notes.map((n) => <li set:html={n} />)}
+          </ul>
+        </div>
+
+        <div id="read" class="team t">
+          <h2 class="team-head">
+            <span class="team-name">{guide.read.title}</span>
+            <span class="team-score">{guide.read.parts.length}</span>
+          </h2>
+          <div class="read">
+            <ol class="rows">
+              {
+                guide.read.parts.map((p, i) => (
+                  <li class="row">
+                    <span class="av marker">{i + 1}</span>
+                    <span class="row-name" set:html={p} />
+                  </li>
+                ))
+              }
+            </ol>
+            <figure class="cam cam-parts">
+              <span class="cam-top"><span class="live"></span>SPECTATING</span>
+              <Image src={guide.read.image.src} alt={guide.read.image.alt} widths={[420, 852]} sizes="(min-width: 1280px) 340px, 100vw" />
+              <figcaption class="cam-bar"><span class="cam-who">PANEL</span><span class="cam-hp">5 PARTS</span></figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="round-end" aria-label="Verdicts">
+        <p class="label">ROUND END</p>
+        <ul>
+          {
+            guide.read.verdicts.map((v) => (
+              <li class={`banner ${v.tone}`}>
+                <svg class="star" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 1.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L1.3 7.8l6.1-.7z" />
+                </svg>
+                <span class="banner-word">{v.word}</span>
+                <span class="banner-text">{v.text}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section id="cams" class="cams" aria-labelledby="cams-title">
+        <h2 id="cams-title" class="label">SPECTATE · 3 CAMS</h2>
+        <div class="cams-grid">
+          {
+            examples.map((e, i) => (
+              <figure class={`cam ${e.tone}`}>
+                <span class="cam-top">
+                  <span class="live" />
+                  CAM {i + 1}
+                </span>
+                <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 1280px) 250px, (min-width: 720px) 30vw, 100vw" />
+                <figcaption class="cam-bar">
+                  <span class="cam-tag">{e.tag}</span>
+                  <span class="cam-cap">{e.caption}</span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </section>
+
+      <section id="controls" class="settings" aria-labelledby="controls-title">
+        <div class="settings-tabs" aria-hidden="true">
+          <span>GAME</span><span>AUDIO</span><span>VIDEO</span><span class="on">KEYBOARD / MOUSE</span>
+        </div>
+        <h2 id="controls-title" class="settings-title">{guide.controls.title}</h2>
+        <p class="settings-intro">{guide.controls.intro}</p>
+        <div class="settings-body">
+          <ul class="binds">
+            {
+              guide.controls.items.map((c) => (
+                <li class="bind">
+                  <span class="bind-what" set:html={c.html} />
+                  <span class="bind-keys">
+                    {c.key ? (
+                      <kbd class="cap">{c.key}</kbd>
+                    ) : (
+                      <>
+                        <kbd class="cap">MOUSE1</kbd>
+                        <kbd class="cap">MWHEEL</kbd>
+                      </>
+                    )}
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+          <figure class="cam cam-controls">
+            <span class="cam-top"><span class="live"></span>SPECTATING</span>
+            <Image src={guide.controls.image.src} alt={guide.controls.image.alt} widths={[420, 852]} sizes="(min-width: 1280px) 340px, 100vw" />
+            <figcaption class="cam-bar"><span class="cam-who">CONTROLS</span><span class="cam-hp">A · B · C</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="problems" class="notices" aria-labelledby="problems-title">
+        <h2 id="problems-title" class="label">{guide.problems.title}</h2>
+        <ul>
+          {
+            guide.problems.items.map((p) => (
+              <li class="notice">
+                <span class="notice-mark" aria-hidden="true">!</span>
+                <span set:html={p} />
+              </li>
+            ))
+          }
+        </ul>
+        <p class="more"><a href={guide.full.href}>{guide.full.label} →</a></p>
+      </section>
+
+      <section id="chat" class="chat" aria-labelledby="chat-title">
+        <h2 id="chat-title" class="label">ALL CHAT · FAQ</h2>
+        <div class="chat-box">
+          <dl class="chat-log">
+            {
+              faq.map((f) => (
+                <div class="chat-pair">
+                  <dt class="line">
+                    <span class="ch">[ALL]</span> <span class="who you">YOU</span> <span class="colon">:</span> {f.q}
+                  </dt>
+                  <dd class="line">
+                    <span class="ch">[ALL]</span> <span class="who cope">COPE</span> <span class="colon">:</span>{" "}
+                    <span set:html={f.a} />
+                  </dd>
+                </div>
+              ))
+            }
+          </dl>
+          <p class="chat-say" aria-hidden="true"><span>SAY</span><span class="caret"></span></p>
+        </div>
+        <p class="more"><a href="/faq/">All questions →</a></p>
+      </section>
+
+      <section id="findings" class="board findings" aria-labelledby="findings-title">
+        <div class="stats">
+          {
+            checked.facts.map((f) => (
+              <p class="stat">
+                <span class="stat-v mono">{f.value}</span>
+                <span class="stat-l">{f.label}</span>
+              </p>
+            ))
+          }
+        </div>
+        <div class="team ct">
+          <h2 id="findings-title" class="team-head">
+            <span class="team-name">{checked.title}</span>
+            <span class="team-score">{found.total}</span>
+          </h2>
+          <p class="team-lead">{checked.lead}</p>
+          <div class="board-cols f-cols" aria-hidden="true">
+            <span>NO.</span><span>FINDING</span><span>STATE</span>
+          </div>
+          <ol class="rows">
+            {
+              found.rows.map((f) => (
+                <li class="row f-row">
+                  <span class="av mono">{two(f.number)}</span>
+                  <a class="row-name" href={f.href} set:html={f.html} />
+                  <span class={`row-state ${stateClass(f.state)}`}>{f.state}</span>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+        <p class="more">
+          The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the tick.
+          <a href={checked.full.href}>{checked.full.label} →</a>
+        </p>
+      </section>
+    </main>
+
+  </div>
+
+  <div class="vitals" aria-hidden="true">
+    <span class="vit"><svg viewBox="0 0 16 16"><path d="M6 1h4v5h5v4h-5v5H6v-5H1V6h5z" /></svg><b>100</b></span>
+    <span class="vit"><svg viewBox="0 0 16 16"><path d="M8 1l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V3z" /></svg><b>100</b></span>
+    <span class="vit ammo"><b>30</b><i>/ 90</i></span>
+  </div>
+
+  <footer class="foot">
+    <p set:html={credits.html} />
+    <a href={download.href} class="go">{download.label}</a>
+  </footer>
+</LabPage>

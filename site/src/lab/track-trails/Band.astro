@@ -1,0 +1,30 @@
+---
+// A section's heading on the track: the line says the tick, speed, distance and keys where the section reaches
+// him, in the panel's colour for that speed, and the heading is set at that speed's width. Its trail, like
+// everything on the stage, is the copies of where it was one to four ticks ago (the CSS spaces them).
+import type { Arrival } from "../kinetic-track/route";
+
+interface Props {
+  at: Arrival;
+  id: string;
+  title: string;
+  n?: string;
+  /** Corner marks when he is under the limit, as a camera marks focus. */
+  lock?: boolean;
+}
+
+const { at, id, title, n, lock } = Astro.props;
+// Font size by length, so the heading spans its band at top speed.
+const len = Math.max(3, Math.min(22, title.replace(/\s/g, "").length + Math.ceil((title.split(/\s+/).length - 1) * 0.4)));
+---
+
+<div class={`tt-band c-${at.tone}`}>
+  <p class="tt-meta" aria-hidden="true">
+    {n && <span class="tt-meta-n">{n}</span>}
+    <span>TICK {at.tick}</span>
+    <span>{at.speed.toFixed(1)} U/S</span>
+    <span class="tt-meta-dist">{at.dist.toFixed(1)} U RUN</span>
+    <span class="tt-meta-keys">{at.keys}</span>
+  </p>
+  <h2 id={id} class:list={["tt-h tt-trail", at.w, lock && "tt-lock"]} data-len={len}>{title}</h2>
+</div>

@@ -1,0 +1,1095 @@
+/* Lab variation "Swiss · Data": the Swiss grid as a data sheet. One face (Archivo, tabular figures), twelve columns,
+   hairlines, every figure drawn at one ink weight. Paper and black; green, amber and red only where they mean what
+   they mean on the panel. Scoped to .lab-sd. */
+
+.lab-sd {
+  --paper: #f7f7f4;
+  --ink: #111;
+  --grey: #55554f;
+  --hair: rgb(17 17 17 / 0.18);
+  --faint: rgb(17 17 17 / 0.07);
+  /* The panel's verdict colours, darkened to read on paper (4.9:1 and up). */
+  --ok: #2b7a12;
+  --warn: #9a5800;
+  --bad: #c4241a;
+  --face: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+
+  --m: clamp(20px, 3.4vw, 56px);
+  --g: clamp(12px, 1.7vw, 24px);
+
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/24px var(--face);
+  font-stretch: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-sd a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.lab-sd a:hover {
+  text-decoration-thickness: 2px;
+}
+.lab-sd :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.lab-sd code {
+  font: inherit;
+  font-weight: 600;
+}
+.lab-sd b,
+.lab-sd strong {
+  font-weight: 650;
+}
+.lab-sd .sd-ok {
+  color: var(--ok);
+}
+.lab-sd .sd-warn {
+  color: var(--warn);
+}
+.lab-sd .sd-bad {
+  color: var(--bad);
+}
+.lab-sd .sd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Small labels: the data sheet's captions for its own parts. */
+.lab-sd .sd-label,
+.lab-sd .sd-spec caption {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--grey);
+}
+
+/* ---------- The grid ---------- */
+
+.lab-sd .sd-page {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding-bottom: 64px;
+}
+.lab-sd .sd-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--g);
+  padding-inline: var(--m);
+}
+
+/* ---------- Top ---------- */
+
+.lab-sd .sd-top {
+  align-items: baseline;
+  padding-block: 16px 14px;
+  border-bottom: 1px solid var(--ink);
+}
+.lab-sd .sd-top p,
+.lab-sd .sd-top ul {
+  margin: 0;
+}
+.lab-sd .sd-brand {
+  grid-column: 1 / span 2;
+  font-weight: 700;
+}
+.lab-sd .sd-brand a,
+.lab-sd .sd-nav a,
+.lab-sd .sd-dl a,
+.lab-sd .sd-toc a {
+  text-decoration: none;
+}
+.lab-sd .sd-nav a:hover,
+.lab-sd .sd-dl a:hover,
+.lab-sd .sd-toc a:hover {
+  text-decoration: underline;
+}
+.lab-sd .sd-brand-sub {
+  grid-column: 3 / span 3;
+  color: var(--grey);
+}
+.lab-sd .sd-nav {
+  grid-column: 6 / span 5;
+}
+.lab-sd .sd-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--g);
+}
+.lab-sd .sd-dl {
+  grid-column: 11 / span 2;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* ---------- 00: title block ---------- */
+
+.lab-sd .sd-head {
+  row-gap: 48px;
+  padding-top: 40px;
+}
+.lab-sd .sd-title {
+  grid-column: 1 / span 7;
+}
+.lab-sd h1 {
+  margin: 0 0 0 -0.04em;
+  font-size: clamp(64px, 9vw, 144px);
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.lab-sd .sd-lead {
+  max-width: 24em;
+  margin: 24px 0 0;
+  font-size: 22px;
+  line-height: 30px;
+  letter-spacing: -0.005em;
+}
+.lab-sd .sd-spec {
+  grid-column: 9 / span 4;
+  align-self: end;
+  width: 100%;
+  border-collapse: collapse;
+}
+.lab-sd .sd-spec tr {
+  border-top: 1px solid var(--hair);
+}
+.lab-sd .sd-spec tr:first-child {
+  border-top-color: var(--ink);
+}
+.lab-sd .sd-spec tr:last-child {
+  border-bottom: 1px solid var(--ink);
+}
+.lab-sd .sd-spec th,
+.lab-sd .sd-spec td {
+  padding: 3px 0 4px;
+  text-align: left;
+  vertical-align: baseline;
+}
+.lab-sd .sd-spec th {
+  width: 42%;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--grey);
+}
+.lab-sd .sd-spec td.sd-ok {
+  font-weight: 650;
+}
+
+.lab-sd .sd-toc {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--ink);
+  padding-top: 8px;
+}
+.lab-sd .sd-toc ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: var(--g);
+}
+.lab-sd .sd-toc a {
+  display: block;
+}
+.lab-sd .sd-toc-n {
+  display: block;
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Figures ---------- */
+
+.lab-sd .sd-fig {
+  margin: 0;
+}
+.lab-sd .sd-fig > figcaption {
+  max-width: 46em;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--grey);
+}
+.lab-sd .sd-fign {
+  margin-right: 8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.lab-sd svg text {
+  fill: var(--ink);
+  font-family: var(--face);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fig. 0: speed, keys, time */
+.lab-sd .sd-fig0 {
+  grid-column: 1 / -1;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+}
+.lab-sd .sd-sp {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: center;
+}
+.lab-sd .sd-sp svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.lab-sd .sd-sp-plot {
+  height: 460px;
+}
+.lab-sd .sd-sp-lane {
+  height: 14px;
+}
+.lab-sd .sd-sp-axis {
+  height: 46px;
+  margin-top: 4px;
+}
+.lab-sd .sd-sp-key {
+  padding-right: 8px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--grey);
+}
+.lab-sd .sd-sp-grid line {
+  stroke: var(--faint);
+}
+.lab-sd .sd-sp-grid line.sd-sp-base {
+  stroke: var(--ink);
+}
+.lab-sd .sd-sp-grid text,
+.lab-sd .sd-sp-axis text.sd-sp-unit {
+  fill: var(--grey);
+  font-size: 12px;
+}
+.lab-sd .sd-sp-limit {
+  stroke: var(--ink);
+  stroke-dasharray: 4 3;
+}
+.lab-sd .sd-sp-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.lab-sd .sd-sp-line-ok {
+  stroke: var(--ok);
+}
+.lab-sd .sd-sp-dots circle {
+  fill: var(--ink);
+}
+.lab-sd .sd-sp-dots circle.sd-ok {
+  fill: var(--ok);
+}
+.lab-sd .sd-sp-lead,
+.lab-sd .sd-sp-shot {
+  stroke: var(--ink);
+}
+.lab-sd .sd-sp-stop {
+  stroke: var(--ok);
+}
+.lab-sd .sd-sp-span {
+  stroke: var(--ok);
+  stroke-width: 3;
+}
+.lab-sd .sd-sp-shot-t {
+  font-weight: 650;
+}
+.lab-sd .sd-sp-plot text.sd-sp-stop-t {
+  fill: var(--ok);
+  font-weight: 650;
+}
+.lab-sd .sd-sp-lane rect {
+  fill: var(--ink);
+}
+.lab-sd .sd-sp-rule {
+  stroke: var(--hair);
+}
+.lab-sd .sd-sp-axis line {
+  stroke: var(--ink);
+}
+
+/* Fig. 1 and 5: pictures with leader lines */
+.lab-sd .sd-co {
+  position: relative;
+  aspect-ratio: 1420 / 816;
+}
+.lab-sd .sd-co-pic {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60%; /* 852 of 1420 */
+}
+.lab-sd .sd-co-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lab-sd .sd-co-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lab-sd .sd-co-lines polyline {
+  fill: none;
+  stroke-linejoin: miter;
+}
+.lab-sd .sd-co-halo {
+  stroke: var(--paper);
+  stroke-width: 4;
+}
+.lab-sd .sd-co-lead {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.lab-sd .sd-co-lines circle {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3;
+}
+.lab-sd .sd-co-labels {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 63.38%; /* 900 of 1420 */
+  right: 0;
+}
+.lab-sd .sd-co-labels li {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  transform: translateY(-12px);
+}
+.lab-sd .sd-co-k {
+  font-weight: 700;
+}
+.lab-sd .sd-co-labels li > span:last-child {
+  text-wrap: balance;
+}
+/* Each label at its leader's height, over 816. */
+.lab-sd .sd-co-parts-1 {
+  top: 13.725%; /* 112 */
+}
+.lab-sd .sd-co-parts-2 {
+  top: 22.917%; /* 187 */
+}
+.lab-sd .sd-co-parts-3 {
+  top: 64.583%; /* 527 */
+}
+.lab-sd .sd-co-parts-4 {
+  top: 42.279%; /* 345 */
+}
+.lab-sd .sd-co-parts-5 {
+  top: 84.559%; /* 690 */
+}
+.lab-sd .sd-co-ctl-1 {
+  top: 8.088%; /* 66 */
+}
+.lab-sd .sd-co-ctl-2 {
+  top: 19.608%; /* 160 */
+}
+.lab-sd .sd-co-ctl-3 {
+  top: 43.873%; /* 358 */
+}
+
+/* Fig. 2: the verdicts on a scale of speed. Columns in proportion: 73.1 of 215 u/s, and the rest. */
+.lab-sd .sd-vs {
+  display: grid;
+  grid-template-columns: 73.1fr 141.9fr;
+  row-gap: 6px;
+  padding-top: 8px;
+}
+.lab-sd .sd-vs p {
+  margin: 0;
+}
+.lab-sd .sd-vs b {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+}
+.lab-sd .sd-vs-ok {
+  grid-column: 1;
+  padding-right: 8px;
+}
+.lab-sd .sd-vs-warn {
+  grid-column: 2;
+  padding-left: 8px;
+}
+.lab-sd .sd-vs-bar {
+  height: 6px;
+}
+.lab-sd .sd-vs-bar-ok {
+  grid-column: 1;
+  background: var(--ok);
+}
+.lab-sd .sd-vs-bar-warn {
+  grid-column: 2;
+  background: var(--warn);
+}
+.lab-sd .sd-vs-axis {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+.lab-sd .sd-vs-axis line {
+  stroke: var(--ink);
+}
+.lab-sd .sd-vs-axis text.sd-vs-pct {
+  fill: var(--grey);
+  font-size: 12px;
+}
+.lab-sd .sd-vs-air {
+  grid-column: 1 / -1;
+  margin-top: 16px !important;
+}
+.lab-sd .sd-vs-bar-bad {
+  grid-column: 1 / -1;
+  height: 0;
+  border-top: 2px dashed var(--bad);
+}
+
+/* Fig. 3: the timings on a scale of ticks */
+.lab-sd .sd-ts-svg {
+  display: block;
+  width: 100%;
+  height: 156px;
+  overflow: visible;
+}
+.lab-sd .sd-ts-axis,
+.lab-sd .sd-ts-shot {
+  stroke: var(--ink);
+}
+.lab-sd .sd-ts-ok,
+.lab-sd .sd-ts-span-ok {
+  stroke: var(--ok);
+}
+.lab-sd .sd-ts-warn,
+.lab-sd .sd-ts-span-warn {
+  stroke: var(--warn);
+}
+.lab-sd .sd-ts-span-ok,
+.lab-sd .sd-ts-span-warn {
+  stroke-width: 3;
+}
+.lab-sd .sd-ts-svg text {
+  font-size: 15px;
+}
+.lab-sd .sd-ts-svg text.sd-ts-q,
+.lab-sd .sd-ts-svg text.sd-ts-shot-t {
+  font-weight: 650;
+}
+.lab-sd .sd-ts-svg text.sd-ok {
+  fill: var(--ok);
+}
+.lab-sd .sd-ts-svg text.sd-warn {
+  fill: var(--warn);
+}
+.lab-sd .sd-ts-svg text.sd-ts-n,
+.lab-sd .sd-ts-svg text.sd-ts-unit {
+  font-size: 12px;
+  fill: var(--grey);
+}
+.lab-sd .sd-ts-sum {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+
+/* Fig. 4: small multiples */
+.lab-sd .sd-mult {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--g);
+}
+.lab-sd .sd-mult li {
+  border-top: 1px solid var(--ink);
+  padding-top: 6px;
+}
+.lab-sd .sd-mult p {
+  margin: 0;
+}
+.lab-sd .sd-mult-tag {
+  margin-bottom: 8px !important;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.lab-sd .sd-mult-l {
+  display: inline-block;
+  width: 18px;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.lab-sd .sd-mult img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lab-sd .sd-mult-c {
+  margin-top: 8px !important;
+}
+
+/* ---------- Sections ---------- */
+
+.lab-sd .sd-sec {
+  align-items: start;
+  margin-top: 96px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ink);
+}
+.lab-sd .sd-sh {
+  grid-column: 1 / span 3;
+}
+.lab-sd .sd-no {
+  display: block;
+  font-size: 48px;
+  line-height: 48px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+.lab-sd h2 {
+  margin: 8px 0 0;
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.lab-sd .sd-body {
+  grid-column: 4 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 56px;
+  margin: 0;
+  padding-top: 10px;
+}
+.lab-sd .sd-body > * {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.lab-sd .sd-intro {
+  max-width: 34em;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+/* 01: three steps on a line, and notes beside them */
+.lab-sd .sd-proc {
+  grid-column: 1 / span 6 !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--g);
+  counter-reset: none;
+}
+.lab-sd .sd-proc li {
+  position: relative;
+  padding-top: 20px;
+  border-top: 1px solid var(--ink);
+}
+.lab-sd .sd-proc li::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
+}
+.lab-sd .sd-proc li:last-child::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 0;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.lab-sd .sd-proc-n {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.lab-sd .sd-proc p {
+  margin: 6px 0 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+.lab-sd .sd-notes {
+  grid-column: 7 / span 3 !important;
+}
+.lab-sd .sd-notes li {
+  padding: 6px 0 8px;
+  border-top: 1px solid var(--hair);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* 03 and 04: rows */
+.lab-sd .sd-keys div,
+.lab-sd .sd-rows li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 8px 0 10px;
+  border-top: 1px solid var(--hair);
+}
+.lab-sd .sd-keys,
+.lab-sd .sd-rows {
+  max-width: 44em;
+  border-bottom: 1px solid var(--hair);
+}
+.lab-sd .sd-keys dt {
+  font-weight: 700;
+}
+.lab-sd .sd-keys dd,
+.lab-sd .sd-rows p {
+  margin: 0;
+}
+.lab-sd .sd-rows-n {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--grey);
+}
+.lab-sd .sd-more {
+  margin-top: -32px !important;
+  font-weight: 700;
+}
+
+/* 05: FAQ */
+.lab-sd .sd-faq {
+  row-gap: 0;
+  border-bottom: 1px solid var(--hair);
+}
+.lab-sd .sd-faq > div {
+  display: grid;
+  grid-template-columns: subgrid;
+  padding: 10px 0 16px;
+  border-top: 1px solid var(--hair);
+}
+.lab-sd .sd-faq dt {
+  grid-column: 1 / span 3;
+  font-weight: 650;
+}
+.lab-sd .sd-faq dt .sd-rows-n {
+  display: block;
+}
+.lab-sd .sd-faq dd {
+  grid-column: 4 / -1;
+  max-width: 38em;
+  margin: 0;
+}
+.lab-sd .sd-faq dd p {
+  margin: 0;
+}
+.lab-sd .sd-faq dd .sd-spark-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--grey);
+}
+.lab-sd .sd-spark {
+  flex: none;
+}
+.lab-sd .sd-spark path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.lab-sd .sd-spark-lim {
+  stroke: var(--grey);
+  stroke-dasharray: 2 2;
+}
+.lab-sd .sd-spark circle {
+  fill: var(--ok);
+}
+
+/* 06: the figures, all the findings */
+.lab-sd .sd-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--g);
+  margin: 0;
+}
+.lab-sd .sd-figs div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  border-top: 1px solid var(--ink);
+  padding-top: 6px;
+}
+.lab-sd .sd-figs dd {
+  margin: 0;
+}
+.lab-sd .sd-figs dt {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--grey);
+}
+.lab-sd .sd-big {
+  display: block;
+  font-size: clamp(48px, 5.4vw, 80px);
+  line-height: 1;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+.lab-sd .sd-units {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+.lab-sd .sd-unit-sq {
+  display: flex;
+  gap: 3px;
+}
+.lab-sd .sd-unit-sq i {
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+}
+.lab-sd .sd-unit-l {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--grey);
+}
+
+.lab-sd .sd-rug {
+  display: grid;
+  grid-template-columns: 10em minmax(0, 1fr) 3ch;
+  column-gap: 12px;
+  row-gap: 5px;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--ink);
+}
+.lab-sd .sd-rug svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.lab-sd .sd-rug-row {
+  height: 16px;
+}
+.lab-sd .sd-rug-row line {
+  stroke: var(--faint);
+}
+.lab-sd .sd-rug-row rect {
+  fill: var(--ink);
+}
+.lab-sd .sd-rug-row a:hover rect {
+  fill: var(--grey);
+}
+.lab-sd .sd-rug-axis {
+  height: 24px;
+}
+.lab-sd .sd-rug-axis line {
+  stroke: var(--ink);
+}
+.lab-sd .sd-rug-axis text {
+  font-size: 12px;
+  fill: var(--grey);
+}
+.lab-sd .sd-rug-name {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lab-sd .sd-rug-n {
+  font-size: 13px;
+  text-align: right;
+}
+
+.lab-sd .sd-index ol {
+  columns: 3 16em;
+  column-gap: var(--g);
+  border-top: 1px solid var(--ink);
+}
+.lab-sd .sd-index li {
+  position: relative;
+  break-inside: avoid;
+  padding: 5px 0 6px 2.4em;
+  border-bottom: 1px solid var(--hair);
+  font-size: 15px;
+  line-height: 21px;
+}
+.lab-sd .sd-ix-n {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  font-weight: 600;
+}
+.lab-sd .sd-index a {
+  text-decoration: none;
+}
+.lab-sd .sd-index a:hover {
+  text-decoration: underline;
+}
+.lab-sd .sd-ix-s {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--grey);
+}
+.lab-sd .sd-report {
+  max-width: 44em;
+}
+
+/* ---------- Foot ---------- */
+
+.lab-sd .sd-foot {
+  margin-top: 96px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ink);
+  color: var(--grey);
+}
+.lab-sd .sd-credits {
+  grid-column: 4 / span 6;
+  margin: 0;
+}
+.lab-sd .sd-colophon {
+  grid-column: 10 / span 3;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 1100px) {
+  .lab-sd .sd-sh {
+    grid-column: 1 / span 2;
+  }
+  .lab-sd .sd-body {
+    grid-column: 3 / -1;
+  }
+  .lab-sd .sd-proc {
+    grid-column: 1 / -1 !important;
+  }
+  .lab-sd .sd-notes {
+    grid-column: 1 / span 6 !important;
+  }
+  .lab-sd .sd-faq dt {
+    grid-column: 1 / span 4;
+  }
+  .lab-sd .sd-faq dd {
+    grid-column: 5 / -1;
+  }
+}
+
+@media (max-width: 860px) {
+  .lab-sd .sd-grid > *,
+  .lab-sd .sd-body > *,
+  .lab-sd .sd-faq > div > * {
+    grid-column: 1 / -1 !important;
+  }
+  .lab-sd .sd-top {
+    row-gap: 6px;
+  }
+  .lab-sd .sd-brand {
+    grid-column: 1 / span 6 !important;
+    grid-row: 1;
+  }
+  .lab-sd .sd-dl {
+    grid-column: 7 / span 6 !important;
+    grid-row: 1;
+  }
+  .lab-sd .sd-brand-sub {
+    grid-row: 2;
+  }
+  .lab-sd .sd-nav {
+    grid-row: 3;
+  }
+  .lab-sd .sd-head {
+    row-gap: 36px;
+    padding-top: 28px;
+  }
+  .lab-sd .sd-lead,
+  .lab-sd .sd-intro {
+    font-size: 19px;
+    line-height: 27px;
+  }
+  .lab-sd .sd-toc ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+  .lab-sd .sd-toc-n {
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  .lab-sd .sd-sp-plot {
+    height: 360px;
+  }
+  .lab-sd .sd-sp-dots circle {
+    r: 1.4px;
+  }
+  .lab-sd .sd-sp-axis text.sd-sp-wide {
+    display: none;
+  }
+  .lab-sd .sd-ts-svg text {
+    font-size: 13px;
+  }
+
+  .lab-sd .sd-sec {
+    margin-top: 64px;
+    row-gap: 20px;
+  }
+  .lab-sd .sd-sh {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .lab-sd .sd-no {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .lab-sd h2 {
+    margin: 0;
+    font-size: 24px;
+  }
+  .lab-sd .sd-body {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+    padding-top: 0;
+  }
+
+  /* The pictures get a numbered list under them in place of leader lines: the pictures carry the numbers. */
+  .lab-sd .sd-co {
+    aspect-ratio: auto;
+  }
+  .lab-sd .sd-co-pic {
+    position: static;
+    width: 100%;
+  }
+  .lab-sd .sd-co-lines {
+    display: none;
+  }
+  .lab-sd .sd-co-labels {
+    position: static;
+    margin-top: 12px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .lab-sd .sd-co-labels li {
+    position: static;
+    transform: none;
+    padding: 6px 0 8px;
+    border-top: 1px solid var(--hair);
+  }
+
+  .lab-sd .sd-proc {
+    grid-template-columns: 1fr;
+    row-gap: 0;
+    margin-left: 4px !important;
+  }
+  .lab-sd .sd-proc li {
+    padding: 0 0 22px 22px;
+    border-top: 0;
+    border-left: 1px solid var(--ink);
+  }
+  .lab-sd .sd-proc li::before {
+    top: 4px;
+    left: -5px;
+  }
+  .lab-sd .sd-proc li:last-child {
+    padding-bottom: 0;
+  }
+  .lab-sd .sd-proc li:last-child::after {
+    display: none;
+  }
+  .lab-sd .sd-proc p {
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .lab-sd .sd-mult {
+    grid-template-columns: 1fr;
+    row-gap: 16px;
+  }
+  .lab-sd .sd-mult li {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 14px;
+    align-items: start;
+  }
+  .lab-sd .sd-mult img {
+    grid-row: 1 / span 2;
+  }
+  .lab-sd .sd-mult-tag {
+    grid-column: 2;
+  }
+  .lab-sd .sd-mult-c {
+    grid-column: 2;
+    margin-top: 0 !important;
+  }
+
+  .lab-sd .sd-faq > div {
+    display: block;
+  }
+  .lab-sd .sd-faq dd {
+    margin-top: 6px;
+  }
+  .lab-sd .sd-more {
+    margin-top: -24px !important;
+  }
+
+  .lab-sd .sd-figs {
+    grid-template-columns: 1fr;
+    row-gap: 20px;
+  }
+  .lab-sd .sd-rug {
+    grid-template-columns: 6.6em minmax(0, 1fr) 3ch;
+    column-gap: 8px;
+  }
+  .lab-sd .sd-rug-name {
+    letter-spacing: 0.02em;
+  }
+
+  .lab-sd .sd-foot {
+    row-gap: 16px;
+  }
+}

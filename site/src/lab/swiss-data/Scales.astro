@@ -1,0 +1,122 @@
+---
+// Fig. 2 and Fig. 3: the verdicts on a scale of speed, and the two timings on a scale of ticks from the shot.
+// Positions are percentages of the width, so the scales stretch while their labels keep their size.
+import { LIMIT, MAX_SPEED, TICK_MS } from "../../lib/trace";
+import { guide } from "../content";
+
+interface Props {
+  which: "verdicts" | "timings";
+}
+
+const { which } = Astro.props;
+const [accurate, moving, air] = guide.read.verdicts;
+const [inTime, early] = guide.read.timings;
+
+// Speed scale: 0 to the AK-47's 215 u/s.
+const sx = (v: number) => `${((v / MAX_SPEED) * 100).toFixed(2)}%`;
+const speedTicks = Array.from({ length: Math.floor(MAX_SPEED / 10) + 1 }, (_, i) => i * 10);
+
+// Tick scale: 10 ticks before the shot to 8 after. The two timings sit at their whole ticks: 2 before, 6 after.
+const FROM = -10;
+const TO = 8;
+const PAD = 1;
+const tx = (t: number) => `${(PAD + ((t - FROM) / (TO - FROM)) * (100 - 2 * PAD)).toFixed(2)}%`;
+const ticks = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i);
+const ms = (t: number) => Math.round(Math.abs(t) * TICK_MS);
+const stop = -2; // "stopped 31 ms before"
+const late = 6; // "94 ms too early": the stop came 6 ticks after the shot
+const sign = (t: number) => (t === 0 ? "0" : `${t < 0 ? "−" : "+"}${Math.abs(t)}`);
+---
+
+{
+  which === "verdicts" ? (
+    <div class="sd-vs">
+      <p class="sd-vs-ok">
+        <b class={`sd-${accurate.tone}`}>{accurate.word}</b> <span>{accurate.text}</span>
+      </p>
+      <p class="sd-vs-warn">
+        <b class={`sd-${moving.tone}`}>{moving.word}</b> <span>{moving.text}</span>
+      </p>
+      <span class="sd-vs-bar sd-vs-bar-ok" aria-hidden="true" />
+      <span class="sd-vs-bar sd-vs-bar-warn" aria-hidden="true" />
+      <svg class="sd-vs-axis" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        {speedTicks.map((v) => (
+          <line x1={sx(v)} x2={sx(v)} y1="0" y2={v % 50 === 0 ? 7 : 4} />
+        ))}
+        <line x1={sx(MAX_SPEED)} x2={sx(MAX_SPEED)} y1="0" y2="7" />
+        <line class="sd-vs-lim" x1={sx(LIMIT)} x2={sx(LIMIT)} y1="-34" y2="10" />
+        <text x="0" y="24">
+          0
+        </text>
+        <text x={sx(LIMIT)} y="24" text-anchor="middle">
+          {LIMIT}
+        </text>
+        <text x="100%" y="24" text-anchor="end">
+          {MAX_SPEED} u/s
+        </text>
+        <text class="sd-vs-pct" x={sx(LIMIT)} y="40" text-anchor="middle">
+          34%
+        </text>
+      </svg>
+      <p class="sd-vs-air">
+        <b class={`sd-${air.tone}`}>{air.word}</b> <span>{air.text}</span>
+      </p>
+      <span class="sd-vs-bar sd-vs-bar-bad" aria-hidden="true" />
+    </div>
+  ) : (
+    <div class="sd-ts">
+      <ul class="sd-sr">
+        <li>
+          {inTime.quote}: {inTime.text}.
+        </li>
+        <li>
+          {early.quote}: {early.text}.
+        </li>
+      </ul>
+      <svg class="sd-ts-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <line class="sd-ts-ok" x1={tx(stop)} x2={tx(stop)} y1="6" y2="64" />
+        <line class="sd-ts-warn" x1={tx(late)} x2={tx(late)} y1="56" y2="70" />
+        <line class="sd-ts-warn" x1={tx(late)} x2={tx(late)} y1="92" y2="114" />
+        <line class="sd-ts-span-ok" x1={tx(stop)} x2={tx(0)} y1="56" y2="56" />
+        <line class="sd-ts-span-warn" x1={tx(0)} x2={tx(late)} y1="64" y2="64" />
+        <line class="sd-ts-shot" x1={tx(0)} x2={tx(0)} y1="6" y2="70" />
+        <line class="sd-ts-axis" x1={tx(FROM)} x2={tx(TO)} y1="60" y2="60" />
+        {ticks.map((t) => (
+          <line class="sd-ts-axis" x1={tx(t)} x2={tx(t)} y1="60" y2={t % 2 === 0 ? 67 : 64} />
+        ))}
+        {[FROM, stop, 0, late, TO].map((t) => (
+          <text
+            class="sd-ts-n"
+            x={t === FROM ? "0" : t === TO ? "100%" : tx(t)}
+            y="84"
+            text-anchor={t === FROM ? "start" : t === TO ? "end" : "middle"}
+          >
+            {sign(t)}
+          </text>
+        ))}
+
+        <text class="sd-ts-q sd-ok" x={tx(stop)} dx="-8" y="18" text-anchor="end">
+          {inTime.quote}
+        </text>
+        <text x={tx(stop)} dx="-8" y="38" text-anchor="end">
+          {inTime.text}
+        </text>
+        <text class="sd-ts-shot-t" x={tx(0)} dx="8" y="18">
+          Shot
+        </text>
+        <text class="sd-ts-q sd-warn" x={tx(late)} dx="-8" y="108" text-anchor="end">
+          {early.quote}
+        </text>
+        <text x={tx(late)} dx="-8" y="128" text-anchor="end">
+          {early.text}
+        </text>
+        <text class="sd-ts-unit" x="100%" y="150" text-anchor="end">
+          ticks from the shot, {TICK_MS} ms each
+        </text>
+      </svg>
+      <p class="sd-ts-sum">
+        {ms(stop)} ms = {-stop} ticks · {ms(late)} ms = {late} ticks
+      </p>
+    </div>
+  )
+}

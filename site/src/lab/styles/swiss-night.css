@@ -1,0 +1,957 @@
+/* Lab variation "Swiss · Night": 73 · Swiss on the homepage's black. The same twelve columns and modular scale
+   (12/16/24/48/96), flush left. On black the grid is light: faint column guides, rules that brighten over the
+   number column, crosshairs where they start. Titles, numerals and labels in Saira Semi Condensed, the panel's and
+   the homepage's face; sentences in Archivo. Green, amber and red are the panel's own, at full strength.
+   Scoped to .lab-sn. */
+
+.lab-sn {
+  --night: #090a0c;
+  --ink: #fff;
+  --soft: #e8e8e8;
+  --text: #c3c7cd;
+  --dim: #9ba1a8;
+  --line: rgb(255 255 255 / 0.14);
+  --line-strong: rgb(255 255 255 / 0.3);
+  --guide: rgb(255 255 255 / 0.035);
+  --ok: #a3e35b;
+  --warn: #f2b33d;
+  --bad: #ef4b3f;
+  /* CS2's play button, a shade darker so its white label reads at 4.8:1. */
+  --go: #44801f;
+  --hud: "Saira Semi Condensed", "Arial Narrow", sans-serif;
+  --face: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  /* The homepage headline's scanlines, kept inside the big numerals. */
+  --scan: repeating-linear-gradient(180deg, transparent 0 3px, rgb(9 10 12 / 0.36) 3px 4px);
+
+  --cols: 12;
+  --m: clamp(20px, 3.4vw, 56px);
+  --g: clamp(12px, 1.7vw, 24px);
+
+  background: var(--night);
+  color: var(--text);
+  font: 400 16px/24px var(--face);
+  -webkit-font-smoothing: antialiased;
+}
+
+.lab-sn ::selection {
+  background: var(--ink);
+  color: var(--night);
+}
+.lab-sn a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.lab-sn a:hover {
+  text-decoration-color: var(--ink);
+}
+.lab-sn :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.lab-sn code {
+  font: 500 0.9em/1 var(--mono);
+  color: var(--ink);
+}
+.lab-sn b,
+.lab-sn strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.lab-sn .sn-ok {
+  color: var(--ok);
+}
+.lab-sn .sn-warn {
+  color: var(--warn);
+}
+.lab-sn .sn-bad {
+  color: var(--bad);
+}
+
+/* ---------- The grid, its guides and its marks ---------- */
+
+.lab-sn .sn-page {
+  position: relative;
+  overflow: hidden;
+}
+.lab-sn .sn-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--g);
+  padding-inline: var(--m);
+}
+.lab-sn .sn-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.lab-sn .sn-guides i {
+  border-inline: 1px solid var(--guide);
+}
+.lab-sn .sn-page > :not(.sn-guides) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A section's rule: faint across, bright over the number column. */
+.lab-sn .sn-sec::before,
+.lab-sn .sn-foot::before {
+  content: "";
+  grid-column: 1 / -1;
+  height: 2px;
+  margin-bottom: -24px;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 0 / calc((100% - (var(--cols) - 1) * var(--g)) / var(--cols)) 2px
+      no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 0 / 100% 1px no-repeat;
+}
+
+/* The crosshair at the start of each rule. */
+.lab-sn .sn-x {
+  position: absolute;
+  top: -8px;
+  left: calc(var(--m) - 8.5px);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+/* Labels: the homepage's radio line, a white bar and spaced capitals. */
+.lab-sn .sn-kicker,
+.lab-sn .sn-vert,
+.lab-sn .sn-fig-parts figcaption,
+.lab-sn .sn-findings caption,
+.lab-sn .sn-colophon,
+.lab-sn .sn-73-limit {
+  font: 600 12px/16px var(--hud);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+/* ---------- Top ---------- */
+
+.lab-sn .sn-top {
+  align-items: center;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.lab-sn .sn-top p,
+.lab-sn .sn-top ul {
+  margin: 0;
+}
+.lab-sn .sn-brand {
+  grid-column: 1 / span 2;
+  font: 700 18px/1 var(--hud);
+  letter-spacing: 0.16em;
+}
+.lab-sn .sn-brand a {
+  text-decoration: none;
+}
+.lab-sn .sn-brand-sub {
+  grid-column: 3 / span 2;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--dim);
+}
+.lab-sn .sn-nav {
+  grid-column: 5 / span 6;
+}
+.lab-sn .sn-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: calc(var(--g) * 1.25);
+}
+.lab-sn .sn-nav a {
+  font: 600 15px/20px var(--hud);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text);
+}
+.lab-sn .sn-nav a:hover {
+  color: var(--ink);
+}
+.lab-sn .sn-dl {
+  grid-column: 11 / span 2;
+  justify-self: end;
+}
+.lab-sn .sn-dl a {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 22px;
+  background: var(--go);
+  font: 700 15px/1 var(--hud);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #fff;
+}
+.lab-sn .sn-dl a:hover {
+  background: #4f8f2a;
+}
+
+/* ---------- 00: the number ---------- */
+
+.lab-sn .sn-hero {
+  padding-top: 56px;
+  align-items: end;
+}
+.lab-sn .sn-vert {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  margin: 8px 0 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+/* The 73, filled green to 34% of its height: the limit is 34% of the AK-47's top speed. */
+.lab-sn .sn-73-wrap {
+  --size: clamp(200px, 52vw, 900px);
+  grid-column: 2 / span 7;
+  grid-row: 1;
+  position: relative;
+  font-size: var(--size);
+}
+.lab-sn .sn-73 {
+  /* At this line height Saira's figures stand 0.057em above the box's foot and are 0.703em tall (measured). The
+     line below sits at the same height. */
+  --fill: calc((0.057 + 0.34 * 0.703) * var(--size));
+  margin: 0 0 0 -0.05em;
+  font: 700 1em/0.81 var(--hud);
+  letter-spacing: -0.02em;
+  color: var(--soft);
+  background:
+    var(--scan),
+    linear-gradient(0deg, var(--ok) 0 var(--fill), var(--soft) var(--fill));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.lab-sn .sn-73-limit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc((0.057 + 0.34 * 0.703) * var(--size));
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  border-bottom: 1px dashed rgb(255 255 255 / 0.75);
+  padding-bottom: 6px;
+}
+/* Cut out of the numeral where they cross it. */
+.lab-sn .sn-73-limit span {
+  padding-inline: 0 8px;
+  background: var(--night);
+  font-size: 12px;
+}
+.lab-sn .sn-73-limit span:last-child {
+  padding-inline: 8px 0;
+}
+.lab-sn .sn-73-limit span:first-child {
+  color: var(--ink);
+}
+
+.lab-sn .sn-hero-copy {
+  grid-column: 9 / span 4;
+  grid-row: 1;
+}
+.lab-sn .sn-kicker {
+  margin: 0 0 24px;
+}
+.lab-sn .sn-kicker span {
+  padding-left: 10px;
+  border-left: 2px solid var(--ink);
+}
+.lab-sn h1 {
+  margin: 0 0 0 -0.03em;
+  font: 700 clamp(48px, 6.7vw, 96px)/0.9 var(--hud);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lab-sn .sn-lead {
+  margin: 24px 0 48px;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+  color: var(--soft);
+}
+.lab-sn .sn-facts {
+  margin: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-facts div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--g);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lab-sn .sn-facts dt {
+  color: var(--dim);
+}
+.lab-sn .sn-facts dd {
+  margin: 0;
+  font: 500 15px/24px var(--mono);
+  color: var(--ink);
+}
+.lab-sn .sn-facts dd.sn-ok {
+  color: var(--ok);
+}
+
+/* Fig. 0: a line of light per tick */
+.lab-sn .sn-fig0 {
+  position: relative;
+  grid-column: 2 / -1;
+  margin: 96px 0 0;
+  padding-top: 40px;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-x-fig {
+  left: -8.5px;
+}
+.lab-sn .sn-ticks {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.lab-sn .sn-ticks-narrow {
+  display: none;
+}
+.lab-sn .sn-fig0 figcaption {
+  max-width: 44em;
+  margin-top: 16px;
+}
+.lab-sn .nt-grid path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.lab-sn .nt-axis path {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 1;
+}
+.lab-sn .nt-bar {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 2;
+}
+.lab-sn .nt-bar-ok {
+  stroke: rgb(163 227 91 / 0.55);
+}
+.lab-sn .nt-label {
+  fill: var(--dim);
+  font-family: var(--mono);
+}
+.lab-sn .nt-limit {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
+.lab-sn .nt-limit-t {
+  fill: var(--ink);
+}
+.lab-sn .nt-over,
+.lab-sn .nt-under {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.lab-sn .nt-over {
+  stroke: var(--ink);
+}
+.lab-sn .nt-under {
+  stroke: var(--ok);
+}
+.lab-sn .nt-stop,
+.lab-sn .nt-shot {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.lab-sn .nt-stop {
+  stroke: var(--ok);
+}
+.lab-sn .nt-span {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 3;
+}
+.lab-sn .nt-dot {
+  fill: var(--night);
+  stroke: var(--ok);
+  stroke-width: 2;
+}
+.lab-sn .nt-ok-t {
+  fill: var(--ok);
+  font-weight: 600;
+}
+.lab-sn .nt-shot-t {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+/* Figure numbers */
+.lab-sn .sn-fign {
+  margin-right: 12px;
+  font: 700 15px/1 var(--hud);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lab-sn figcaption {
+  color: var(--text);
+}
+
+/* ---------- Sections ---------- */
+
+.lab-sn .sn-sec {
+  align-items: start;
+  row-gap: 48px;
+  padding-block: 0 144px;
+}
+.lab-sn .sn-hero + .sn-sec {
+  margin-top: 144px;
+}
+.lab-sn .sn-num {
+  grid-column: 1;
+  margin: 0;
+  font: 700 72px/0.8 var(--hud);
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(255 255 255 / 0.7);
+}
+.lab-sn h2 {
+  grid-column: 2 / span 3;
+  margin: 0;
+  font: 700 48px/48px var(--hud);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lab-sn .sn-body {
+  grid-column: 5 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 48px;
+  align-items: start;
+  margin: 0;
+}
+.lab-sn .sn-body > * {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* 01 */
+.lab-sn .sn-steps {
+  grid-column: 1 / span 5 !important;
+  display: grid;
+  grid-template-columns: subgrid;
+  border-bottom: 1px solid var(--line-strong);
+}
+.lab-sn .sn-steps li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 8px 0 24px;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-step-n {
+  grid-column: 1;
+  font: 700 48px/48px var(--hud);
+  color: var(--ink);
+}
+.lab-sn .sn-steps p {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+  color: var(--soft);
+}
+.lab-sn .sn-notes {
+  grid-column: 6 / span 3 !important;
+}
+.lab-sn .sn-notes li,
+.lab-sn .sn-probs li {
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* 02 */
+.lab-sn .sn-fig {
+  position: relative;
+  margin: 0;
+}
+.lab-sn .sn-fig img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lab-sn .sn-fig-parts {
+  grid-column: 1 / span 4 !important;
+}
+.lab-sn .sn-fig-parts figcaption {
+  position: absolute;
+  top: 0;
+  right: calc(100% + var(--g) / 2);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+.lab-sn .sn-fig-parts figcaption .sn-fign {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  margin-right: 8px;
+}
+.lab-sn .sn-parts {
+  grid-column: 5 / span 4 !important;
+  border-bottom: 1px solid var(--line-strong);
+}
+.lab-sn .sn-parts li,
+.lab-sn .sn-keys div {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-part-n {
+  font: 700 24px/24px var(--hud);
+  color: var(--ink);
+}
+
+/* The verdicts: three words as the panel sets them, in its colours. */
+.lab-sn .sn-verdicts,
+.lab-sn .sn-timings,
+.lab-sn .sn-examples {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.lab-sn .sn-verdicts {
+  margin-top: 48px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.lab-sn .sn-verdicts li,
+.lab-sn .sn-timings li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: last baseline;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-verdicts li {
+  padding: 16px 0 16px;
+}
+.lab-sn .sn-v-word {
+  grid-column: 5 / span 5;
+  font: 700 min(96px, 6.25vw)/0.86 var(--hud);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.lab-sn .sn-v-text {
+  grid-column: 10 / span 3;
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--soft);
+}
+.lab-sn .sn-timings {
+  margin-top: -48px;
+}
+.lab-sn .sn-timings li {
+  padding: 8px 0 12px;
+  border-top-color: var(--line);
+}
+.lab-sn .sn-timings q {
+  grid-column: 5 / span 5;
+  font: 600 24px/32px var(--hud);
+  letter-spacing: 0.02em;
+}
+.lab-sn .sn-timings span {
+  grid-column: 10 / span 3;
+}
+.lab-sn .sn-examples {
+  margin-top: 48px;
+}
+.lab-sn .sn-examples li {
+  grid-column: span 4;
+}
+.lab-sn .sn-examples figcaption {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-tag {
+  margin-right: 12px;
+  font: 700 15px/1 var(--hud);
+  letter-spacing: 0.08em;
+}
+
+/* 03 */
+.lab-sn .sn-intro,
+.lab-sn .sn-probs li {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+  color: var(--soft);
+}
+.lab-sn .sn-intro {
+  grid-column: 1 / span 6 !important;
+}
+.lab-sn .sn-keys {
+  grid-column: 5 / span 4 !important;
+  border-bottom: 1px solid var(--line-strong);
+}
+.lab-sn .sn-keys dt {
+  align-self: start;
+}
+.lab-sn .sn-keys dd {
+  margin: 0;
+}
+/* The homepage's key caps. */
+.lab-sn kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  font: 700 15px/1 var(--hud);
+  color: var(--ink);
+}
+.lab-sn .sn-nokey {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--dim);
+}
+
+/* 04 */
+.lab-sn .sn-probs {
+  grid-column: 1 / span 6 !important;
+  border-bottom: 1px solid var(--line);
+}
+.lab-sn .sn-probs li {
+  padding: 8px 0 16px;
+  border-top-color: var(--line-strong);
+}
+.lab-sn .sn-report a + a {
+  margin-left: 24px;
+}
+.lab-sn .sn-more {
+  font: 700 18px/24px var(--hud);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* 05 */
+.lab-sn .sn-faq {
+  row-gap: 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.lab-sn .sn-faq div {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  padding: 8px 0 24px;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-faq dt {
+  grid-column: 1 / span 4;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.lab-sn .sn-faq dd {
+  grid-column: 5 / span 4;
+  margin: 4px 0 0;
+}
+
+/* 06 */
+.lab-sn .sn-statement {
+  font-size: min(48px, 3.4vw);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.lab-sn .sn-figures {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.lab-sn .sn-figures div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+}
+.lab-sn .sn-figures div:nth-child(1) {
+  grid-column: 1 / span 2;
+}
+.lab-sn .sn-figures div:nth-child(2) {
+  grid-column: 3 / span 4;
+}
+.lab-sn .sn-figures div:nth-child(3) {
+  grid-column: 7 / span 2;
+}
+.lab-sn .sn-figures dd {
+  margin: 0 0 8px -0.02em;
+  font: 700 min(112px, 7.3vw)/0.86 var(--hud);
+  letter-spacing: 0.01em;
+  color: var(--soft);
+  background: var(--scan), linear-gradient(var(--soft), var(--soft));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.lab-sn .sn-figures dt {
+  max-width: 16em;
+}
+.lab-sn .sn-findings {
+  width: 100%;
+  border-bottom: 1px solid var(--line-strong);
+}
+.lab-sn .sn-findings caption {
+  padding-bottom: 8px;
+  text-align: left;
+}
+.lab-sn .sn-findings th {
+  padding: 8px 12px 8px 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+  text-align: left;
+  font: 600 13px/16px var(--hud);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.lab-sn .sn-findings td {
+  padding: 8px 12px 12px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.lab-sn .sn-findings th:first-child,
+.lab-sn .sn-f-n {
+  width: 4.5em;
+}
+.lab-sn .sn-f-n {
+  font: 500 15px/24px var(--mono);
+  color: var(--ink);
+}
+.lab-sn .sn-findings th:last-child,
+.lab-sn .sn-f-s {
+  width: 6em;
+  padding-right: 0;
+}
+.lab-sn .sn-f-s {
+  color: var(--dim);
+}
+.lab-sn .sn-findings a {
+  color: var(--soft);
+  text-decoration: none;
+}
+.lab-sn .sn-findings a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* ---------- Foot ---------- */
+
+.lab-sn .sn-foot {
+  align-items: start;
+  row-gap: 48px;
+  padding-bottom: 72px;
+}
+.lab-sn .sn-foot p {
+  margin: 0;
+}
+.lab-sn .sn-credits {
+  grid-column: 5 / span 6;
+  max-width: 40em;
+}
+.lab-sn .sn-colophon {
+  grid-column: 11 / span 2;
+}
+/* The last 73, as the homepage sets its section numbers: an outline, on the right. */
+.lab-sn .sn-end {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin: 24px -0.02em 0 0 !important;
+  font: 700 clamp(160px, 40vw, 600px)/0.76 var(--hud);
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(255 255 255 / 0.32);
+}
+
+/* ---------- Narrow: four columns ---------- */
+
+@media (max-width: 860px) {
+  .lab-sn {
+    --cols: 4;
+  }
+  .lab-sn .sn-guides i:nth-child(n + 5) {
+    display: none;
+  }
+
+  .lab-sn .sn-brand {
+    grid-column: 1 / span 1;
+  }
+  .lab-sn .sn-brand-sub {
+    grid-column: 2 / span 3;
+  }
+  .lab-sn .sn-nav {
+    grid-column: 1 / span 3;
+    margin-top: 16px;
+  }
+  .lab-sn .sn-nav ul {
+    row-gap: 8px;
+  }
+  .lab-sn .sn-dl {
+    grid-column: 4;
+    align-self: end;
+  }
+  .lab-sn .sn-dl a {
+    padding: 0 14px;
+  }
+
+  .lab-sn .sn-hero {
+    padding-top: 40px;
+    row-gap: 32px;
+  }
+  .lab-sn .sn-vert {
+    display: none;
+  }
+  .lab-sn .sn-73-wrap {
+    grid-column: 1 / -1;
+    --size: 78vw;
+  }
+  .lab-sn .sn-hero-copy {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .lab-sn .sn-lead {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .lab-sn .sn-fig0 {
+    grid-column: 1 / -1;
+    margin-top: 48px;
+    padding-top: 32px;
+  }
+  .lab-sn .sn-ticks-wide {
+    display: none;
+  }
+  .lab-sn .sn-ticks-narrow {
+    display: block;
+  }
+
+  .lab-sn .sn-hero + .sn-sec {
+    margin-top: 96px;
+  }
+  .lab-sn .sn-sec {
+    padding-bottom: 96px;
+    row-gap: 32px;
+  }
+  .lab-sn .sn-sec::before,
+  .lab-sn .sn-foot::before {
+    margin-bottom: -16px;
+  }
+  .lab-sn .sn-num {
+    font-size: 48px;
+  }
+  .lab-sn h2 {
+    grid-column: 2 / -1;
+    font-size: 32px;
+    line-height: 36px;
+  }
+  .lab-sn .sn-body {
+    grid-column: 1 / -1;
+    row-gap: 32px;
+  }
+  .lab-sn .sn-steps,
+  .lab-sn .sn-notes,
+  .lab-sn .sn-fig-parts,
+  .lab-sn .sn-parts,
+  .lab-sn .sn-intro,
+  .lab-sn .sn-keys,
+  .lab-sn .sn-probs {
+    grid-column: 1 / -1 !important;
+  }
+  .lab-sn .sn-step-n {
+    font-size: 32px;
+    line-height: 32px;
+  }
+  .lab-sn .sn-steps p,
+  .lab-sn .sn-intro,
+  .lab-sn .sn-probs li,
+  .lab-sn .sn-faq dt {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .lab-sn .sn-fig-parts figcaption {
+    position: static;
+    writing-mode: horizontal-tb;
+    transform: none;
+    margin-bottom: 8px;
+  }
+  .lab-sn .sn-verdicts {
+    margin-top: 32px;
+  }
+  .lab-sn .sn-v-word,
+  .lab-sn .sn-timings q {
+    grid-column: 1 / -1;
+  }
+  .lab-sn .sn-v-word {
+    font-size: 17vw;
+  }
+  .lab-sn .sn-v-text,
+  .lab-sn .sn-timings span {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .lab-sn .sn-timings {
+    margin-top: -32px;
+  }
+  .lab-sn .sn-examples li {
+    grid-column: 1 / -1;
+    margin-bottom: 32px;
+  }
+  .lab-sn .sn-faq dt,
+  .lab-sn .sn-faq dd {
+    grid-column: 1 / -1;
+  }
+  .lab-sn .sn-statement {
+    font-size: 28px;
+  }
+  .lab-sn .sn-figures div:nth-child(n) {
+    grid-column: 1 / -1;
+    margin-bottom: 16px;
+  }
+  .lab-sn .sn-figures dd {
+    font-size: 72px;
+  }
+  .lab-sn .sn-credits,
+  .lab-sn .sn-colophon {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,940 @@
+/* Lab variation "Swiss · Standard": the Guide as a technical standard. One face (Archivo), twelve columns, clause
+   numbers hanging in the two left columns, the text in the next six, French titles in the margin. Paper and black;
+   green, amber and red only where they mean what they mean on the panel. Mobile first: under 900px the numbers run
+   inline, as a printed standard sets them. Scoped to .lab-ss. */
+
+.lab-ss {
+  --paper: #fbfaf6;
+  --ink: #111110;
+  --grey: #5a5954;
+  --hair: rgb(17 17 16 / 0.2);
+  /* The panel's verdict colours, darkened to read as text on paper (4.8:1 and up). */
+  --ok: #2b7a12;
+  --warn: #9a5800;
+  --bad: #c4241a;
+  --face: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+
+  --m: clamp(20px, 4.4vw, 64px);
+  --g: clamp(12px, 1.7vw, 24px);
+
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/26px var(--face);
+  font-stretch: 100%;
+}
+
+.lab-ss a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.lab-ss a:hover {
+  text-decoration-thickness: 2px;
+}
+.lab-ss :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.lab-ss code {
+  font: inherit;
+  font-weight: 600;
+}
+.lab-ss b,
+.lab-ss strong,
+.lab-ss .ss-strong {
+  font-weight: 650;
+}
+.lab-ss p {
+  margin: 0;
+}
+
+.lab-ss .ss-ok {
+  color: var(--ok);
+}
+.lab-ss .ss-warn {
+  color: var(--warn);
+}
+.lab-ss .ss-bad {
+  color: var(--bad);
+}
+
+.lab-ss .ss-doc {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-bottom: 72px;
+}
+.lab-ss .ss-grid {
+  padding-inline: var(--m);
+}
+
+/* ---------- The site's header ---------- */
+
+.lab-ss .ss-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+.lab-ss .ss-run ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.lab-ss .ss-brand {
+  font-weight: 700;
+}
+.lab-ss .ss-nav {
+  order: 3;
+  flex-basis: 100%;
+}
+.lab-ss .ss-dl {
+  margin-left: auto;
+  font-weight: 700;
+}
+.lab-ss .ss-run a {
+  text-decoration: none;
+}
+.lab-ss .ss-run a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- The cover ---------- */
+
+.lab-ss .ss-cover {
+  display: flex;
+  flex-direction: column;
+  padding-top: 32px;
+}
+.lab-ss .ss-kind {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.lab-ss .ss-kind span,
+.lab-ss .ss-ed span {
+  display: block;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--grey);
+}
+.lab-ss .ss-ed {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.lab-ss .ss-ed b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss .ss-docno {
+  margin: 36px 0 28px -0.045em;
+  font-size: clamp(96px, 30vw, 330px);
+  font-weight: 800;
+  font-stretch: 72%;
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.lab-ss .ss-docno-a {
+  font-weight: 250;
+}
+.lab-ss .ss-docno-b {
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss .ss-rule {
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 6px solid var(--ink);
+}
+.lab-ss h1 {
+  margin: 20px 0 10px;
+  font-size: clamp(30px, 4.4vw, 60px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lab-ss .ss-tfr {
+  font-size: 19px;
+  font-style: italic;
+  line-height: 26px;
+  color: var(--grey);
+}
+.lab-ss .ss-lead {
+  margin: 28px 0 44px;
+  font-size: 21px;
+  line-height: 30px;
+  max-width: 30em;
+}
+.lab-ss .ss-meta {
+  margin: 0;
+  border-top: 1px solid var(--ink);
+}
+.lab-ss .ss-meta div {
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--hair);
+}
+.lab-ss .ss-meta dt {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--grey);
+}
+.lab-ss .ss-meta dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+/* ---------- Pages: the running head and the page number ---------- */
+
+.lab-ss .ss-sheet {
+  margin-top: 112px;
+}
+.lab-ss .ss-head {
+  display: flex;
+  margin-bottom: 48px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 650;
+}
+.lab-ss .ss-folio {
+  display: flex;
+  margin-top: 72px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss .ss-odd .ss-head,
+.lab-ss .ss-odd .ss-folio {
+  justify-content: flex-end;
+}
+
+/* ---------- Clauses ---------- */
+
+.lab-ss .ss-sec + .ss-sec {
+  margin-top: 64px;
+}
+.lab-ss .ss-h {
+  margin: 0 0 20px;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.lab-ss .ss-h .ss-n {
+  margin-right: 0.55em;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss .ss-h .ss-fr {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0;
+  color: var(--grey);
+}
+.lab-ss .ss-h3 {
+  margin: 40px 0 14px;
+  font-size: 19px;
+  line-height: 26px;
+  letter-spacing: 0;
+}
+.lab-ss .ss-h + .ss-h3 {
+  margin-top: 0;
+}
+.lab-ss .ss-h3 .ss-fr {
+  margin-top: 0;
+  font-size: 15px;
+}
+
+.lab-ss .ss-t,
+.lab-ss .ss-p {
+  margin-bottom: 12px;
+}
+.lab-ss .ss-p {
+  display: flow-root;
+}
+.lab-ss .ss-p > .ss-n {
+  float: left;
+  margin-right: 0.7em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* NOTE and EXAMPLE: smaller, the label hanging */
+.lab-ss .ss-note {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  column-gap: 8px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 22px;
+}
+/* Margins don't collapse in the grid: space a run of notes once, above it. */
+.lab-ss :not(.ss-note) + .ss-note {
+  margin-top: 20px;
+}
+.lab-ss .ss-note-k {
+  font-weight: 650;
+  letter-spacing: 0.05em;
+}
+
+/* Terms */
+.lab-ss .ss-term {
+  margin: 0 0 28px;
+}
+.lab-ss .ss-term > .ss-n {
+  display: block;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss dfn {
+  display: block;
+  font-size: 19px;
+  line-height: 26px;
+  font-style: normal;
+  font-weight: 700;
+}
+.lab-ss .ss-tnote,
+.lab-ss .ss-src {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.lab-ss .ss-tnote-k {
+  font-weight: 650;
+}
+.lab-ss .ss-src {
+  margin-top: 4px;
+  color: var(--grey);
+}
+.lab-ss .ss-abbr {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  gap: 4px 8px;
+  margin: 0;
+}
+.lab-ss .ss-abbr dt {
+  font-weight: 700;
+}
+.lab-ss .ss-abbr dd {
+  margin: 0;
+}
+
+.lab-ss .ss-refs li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.lab-ss .ss-refs li:first-child {
+  border-top: 1px solid var(--hair);
+}
+
+/* ---------- Contents ---------- */
+
+.lab-ss .ss-toc li {
+  border-bottom: 1px solid transparent;
+}
+.lab-ss .ss-toc a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+  text-decoration: none;
+}
+.lab-ss .ss-toc a:hover .ss-toc-t {
+  text-decoration: underline;
+}
+.lab-ss .ss-toc-n {
+  flex: none;
+  min-width: 1.6em;
+  font-weight: 700;
+}
+.lab-ss .ss-toc-t {
+  flex: 0 1 auto;
+}
+.lab-ss .ss-toc-l {
+  flex: 1 1 24px;
+  min-width: 24px;
+  align-self: stretch;
+  background: radial-gradient(circle, var(--grey) 1px, transparent 1.4px) 0 calc(100% - 7px) / 6px 6px repeat-x;
+}
+.lab-ss .ss-toc-p {
+  flex: none;
+  min-width: 2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tables ---------- */
+
+.lab-ss .ss-tbl {
+  width: 100%;
+  margin: 28px 0 36px;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss .ss-tbl caption {
+  caption-side: top;
+  padding-bottom: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.lab-ss .ss-tbl th,
+.lab-ss .ss-tbl td {
+  padding: 6px 10px 6px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hair);
+}
+.lab-ss .ss-tbl thead th {
+  font-weight: 650;
+  border-bottom: 1px solid var(--ink);
+}
+.lab-ss .ss-tbl tbody th {
+  width: 34%;
+  font-weight: 400;
+  color: var(--grey);
+}
+.lab-ss .ss-tbl .ss-r {
+  text-align: right;
+  padding-right: 20px;
+}
+.lab-ss .ss-tbl td:first-child {
+  width: 34%;
+}
+.lab-ss .ss-tbl .ss-word {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.lab-ss .ss-tbl-ticks .ss-shot td {
+  font-weight: 650;
+  border-bottom-color: var(--ink);
+}
+.lab-ss .ss-tbl-basis .ss-big {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+
+/* ---------- Figures ---------- */
+
+.lab-ss .ss-fig {
+  margin: 24px 0 40px;
+}
+.lab-ss .ss-fig img,
+.lab-ss .ss-fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lab-ss .ss-fig figcaption {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+.lab-ss .ss-keys {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.lab-ss .ss-key-h {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+.lab-ss .ss-key {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 0;
+}
+.lab-ss .ss-key dt {
+  font-weight: 700;
+}
+.lab-ss .ss-key dd {
+  margin: 0;
+}
+.lab-ss .ss-key-lines dt {
+  display: flex;
+  align-items: center;
+}
+.lab-ss .ss-sw {
+  display: block;
+  width: 100%;
+  border-top: 2px solid var(--ink);
+}
+.lab-ss .ss-sw-ok {
+  border-top-color: var(--ok);
+}
+.lab-ss .ss-sw-dash {
+  border-top: 1px dashed var(--ink);
+}
+
+.lab-ss .ss-examples {
+  display: grid;
+  gap: 8px;
+}
+.lab-ss .ss-examples .ss-fig {
+  margin: 0 0 24px;
+}
+.lab-ss .ss-tag {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* The trace, Figure 1: a narrow drawing here, the wide one from 900px */
+.lab-ss .ss-fig .ss-trace-wide {
+  display: none;
+}
+.lab-ss .tr-axis path,
+.lab-ss .tr-grid path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.lab-ss .tr-grid path {
+  stroke: var(--hair);
+}
+.lab-ss .tr-label {
+  fill: var(--ink);
+  font-family: var(--face);
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss .tr-limit {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
+.lab-ss .tr-over,
+.lab-ss .tr-under {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.lab-ss .tr-over {
+  stroke: var(--ink);
+}
+.lab-ss .tr-under {
+  stroke: var(--ok);
+}
+.lab-ss .tr-stop,
+.lab-ss .tr-shot {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.lab-ss .tr-stop {
+  stroke: var(--ok);
+}
+.lab-ss .tr-span {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 3;
+}
+.lab-ss .tr-dot {
+  fill: var(--paper);
+  stroke: var(--ok);
+  stroke-width: 2;
+}
+.lab-ss .tr-ok-t {
+  fill: var(--ok);
+  font-weight: 650;
+}
+.lab-ss .tr-shot-t {
+  font-weight: 650;
+}
+
+/* ---------- Annexes ---------- */
+
+.lab-ss .ss-ah {
+  margin: 0 0 24px;
+  text-align: center;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.lab-ss .ss-ah span {
+  display: block;
+}
+.lab-ss .ss-ah-k {
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 400;
+}
+.lab-ss .ss-ah-t {
+  margin-top: 10px;
+}
+.lab-ss .ss-ah-fr {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--grey);
+}
+.lab-ss .ss-annex + .ss-annex {
+  margin-top: 56px;
+  padding-top: 40px;
+  border-top: 1px solid var(--hair);
+}
+
+/* ---------- Bibliography ---------- */
+
+.lab-ss .ss-bib {
+  margin: 20px 0 24px;
+}
+.lab-ss .ss-bib li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+}
+.lab-ss .ss-bib .ss-n {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lab-ss .ss-state {
+  color: var(--grey);
+}
+/* A change bar in the outer margin, as standards mark what is new. */
+.lab-ss .ss-new::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--ink);
+}
+
+/* ---------- The back cover ---------- */
+
+.lab-ss .ss-back {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 144px;
+}
+.lab-ss .ss-back::before {
+  content: "";
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+  border-top: 6px solid var(--ink);
+}
+.lab-ss .ss-back-ref {
+  margin-bottom: 18px;
+  font-size: clamp(36px, 6vw, 72px);
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 72%;
+}
+.lab-ss .ss-back-meta {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* ---------- Wide: the grid ---------- */
+
+@media (min-width: 900px) {
+  /* Clear the sticky header when a contents link jumps to a clause. */
+  .lab-ss [id] {
+    scroll-margin-top: 88px;
+  }
+  .lab-ss .ss-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--g);
+  }
+
+  .lab-ss .ss-run {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    gap: 0 var(--g);
+    padding-block: 16px 0;
+    border-bottom: 0;
+    background: var(--paper);
+  }
+  .lab-ss .ss-run::after {
+    content: "";
+    grid-column: 1 / -1;
+    margin-top: 16px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .lab-ss .ss-brand {
+    grid-column: 1 / 3;
+  }
+  .lab-ss .ss-nav {
+    grid-column: 3 / 11;
+    order: 0;
+  }
+  .lab-ss .ss-dl {
+    grid-column: 11 / 13;
+    margin-left: 0;
+  }
+
+  .lab-ss .ss-cover {
+    padding-top: 48px;
+    align-items: start;
+  }
+  .lab-ss .ss-kind {
+    grid-column: 1 / 5;
+    grid-row: 1;
+  }
+  .lab-ss .ss-ed {
+    grid-column: 10 / 13;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .lab-ss .ss-docno {
+    grid-column: 1 / -1;
+    margin: 56px 0 36px -0.045em;
+    font-size: clamp(120px, 27vw, 400px);
+  }
+  .lab-ss .ss-rule {
+    grid-column: 1 / -1;
+  }
+  .lab-ss h1 {
+    grid-column: 1 / 9;
+    margin: 22px 0 0;
+  }
+  .lab-ss .ss-tfr {
+    grid-column: 10 / 13;
+    grid-row: 4;
+    margin-top: 28px;
+  }
+  .lab-ss .ss-lead {
+    grid-column: 1 / 8;
+    margin: 32px 0 64px;
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .lab-ss .ss-meta {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    border-bottom: 1px solid var(--hair);
+  }
+  .lab-ss .ss-meta div {
+    grid-column: span 3;
+    border-bottom: 0;
+  }
+  .lab-ss .ss-meta div:first-child {
+    grid-column: 1 / 3;
+  }
+  .lab-ss .ss-meta div:nth-child(2) {
+    grid-column: 3 / 9;
+  }
+  .lab-ss .ss-meta div:nth-child(3) {
+    grid-column: 10 / 13;
+  }
+
+  .lab-ss .ss-head,
+  .lab-ss .ss-folio {
+    grid-column: 1 / -1;
+  }
+  .lab-ss .ss-sec,
+  .lab-ss .ss-h,
+  .lab-ss .ss-p,
+  .lab-ss .ss-term {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+  .lab-ss .ss-sec > *,
+  .lab-ss .ss-p > .ss-x,
+  .lab-ss .ss-term > .ss-tb {
+    grid-column: 3 / 9;
+  }
+  .lab-ss .ss-sec > .ss-h,
+  .lab-ss .ss-sec > .ss-p,
+  .lab-ss .ss-sec > .ss-term {
+    grid-column: 1 / -1;
+  }
+  .lab-ss .ss-h .ss-n,
+  .lab-ss .ss-p > .ss-n,
+  .lab-ss .ss-term > .ss-n {
+    grid-column: 1 / 3;
+    float: none;
+    margin: 0;
+  }
+  .lab-ss .ss-h .ss-en {
+    grid-column: 3 / 9;
+  }
+  .lab-ss .ss-h .ss-fr {
+    grid-column: 10 / 13;
+    margin: 0;
+  }
+  .lab-ss .ss-h {
+    margin-bottom: 28px;
+    font-size: 30px;
+    line-height: 36px;
+  }
+  .lab-ss .ss-h3 {
+    margin: 48px 0 16px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  /* Figures run into the margin; the keyed ones put the key beside the picture. */
+  .lab-ss .ss-sec > .ss-fig-wide,
+  .lab-ss .ss-sec > .ss-fig-key,
+  .lab-ss .ss-sec > .ss-examples {
+    grid-column: 3 / 13;
+  }
+  .lab-ss .ss-fig-key {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: start;
+  }
+  .lab-ss .ss-fig-key img {
+    grid-column: 1 / 6;
+    grid-row: 1;
+  }
+  .lab-ss .ss-fig-key .ss-keys {
+    grid-column: 7 / 11;
+    grid-row: 1;
+    margin: 0;
+  }
+  .lab-ss .ss-fig-key figcaption {
+    grid-column: 1 / 6;
+  }
+  .lab-ss .ss-fig-wide .ss-keys {
+    max-width: 24em;
+  }
+  .lab-ss .ss-fig .ss-trace-wide {
+    display: block;
+  }
+  .lab-ss .ss-fig .ss-trace-narrow {
+    display: none;
+  }
+  .lab-ss .ss-examples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--g);
+  }
+
+  .lab-ss .ss-annex > .ss-ah {
+    grid-column: 3 / 9;
+  }
+
+  .lab-ss .ss-bib li {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    gap: normal;
+  }
+  .lab-ss .ss-sec > .ss-bib {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .lab-ss .ss-bib .ss-n {
+    grid-column: 1 / 3;
+  }
+  .lab-ss .ss-bib .ss-x {
+    grid-column: 3 / 9;
+  }
+  .lab-ss .ss-new::before {
+    left: calc(-1 * var(--m) / 2 - 1px);
+  }
+
+  .lab-ss .ss-back {
+    display: grid;
+    align-items: end;
+  }
+  .lab-ss .ss-back-ref {
+    grid-column: 1 / 9;
+    grid-row: 2 / 4;
+    margin: 0;
+  }
+  .lab-ss .ss-back-meta {
+    grid-column: 10 / 13;
+  }
+}
+
+/* ---------- Print: one sheet per page ---------- */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm;
+  }
+  .lab-ss {
+    background: #fff;
+    print-color-adjust: exact;
+  }
+  .lab-ss .ss-run {
+    display: none;
+  }
+  .lab-ss .ss-doc {
+    padding-bottom: 0;
+    zoom: 0.8;
+  }
+  /* Figures centred and smaller, as a printed standard sets them; the wide trace, three examples a row. */
+  .lab-ss .ss-fig img {
+    max-width: 120mm;
+    margin-inline: auto;
+  }
+  .lab-ss .ss-fig .ss-trace-wide {
+    display: block;
+  }
+  .lab-ss .ss-fig .ss-trace-narrow {
+    display: none;
+  }
+  .lab-ss .ss-examples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .lab-ss .ss-sheet {
+    padding-bottom: 0;
+  }
+  .lab-ss .ss-cover,
+  .lab-ss .ss-sheet {
+    break-after: page;
+  }
+  .lab-ss .ss-sheet,
+  .lab-ss .ss-back {
+    margin-top: 0;
+  }
+  .lab-ss .ss-fig,
+  .lab-ss .ss-tbl,
+  .lab-ss .ss-term,
+  .lab-ss .ss-note,
+  .lab-ss .ss-annex {
+    break-inside: avoid;
+  }
+  .lab-ss .ss-h,
+  .lab-ss .ss-ah {
+    break-after: avoid;
+  }
+  .lab-ss a {
+    text-decoration: none;
+  }
+}

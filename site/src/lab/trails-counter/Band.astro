@@ -1,0 +1,46 @@
+---
+// A section's heading band at its tick: the tick, the speed, which way he is going or which key brakes him, the keys
+// as CS2 draws them, then the heading with its trails. The heading sits where he is going: at the A edge or the D
+// edge while he runs, in the middle while the other key brakes him. Where the browser has scroll-driven animations,
+// the band plays the clip from the previous band's tick to its own as it comes up the screen (keyframes.mjs).
+import Trail from "./Trail.astro";
+import { at, type Band } from "./moment";
+
+interface Props {
+  band: Band;
+  id: string;
+  title: string;
+  n?: string;
+  as?: "h1" | "h2";
+}
+
+const { band, id, title, n, as = "h2" } = Astro.props;
+const m = at(band);
+// Font size by length, so the heading spans about four fifths of the page at top speed.
+const len = Math.max(3, Math.min(18, title.replace(/\s/g, "").length + Math.ceil((title.split(/\s+/).length - 1) * 0.4)));
+const side = m.pull ? "mid" : m.dir < 0 ? "a" : "d";
+---
+
+<div class={`tc-band tc-at-${band} tc-side-${side}${band === "hero" ? "" : " tc-play"}`}>
+  <p class="tc-meta" aria-hidden="true">
+    {n && <span class="tc-meta-n">{n}</span>}
+    <span class="tc-static">TICK {m.tick} · {m.speed.toFixed(1)} U/S</span>
+    <span class="tc-live">TICK <span class="tc-c-tick"></span> · <span class="tc-c-speed"></span> U/S</span>
+    <span class="tc-phase">
+      <span class="tc-ph tc-ph-a">← A way</span>
+      <span class="tc-ph tc-ph-d">D way →</span>
+      <span class="tc-ph tc-ph-bd">D brakes</span>
+      <span class="tc-ph tc-ph-ba">A brakes</span>
+    </span>
+    <span class="tc-keys">
+      <span class="tc-key tc-key-w">W</span><span class="tc-key tc-key-a">A</span><span class="tc-key tc-key-s">S</span><span
+        class="tc-key tc-key-d">D</span
+      ><span class="tc-key tc-key-fire">M1</span>
+    </span>
+  </p>
+  <div class="tc-row">
+    <span class="tc-sp tc-sp-a"></span>
+    <Trail as={as} id={id} text={title} class={`tc-h tc-len-${len}`} />
+    <span class="tc-sp tc-sp-d"></span>
+  </div>
+</div>
