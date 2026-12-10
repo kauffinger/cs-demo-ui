@@ -212,11 +212,6 @@ body.lab-tyo > .tyo-js-only,
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.lab-tyo .tyo-meta-n {
-  padding: 1px 6px;
-  background: var(--paper);
-  color: var(--ink);
-}
 .lab-tyo .tyo-you {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -224,9 +219,6 @@ body.lab-tyo > .tyo-js-only,
 }
 
 /* Locked: where you came to rest. Green, with corner marks round the word, as a camera marks focus. */
-.lab-tyo .tyo-band.is-locked .tyo-meta-n {
-  background: var(--ok);
-}
 .lab-tyo .tyo-band.is-locked .tyo-you {
   color: var(--ok);
   animation: tyo-say 240ms ease-out;
@@ -473,38 +465,7 @@ body.lab-tyo > .tyo-js-only,
   padding: clamp(32px, 5vw, 72px) var(--edge) clamp(56px, 8vw, 120px);
 }
 
-/* 01: three steps, slowing to a stop */
-.lab-tyo .tyo-steps {
-  display: grid;
-  grid-template-columns: 1.5fr 1.2fr 0.9fr;
-  gap: clamp(16px, 3vw, 48px);
-  align-items: end;
-}
-.lab-tyo .tyo-steps li {
-  border-top: 2px solid var(--paper);
-  padding-top: 18px;
-}
-.lab-tyo .tyo-step-n {
-  margin-left: auto;
-  font: 900 clamp(126px, 17.25vw, 264px) / 0.8 var(--face);
-  letter-spacing: -0.04em;
-}
-.lab-tyo .tyo-steps p {
-  margin-top: 18px;
-  font: 700 clamp(18px, 1.6vw, 22px) / 1.3 var(--face);
-}
-.lab-tyo .tyo-notes {
-  max-width: 760px;
-}
-.lab-tyo .tyo-notes li {
-  padding: 12px 0;
-  border-top: 1px solid var(--rule);
-}
-.lab-tyo .tyo-notes li:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-/* 02: the panel */
+/* the panel */
 .lab-tyo .tyo-read {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -556,32 +517,7 @@ body.lab-tyo > .tyo-js-only,
   color: var(--dim);
 }
 
-/* three shots */
-.lab-tyo .tyo-ex {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 2.4vw, 36px);
-}
-.lab-tyo .tyo-ex img {
-  width: 100%;
-  border: 2px solid var(--paper);
-}
-.lab-tyo .tyo-ex figcaption {
-  display: grid;
-  justify-items: end;
-  gap: 6px;
-  margin-top: 14px;
-}
-.lab-tyo .tyo-ex figcaption > span:last-child {
-  color: var(--dim);
-}
-.lab-tyo .tyo-tag {
-  font: 900 clamp(32px, 3.9vw, 58px) / 0.9 var(--face);
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-/* 03: controls */
+/* controls */
 .lab-tyo .tyo-ctl {
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
@@ -609,17 +545,10 @@ body.lab-tyo > .tyo-js-only,
   font-stretch: 62%;
   color: var(--ok);
 }
+.lab-tyo .tyo-ctl-full {
+  grid-column: 1 / -1;
+}
 
-/* 04: problems */
-.lab-tyo .tyo-probs li {
-  max-width: 30em;
-  padding: 16px 0;
-  border-top: 2px solid var(--paper);
-  font: 700 clamp(20px, 2.2vw, 30px) / 1.25 var(--face);
-}
-.lab-tyo .tyo-probs li:last-child {
-  border-bottom: 2px solid var(--paper);
-}
 .lab-tyo .tyo-big-link {
   display: flex;
   justify-content: flex-end;
@@ -657,14 +586,14 @@ body.lab-tyo > .tyo-js-only,
   letter-spacing: -0.015em;
 }
 
-/* 05: checked */
+/* checked */
 .lab-tyo .tyo-check-lead {
   max-width: 20em;
   font: 800 clamp(24px, 3vw, 44px) / 1.1 var(--face);
 }
 .lab-tyo .tyo-facts {
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
+  grid-template-columns: 1fr 2fr;
   gap: 24px;
   margin: 40px 0 56px;
 }
@@ -684,37 +613,6 @@ body.lab-tyo > .tyo-js-only,
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
-.lab-tyo .tyo-find a {
-  display: grid;
-  grid-template-columns: 3.4ch minmax(0, 1fr) auto;
-  gap: 18px;
-  align-items: baseline;
-  padding: 14px 0;
-  border-top: 1px solid var(--rule);
-  text-decoration: none;
-}
-.lab-tyo .tyo-find a:hover .tyo-find-t,
-.lab-tyo .tyo-find a:focus-visible .tyo-find-t {
-  text-decoration: underline;
-}
-.lab-tyo .tyo-find-n {
-  justify-self: end;
-  font: 900 34px/0.9 var(--face);
-  letter-spacing: -0.02em;
-}
-.lab-tyo .tyo-find-t {
-  font-weight: 600;
-}
-.lab-tyo .tyo-find-s {
-  padding: 3px 8px;
-  font: 700 11px/1.2 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink);
-  background: var(--paper);
-}
-.lab-tyo .tyo-find-fixed { background: var(--ok); }
-.lab-tyo .tyo-find-added { background: var(--warn); }
 .lab-tyo .tyo-check-foot {
   margin-top: 28px;
 }
@@ -724,15 +622,11 @@ body.lab-tyo > .tyo-js-only,
 }
 
 /* footer */
-.lab-tyo .tyo-foot .tyo-body {
-  padding-bottom: 90px;
+.lab-tyo .tyo-foot {
+  border-top: 2px solid var(--paper);
 }
-.lab-tyo .tyo-after {
-  margin-bottom: 18px;
-  font: 700 13px/1.4 var(--mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ok);
+.lab-tyo .tyo-foot-dl {
+  margin: 0 0 clamp(32px, 5vw, 72px);
 }
 .lab-tyo .tyo-credits {
   max-width: 52em;
@@ -746,7 +640,7 @@ body.lab-tyo > .tyo-js-only,
   max-width: 24em;
   font: 800 clamp(24px, 3vw, 44px) / 1.12 var(--face);
 }
-/* 0, 34% and 100% of your top, with you on it: a full-width line moved by your fraction, so only a transform
+/* 34% and 100% of your top, with you on it: a full-width line moved by your fraction, so only a transform
    changes. */
 .lab-tyo .tyo-ruler {
   position: relative;
@@ -765,10 +659,6 @@ body.lab-tyo > .tyo-js-only,
   padding: 12px 0 0 8px;
   border-left: 3px solid var(--paper);
   white-space: nowrap;
-}
-.lab-tyo .tyo-ruler-0 {
-  left: 0;
-  color: var(--ok);
 }
 .lab-tyo .tyo-ruler-73 {
   left: 34%;
@@ -827,12 +717,14 @@ body.lab-tyo > .tyo-js-only,
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(16px, 3vw, 48px);
+  align-items: end;
 }
 .lab-tyo .tyo-steps li {
   border-top: 2px solid var(--paper);
   padding-top: 18px;
 }
 .lab-tyo .tyo-step-n {
+  margin-left: auto;
   font: 900 clamp(126px, 17.25vw, 264px) / 0.8 var(--face);
   letter-spacing: -0.04em;
 }
@@ -841,67 +733,16 @@ body.lab-tyo > .tyo-js-only,
   font: 700 clamp(18px, 1.6vw, 22px) / 1.3 var(--face);
 }
 .lab-tyo .tyo-notes {
+  max-width: 760px;
   margin-top: 48px;
 }
-
-/* his shot, and your last one */
-.lab-tyo .tyo-shot {
-  display: flex;
-  flex-direction: column;
-  min-height: 100svh;
+.lab-tyo .tyo-notes li {
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
 }
-.lab-tyo .tyo-shot .tyo-h {
-  font-size: 12.7vw;
+.lab-tyo .tyo-notes li:last-child {
+  border-bottom: 1px solid var(--rule);
 }
-.lab-tyo .tyo-shot .tyo-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
-  padding-top: 28px;
-}
-.lab-tyo .tyo-shot-num {
-  display: flex;
-  align-items: baseline;
-  gap: 30px;
-  color: var(--ok);
-}
-.lab-tyo .tyo-num {
-  font: 900 min(36vw, 56svh) / 0.8 var(--face);
-  font-stretch: 62%;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.lab-tyo .tyo-shot-num small {
-  font: 700 13px/1.3 var(--mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.lab-tyo .tyo-shot-text {
-  display: grid;
-  gap: 24px;
-  max-width: 30em;
-}
-.lab-tyo .tyo-shot-line {
-  font: 800 clamp(22px, 2.6vw, 38px) / 1.15 var(--face);
-}
-.lab-tyo .tyo-yours {
-  padding-top: 14px;
-  border-top: 2px solid var(--paper);
-  font: 700 clamp(18px, 1.8vw, 24px) / 1.3 var(--face);
-}
-.lab-tyo .tyo-yours-k {
-  display: block;
-  margin-bottom: 4px;
-  font: 700 13px/1.3 var(--mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.lab-tyo [data-you-last][data-tone="ok"] { color: var(--ok); }
-.lab-tyo [data-you-last][data-tone="warn"] { color: var(--warn); }
 
 /* footer: room at the end so the HUD never sits on the last words */
 .lab-tyo .tyo-foot .tyo-body {
@@ -1166,11 +1007,6 @@ html[data-tyo="bad"] .lab-tyo .tyo-hud-fill { background: var(--bad); }
   .lab-tyo .tyo-faq div {
     grid-template-columns: minmax(0, 1fr);
   }
-  .lab-tyo .tyo-ex {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 420px;
-    margin-left: auto;
-  }
   .lab-tyo .tyo-legend li {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -1179,11 +1015,7 @@ html[data-tyo="bad"] .lab-tyo .tyo-hud-fill { background: var(--bad); }
     text-align: right;
   }
   .lab-tyo .tyo-facts {
-    grid-template-columns: 1fr 1fr;
-  }
-  .lab-tyo .tyo-facts div:nth-child(2) {
-    grid-column: 1 / -1;
-    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 700px) {
@@ -1214,21 +1046,16 @@ html[data-tyo="bad"] .lab-tyo .tyo-hud-fill { background: var(--bad); }
   .lab-tyo .tyo-h.tyo-len-4 {
     font-size: min(29.3vw, 400px);
   }
-  .lab-tyo .tyo-shot .tyo-h {
-    font-size: 18.3vw;
-  }
   .lab-tyo .tyo-steps {
     grid-template-columns: minmax(0, 1fr);
   }
-  .lab-tyo .tyo-ruler-73 {
-    display: none;
+  /* No room for both labels on one line: your top drops below your limit. */
+  .lab-tyo .tyo-ruler {
+    height: 84px;
   }
-  .lab-tyo .tyo-find a {
-    grid-template-columns: 3.4ch minmax(0, 1fr);
-  }
-  .lab-tyo .tyo-find-s {
-    grid-column: 2;
-    justify-self: start;
+  .lab-tyo .tyo-ruler > .tyo-ruler-215 {
+    height: 70px;
+    padding-top: 34px !important;
   }
   .lab-tyo .tyo-foot .tyo-body {
     padding-bottom: 180px;

@@ -6,18 +6,16 @@ import Trail from "./Trail.astro";
 interface Props {
   id: string;
   title: string;
-  n?: string;
   as?: "h1" | "h2";
 }
 
-const { id, title, n, as = "h2" } = Astro.props;
+const { id, title, as = "h2" } = Astro.props;
 // Font size by length, so the heading spans about four fifths of the page.
 const len = Math.max(3, Math.min(18, title.replace(/\s/g, "").length + Math.ceil((title.split(/\s+/).length - 1) * 0.4)));
 ---
 
 <div class="tyo-band" data-band={title}>
   <p class="tyo-meta" aria-hidden="true">
-    {n && <span class="tyo-meta-n">{n}</span>}
     <span class="tyo-you"></span>
   </p>
   <Trail as={as} id={id} text={title} class={`tyo-h tyo-len-${len}`} />

@@ -48,7 +48,6 @@ export function start() {
   const plateCanvas = $<HTMLCanvasElement>("[data-you-plate]")!;
   const plateBox = plateCanvas.parentElement!;
   const plateCap = $<HTMLElement>("[data-you-cap]")!;
-  const lastLine = $<HTMLElement>("[data-you-last]")!;
   const stamp = $<HTMLElement>(".tyo-stamp")!;
   const hit = $<HTMLElement>(".tyo-hit")!;
   const bands = Array.from(document.querySelectorAll<HTMLElement>(".tyo-band"));
@@ -293,8 +292,6 @@ export function start() {
     hud.shot.dataset.tone = tone;
     const bestText = best === null ? "" : ` · best: ${timingText({ accurate: true, ticks: best, from: 0, to: 0 })}`;
     hud.tally.textContent = `${hits} of ${fired} accurate${bestText}`;
-    lastLine.textContent = `${word.toUpperCase()}, ${text}, at ${Math.round(shot.v)} px/s.`;
-    lastLine.dataset.tone = tone;
     // The verdict under the shot, or over it near the bottom, kept on screen.
     stamp.textContent = `${word} · ${text}`;
     stamp.dataset.tone = tone;

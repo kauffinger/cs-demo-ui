@@ -10,18 +10,18 @@ import Band from "../../lab/trails-you/Band.astro";
 import Trail from "../../lab/trails-you/Trail.astro";
 import { H, plate } from "../../lab/trails-you/plate";
 import "../../lab/styles/trails-you.css";
-import { MEANING, NAME, checked, credits, download, examples, faq, guide, latestFindings, nav } from "../../lab/content";
-import { LAST, LIMIT, MAX_SPEED, SPEED, FIRST, judge, timingText } from "../../lib/trace";
+import { MEANING, NAME, checked, credits, download, faq, guide, nav } from "../../lab/content";
+import { LIMIT, MAX_SPEED, SPEED, FIRST } from "../../lib/trace";
 
-const found = await latestFindings(8);
-const pad = (n: number) => String(n).padStart(2, "0");
 const his = plate();
-const verdict = timingText(judge(0)); // "stopped 31 ms before"
 const shotSpeed = SPEED[0 - FIRST];
-const after = SPEED[LAST - FIRST];
 const limitPct = Math.round((LIMIT / MAX_SPEED) * 100); // 34
-const tones: Record<string, string> = { Fixed: "fixed", Added: "added", Fact: "fact", Checked: "checked" };
 const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad: "tyo-bad" };
+// Step 2 links the download. The VAC note is the FAQ's first answer, so the notes take the crash fix in its place.
+const steps = guide.watch.steps.map((s) =>
+  s.replace("<code>cs-demo-ui.exe</code>", `<a href="${download.href}"><code>cs-demo-ui.exe</code></a>`),
+);
+const notes = [...guide.watch.notes.slice(1), guide.problems.items[1]];
 ---
 
 <LabPage slug="trails-you" title="Trails · You" themeColor="#131210" bodyClass="lab-tyo">
@@ -40,7 +40,6 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
         <p class="tyo-kicker">{NAME} · {MEANING}</p>
         <p class="tyo-kicker tyo-kicker-r tyo-swap">
           <span class="tyo-js-only">You are the strafe. Click or tap anywhere to shoot.</span>
-          <span class="tyo-nojs-only">KSCERATO's counter-strafe, FURIA vs NaVi, Nuke, round 22.</span>
         </p>
       </div>
       <Band id="tyo-title" title={guide.title} as="h1" />
@@ -56,7 +55,7 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
             </svg>
             <span class="tyo-run-end">his shot · {shotSpeed} u/s</span>
           </div>
-          <figcaption>{his.ticks} ticks. Where they bunch up he is under 73 u/s.</figcaption>
+          <figcaption>Where the ticks bunch up he is under 73 u/s.</figcaption>
         </figure>
         <figure class="tyo-run">
           <p class="tyo-run-label"><b>Your run</b> · this page</p>
@@ -72,18 +71,18 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
       </div>
 
       <div class="tyo-hero-low">
-        <p class="tyo-lead">{guide.description}</p>
+        <p class="tyo-lead">A free panel for CS2 and CS:GO demos: was the player slow enough to shoot accurately?</p>
         <a href={download.href} class="tyo-hero-dl">Download for Windows <span aria-hidden="true">↓</span></a>
       </div>
     </section>
 
     <!-- 01 WATCH -->
     <section class="tyo-sec" aria-labelledby="tyo-watch">
-      <Band id="tyo-watch" title={guide.watch.title} n="01" />
+      <Band id="tyo-watch" title={guide.watch.title} />
       <div class="tyo-body">
         <ol class="tyo-steps">
           {
-            guide.watch.steps.map((s, i) => (
+            steps.map((s, i) => (
               <li>
                 <Trail text={String(i + 1)} class="tyo-step-n" decorative still />
                 <p set:html={s} />
@@ -92,14 +91,14 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
           }
         </ol>
         <ul class="tyo-notes">
-          {guide.watch.notes.map((n) => <li set:html={n} />)}
+          {notes.map((n) => <li set:html={n} />)}
         </ul>
       </div>
     </section>
 
     <!-- 02 READ -->
     <section class="tyo-sec" aria-labelledby="tyo-read">
-      <Band id="tyo-read" title={guide.read.title} n="02" />
+      <Band id="tyo-read" title={guide.read.title} />
       <div class="tyo-body tyo-read">
         <figure class="tyo-fig">
           <Image src={guide.read.image.src} alt={guide.read.image.alt} widths={[520, 852]} sizes="(min-width: 1100px) 520px, 100vw" />
@@ -119,14 +118,13 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
 
     <!-- YOUR LIMIT: the rule, on your own scale. -->
     <section class="tyo-sec tyo-rule" aria-labelledby="tyo-rule">
-      <Band id="tyo-rule" title="Your limit" n="→" />
+      <Band id="tyo-rule" title="Your limit" />
       <div class="tyo-body">
         <p class="tyo-rule-lead">
           The AK-47 tops out at {MAX_SPEED} u/s and shoots straight under 73, {limitPct}% of it. Your top speed is
           your {MAX_SPEED}.
         </p>
         <div class="tyo-ruler">
-          <span class="tyo-ruler-0">0</span>
           <span class="tyo-ruler-73">{limitPct}% · your limit</span>
           <span class="tyo-ruler-215">100% · your top</span>
           <span class="tyo-ruler-you tyo-js-only" aria-hidden="true"><span>you</span></span>
@@ -154,31 +152,9 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
       </div>
     </section>
 
-    <!-- THREE SHOTS -->
-    <section class="tyo-sec" aria-labelledby="tyo-shots">
-      <Band id="tyo-shots" title="Three shots" />
-      <div class="tyo-body">
-        <ul class="tyo-ex">
-          {
-            examples.map((e) => (
-              <li>
-                <figure>
-                  <Image src={e.src} alt={e.alt} widths={[386]} sizes="(min-width: 900px) 360px, 90vw" />
-                  <figcaption>
-                    <Trail text={e.tag} class:list={["tyo-tag", legendTone[e.tone]]} still />
-                    <span>{e.caption}</span>
-                  </figcaption>
-                </figure>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
-
-    <!-- 03 CONTROLS -->
+    <!-- CONTROLS, then the full guide -->
     <section class="tyo-sec" aria-labelledby="tyo-controls">
-      <Band id="tyo-controls" title={guide.controls.title} n="03" />
+      <Band id="tyo-controls" title={guide.controls.title} />
       <div class="tyo-body tyo-ctl">
         <p class="tyo-ctl-intro">{guide.controls.intro}</p>
         <figure class="tyo-fig">
@@ -199,17 +175,7 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
             ))
           }
         </dl>
-      </div>
-    </section>
-
-    <!-- 04 PROBLEMS -->
-    <section class="tyo-sec" aria-labelledby="tyo-problems">
-      <Band id="tyo-problems" title={guide.problems.title} n="04" />
-      <div class="tyo-body">
-        <ul class="tyo-probs">
-          {guide.problems.items.map((p) => <li set:html={p} />)}
-        </ul>
-        <a href={guide.full.href} class="tyo-big-link">
+        <a href={guide.full.href} class="tyo-big-link tyo-ctl-full">
           <Trail text={guide.full.label} class="tyo-big-word" /><span aria-hidden="true" class="tyo-arrow">→</span>
         </a>
       </div>
@@ -217,11 +183,11 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
 
     <!-- FAQ -->
     <section class="tyo-sec" aria-labelledby="tyo-faq">
-      <Band id="tyo-faq" title="FAQ" n="??" />
+      <Band id="tyo-faq" title="FAQ" />
       <div class="tyo-body">
         <dl class="tyo-faq">
           {
-            faq.map((f) => (
+            faq.slice(0, 2).map((f) => (
               <div>
                 <dt>{f.q}</dt>
                 <dd set:html={f.a} />
@@ -232,9 +198,9 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
       </div>
     </section>
 
-    <!-- 05 CHECKED -->
+    <!-- CHECKED -->
     <section class="tyo-sec" aria-labelledby="tyo-checked">
-      <Band id="tyo-checked" title={checked.title} n="05" />
+      <Band id="tyo-checked" title={checked.title} />
       <div class="tyo-body">
         <p class="tyo-check-lead">{checked.lead}</p>
         <dl class="tyo-facts">
@@ -246,56 +212,20 @@ const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad
               </div>
             ))
           }
-          <div>
-            <dt>{found.total}</dt>
-            <dd>findings so far</dd>
-          </div>
         </dl>
-        <ol class="tyo-find">
-          {
-            found.rows.map((f) => (
-              <li>
-                <a href={f.href}>
-                  <Trail text={pad(f.number)} class="tyo-find-n" still />
-                  <span class="tyo-find-t" set:html={f.html} />
-                  <span class={`tyo-find-s tyo-find-${tones[f.state] ?? "fact"}`}>{f.state}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ol>
         <p class="tyo-check-foot">
           The panel got a shot wrong? <a href={checked.report.href}>{checked.report.label}</a> with the demo and the tick.
           <a href={checked.full.href} class="tyo-check-all">{checked.full.label} →</a>
         </p>
       </div>
     </section>
-
-    <!-- HIS SHOT, and your last one. -->
-    <section class="tyo-sec tyo-shot" aria-labelledby="tyo-shot">
-      <Band id="tyo-shot" title={verdict} n="!!" />
-      <div class="tyo-body">
-        <p class="tyo-shot-num" aria-hidden="true">
-          <span class="tyo-num">{shotSpeed.toFixed(1)}</span><small>u/s</small>
-        </p>
-        <div class="tyo-shot-text">
-          <p class="tyo-shot-line">
-            Tick 195303. {shotSpeed.toFixed(1)} u/s, D held. KSCERATO fires. The panel says
-            <b class="tyo-ok">ACCURATE</b>, {verdict}.
-          </p>
-          <p class="tyo-yours tyo-js-only">
-            <span class="tyo-yours-k">Your last shot</span>
-            <span data-you-last>none yet.</span>
-          </p>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer class="tyo-foot">
-    <Band id="tyo-foot" title={NAME} />
     <div class="tyo-body">
-      <p class="tyo-after">{LAST} ticks later: {after.toFixed(1)} u/s. Moving again.</p>
+      <a href={download.href} class="tyo-big-link tyo-foot-dl">
+        <Trail text={download.label} class="tyo-big-word" /><span aria-hidden="true" class="tyo-arrow">↓</span>
+      </a>
       <p class="tyo-credits" set:html={credits.html} />
     </div>
   </footer>
