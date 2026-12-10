@@ -12,10 +12,16 @@ export class AudioCount {
     this.created = 0;
     this.destroyed = 0;
     cdp.on("WebAudio.contextCreated", ({ context }) => this.contexts.add(context.contextId));
-    // A context that goes with its document (a navigation) takes its nodes along without an event for each.
     cdp.on("WebAudio.contextWillBeDestroyed", ({ contextId }) => {
       this.contexts.delete(contextId);
       for (const [id, n] of this.nodes) if (n.context === contextId) this.nodes.delete(id);
+    });
+    // A document that goes takes its contexts and nodes along, with no event for either: a new document starts the
+    // count again. (The harness's browser has no back/forward cache, so the old document is gone.)
+    cdp.on("Page.frameNavigated", ({ frame }) => {
+      if (frame.parentId) return;
+      this.contexts.clear();
+      this.nodes.clear();
     });
     cdp.on("WebAudio.audioNodeCreated", ({ node }) => {
       this.created++;
@@ -45,6 +51,7 @@ export async function enable(cdp) {
   await cdp.send("Performance.enable", { timeDomain: "threadTicks" });
   await cdp.send("HeapProfiler.enable");
   await cdp.send("WebAudio.enable");
+  await cdp.send("Page.enable"); // AudioCount's navigations
 }
 
 /** Two full garbage collections with a pause between, so finalizers and Web Audio's deferred deletes run. */

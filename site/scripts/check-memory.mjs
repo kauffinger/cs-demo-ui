@@ -167,6 +167,14 @@ async function consoleClose(page) {
   await waitFor(page, ".console", { state: "detached" });
 }
 
+// Sound waits for a gesture in each document; M gives it one.
+async function soundOn(page) {
+  const label = () => [...document.querySelectorAll(".corner .hint")].map((b) => b.textContent).join(" ");
+  if (!(await page.evaluate(label)).includes("waiting")) return;
+  await page.keyboard.press("m");
+  await until(page, `(${label})().includes("Sound on")`, undefined, { polling: 100 });
+}
+
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 
 async function bombGone(page, timeout = 60000) {
@@ -397,12 +405,13 @@ const SCENARIOS = {
     settle: 3000,
   },
   navigate: {
-    note: "reveal, go to /plain/ and back (history), until the scene runs again: a new document each time",
+    note: "reveal with sound, go to /plain/ and back (history), until the scene and sound run again: a new document each time",
     path: "/",
     navigates: true,
     seed: [NO_POSTURE],
     async setup(page) {
       await toReveal(page);
+      await soundOn(page);
     },
     async cycle(page) {
       await page.goto(page.url().replace(/\/(\?.*)?$/, "/plain/"), { waitUntil: "commit" });
@@ -411,6 +420,7 @@ const SCENARIOS = {
       await until(page, () => document.documentElement.classList.contains("insane-live"));
       await waitFrames(page, 10);
       await toReveal(page);
+      await soundOn(page); // a new document needs a gesture of its own
       await sleep(3000);
     },
     settle: 3000,
