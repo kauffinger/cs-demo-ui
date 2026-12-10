@@ -1168,7 +1168,7 @@ Fixed, 10 Dec 2026.
 
 ### 71. The report page reads a demo in the browser
 
-Added, 10 Dec 2026 (branch `claude/web-report`). Proven against Linux builds of the native tools, not MSVC's.
+Added, 10 Dec 2026 (branch `claude/web-report`). Proven against the native tools' Linux and Windows builds.
 
 - **What it is:** the site's `/report/` page (not linked yet) reads a dropped demo in a Web Worker and shows a
   player's score, breakdown, practise line and bad first shots.
@@ -1183,7 +1183,8 @@ Added, 10 Dec 2026 (branch `claude/web-report`). Proven against Linux builds of 
   bytes as before on 4 demos (the 2023 demo and the three clips below).
 - **The build** (`node tools/webreport/build.mjs`, Go 1.27.3, wasi-sdk 25): `history.wasm` 12,793,556 bytes
   (2.6 MB gzipped, `c07a130c`), `rules.wasm` 126,009 bytes (`63ee650f`). The same bytes from a copy of the
-  repository in another folder. `go list -deps` finds no `net` package in it.
+  repository in another folder, and on Windows (Node 26.14, wasi-sdk 25 for Windows). `go list -deps` finds no
+  `net` package in it.
 - **Equal** (`node tools/webreport/check.mjs --browser`; Linux, Node 22.23, Chromium 158): the history file is the
   native `hud-history`'s byte for byte; the report's JSON is `report-native`'s character for character (the same
   C++, built with clang for Linux); its rows are `tests/index_dump.cpp`'s; and the page draws every player's
@@ -1200,12 +1201,22 @@ Added, 10 Dec 2026 (branch `claude/web-report`). Proven against Linux builds of 
   demofile-net's (bots, outside a match). The page's time is its own "read in"; memory is the resident memory of
   Chromium's processes, and includes Playwright handing the file over. The rules take 0.7 s of the 45. The only
   requests were GETs to the page's own site.
+- **Equal on Windows** (`m4/web-report`; Node 26.14, Chromium 159): the same check against `hud-history.exe`
+  (`1D233849`, from `build.ps1 -Ci`), the rows `hud_tests.exe --index` wrote, and a `report-native` built with
+  MSVC 14.51 (`cl /std:c++20 /O2`, `report.cpp`'s one `__attribute__` blanked by a forced include). Every line
+  "same":
+
+  | Demo | Size | First shots | Bad shots on the page | Native | Node | The page |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `mm-ancient` (`d576fe24`) | 238.4 MB | 587 | 243 | 6.9 s | 33.1 s | 34.4 s |
+  | `hltv-navi-falcons-m1` (`22581775`) | 293.0 MB | 353 | 142 | 8.4 s | 40.9 s | 42.3 s |
+
+  MSVC's `report-native` writes its stdout with `\r\n`; `check.mjs` drops the `\r`, as it did for the CSV.
 - **Messages:** a file that isn't a demo, a CS:GO demo, a compressed file, a demo the parser stops on (the POV
   test demo of demofile-net panics `hud-history` too: `index out of range` in `onFrameDone`), and a demo without
   speeds (the 2023 demo: 0 first shots, as the native tool gives).
-- **Not covered:** the MSVC builds (on Windows: `check.mjs --history-exe out\history\hud-history.exe --index-csv
-  rows.csv`, rows from `hud_tests.exe --index`); an HLTV demo (hltv.org isn't reachable from here); Firefox,
-  Safari, a phone; a build on Windows or macOS.
+- **Not covered:** Firefox, Safari, a phone; a build on macOS; Chromium's memory on Windows (`check.mjs` measures
+  it on Linux only).
 - **Not wired:** the site's build doesn't run `build.mjs` (`npm run build:report` does), so a deploy has the page
   without its modules, and the page says the reader couldn't be loaded. CI's `report` job (build, then `check.mjs`
   on the three clips) is in `tools/webreport/site.yml.patch`: the session couldn't push workflow files. Apply it
