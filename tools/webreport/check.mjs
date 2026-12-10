@@ -327,12 +327,13 @@ for (const demo of demos) {
   compare("history file", Buffer.compare(history, read.history) === 0, `${history.length.toLocaleString("en-US")} bytes`);
   if (historyOnly) continue;
 
-  const text = execFileSync(tools.report, [historyFile], { encoding: "utf8", maxBuffer: 2 ** 30 });
+  // A Windows build of report-native writes its stdout in text mode: \r\n.
+  const text = execFileSync(tools.report, [historyFile], { encoding: "utf8", maxBuffer: 2 ** 30 }).replaceAll("\r\n", "\n");
   expected.report = JSON.parse(text);
   const rules = await wasm.reader.openRules(wasm.rules, read.history);
   compare("report JSON", rules.allText() === text, `${text.length.toLocaleString("en-US")} characters, ${expected.report.players.length} players`);
   const rows = indexRows(expected.report);
-  const dumped = execFileSync(tools.report, ["--index", historyFile], { encoding: "utf8", maxBuffer: 2 ** 30, stdio: ["ignore", "pipe", "ignore"] });
+  const dumped = execFileSync(tools.report, ["--index", historyFile], { encoding: "utf8", maxBuffer: 2 ** 30, stdio: ["ignore", "pipe", "ignore"] }).replaceAll("\r\n", "\n");
   compare("index rows (tests/index_dump.cpp)", dumped.trim().split("\n").slice(1).join("\n") === rows.join("\n"), `${rows.length} first shots`);
   const csv = option("--index-csv", "");
   if (csv) {
