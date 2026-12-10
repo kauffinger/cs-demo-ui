@@ -4,9 +4,10 @@
 // Until you scroll faster, a quick flick (3.6 screens a second) stands in for your top, so reading, a notch at a time,
 // stays under your limit.
 // Writes custom properties on <html> with CSSOM (the CSP allows that; it blocks style attributes): --t (how far over
-// your limit, 0 to 1: the trails), --dir (1 down, -1 up) and --vf (your speed as a fraction of your top). Runs a
-// frame loop only while something moves, settles or waits for a verdict.
-import { LIMIT, MAX_SPEED, TICK_MS, judgeSpeeds, timingText, type Judgement } from "../../lib/trace";
+// your limit, 0 to 1: the trails' colour), --r (its square root: how far the trails reach), --dir (1 down, -1 up) and
+// --vf (your speed as a fraction of your top). Runs a frame loop only while something moves, settles or waits for a
+// verdict.
+import { LIMIT, MAX_SPEED, TICK_MS, judgeSpeeds, timingText, type Judgement } from "../lib/trace";
 import { toneOf } from "./plate";
 
 const LIMIT_FRACTION = LIMIT / MAX_SPEED; // 0.34
@@ -45,9 +46,10 @@ export function start() {
     tally: $<HTMLElement>('[data-hud="tally"]')!,
     fire: $<HTMLButtonElement>('[data-hud="fire"]')!,
   };
-  const plateCanvas = $<HTMLCanvasElement>("[data-you-plate]")!;
-  const plateBox = plateCanvas.parentElement!;
-  const plateCap = $<HTMLElement>("[data-you-cap]")!;
+  // Your run's plate: only on a page that shows his run beside it.
+  const plateCanvas = $<HTMLCanvasElement>("[data-you-plate]");
+  const plateBox = plateCanvas?.parentElement;
+  const plateCap = $<HTMLElement>("[data-you-cap]");
   const stamp = $<HTMLElement>(".tyo-stamp")!;
   const hit = $<HTMLElement>(".tyo-hit")!;
   const bands = Array.from(document.querySelectorAll<HTMLElement>(".tyo-band"));
@@ -136,7 +138,9 @@ export function start() {
   let shownTone = "";
   let shownDiff = "";
   const render = (s: number) => {
-    write("--t", Math.max(0, Math.min(1, (shown - LIMIT) / (MAX_SPEED - LIMIT))).toFixed(3));
+    const t = Math.max(0, Math.min(1, (shown - LIMIT) / (MAX_SPEED - LIMIT)));
+    write("--t", t.toFixed(3));
+    write("--r", Math.sqrt(t).toFixed(3));
     write("--dir", String(dir));
     write("--vf", Math.min(1, v / top).toFixed(3));
     drawGraph();
@@ -182,7 +186,7 @@ export function start() {
     lastT = now;
 
     const s = scaled(v);
-    shown += (s - shown) * (1 - Math.exp(-dt / (s > shown ? 35 : 90)));
+    shown += (s - shown) * (1 - Math.exp(-dt / (s > shown ? 35 : 140)));
     if (shown < LIMIT && s === 0) shown = 0;
     catchUp(now, v, s);
     const under = s < LIMIT;
@@ -371,6 +375,7 @@ export function start() {
   };
   // Your run, drawn as his is: one line per tick, spaced by how far you scrolled, as tall as your speed.
   const drawRun = () => {
+    if (!plateCanvas || !plateBox || !plateCap) return showTop();
     let end = ticks.length - 1;
     while (end > 0 && ticks[end].v === 0) end--;
     if (end <= 0) return;
@@ -426,12 +431,17 @@ export function start() {
   addEventListener("resize", () => {
     top = Math.max(top, floorTop());
     drawGraph();
-    if (plateBox.classList.contains("has-run")) drawRun();
+    if (plateBox?.classList.contains("has-run")) drawRun();
   });
+  // Not a shot: a press on a control, the HUD, the lab strip or the game. Decided when the press begins, as a drag in
+  // the game ends wherever the pointer is, and its click can land on the page.
+  const notAShot = "a, button, input, select, textarea, label, summary, .tyo-hud, .labsw, .tyo-try";
+  let pressedOnControl = false;
+  document.addEventListener("pointerdown", (e) => (pressedOnControl = !!(e.target as Element).closest(notAShot)), true);
   document.addEventListener("click", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || pressedOnControl) return;
     const t = e.target as Element;
-    if (t.closest("a, button, input, select, textarea, label, summary, .tyo-hud, .labsw")) return;
+    if (t.closest(notAShot)) return;
     if (!getSelection()?.isCollapsed) return;
     shoot(e.clientX, e.clientY);
   });

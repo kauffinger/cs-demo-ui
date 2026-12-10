@@ -1,185 +1,21 @@
 ---
-// Lab variation "Trails · You": your scroll is the strafe. A small script measures how fast you scroll. Your top speed
-// this visit counts as the AK-47's 215 u/s, so your limit is 34% of it, as 73 u/s is of 215. Over your limit the big
-// words drag four hard copies of themselves the way the page moved; under it they close up. Stop on a heading after
-// a fast scroll and it locks. Click anywhere to shoot: the panel's own rule (judgeSpeeds in src/lib/trace.ts)
-// judges it, tick by tick. KSCERATO's real run stays on the page as the reference. Without JS it's a static page.
-import { Image } from "astro:assets";
+// Lab variation "Trails · You": your scroll is the strafe (src/trails/you.ts). The look went to /guide/, /faq/ and
+// /validation/; this page keeps the variation as it was picked: the guide, two FAQ answers and how it's checked.
 import LabPage from "../../lab/LabPage.astro";
-import Band from "../../lab/trails-you/Band.astro";
-import Trail from "../../lab/trails-you/Trail.astro";
-import { H, plate } from "../../lab/trails-you/plate";
-import "../../lab/styles/trails-you.css";
-import { MEANING, NAME, checked, credits, download, faq, guide, nav } from "../../lab/content";
-import { LIMIT, MAX_SPEED, SPEED, FIRST } from "../../lib/trace";
-
-const his = plate();
-const shotSpeed = SPEED[0 - FIRST];
-const limitPct = Math.round((LIMIT / MAX_SPEED) * 100); // 34
-const legendTone: Record<string, string> = { ok: "tyo-ok", warn: "tyo-warn", bad: "tyo-bad" };
-// Step 2 links the download. The VAC note is the FAQ's first answer, so the notes take the crash fix in its place.
-const steps = guide.watch.steps.map((s) =>
-  s.replace("<code>cs-demo-ui.exe</code>", `<a href="${download.href}"><code>cs-demo-ui.exe</code></a>`),
-);
-const notes = [...guide.watch.notes.slice(1), guide.problems.items[1]];
+import Band from "../../trails/Band.astro";
+import Bar from "../../trails/Bar.astro";
+import Foot from "../../trails/Foot.astro";
+import Guide from "../../trails/Guide.astro";
+import Hud from "../../trails/Hud.astro";
+import "../../trails/trails.css";
+import { checked, faq } from "../../lab/content";
 ---
 
-<LabPage slug="trails-you" title="Trails · You" themeColor="#131210" bodyClass="lab-tyo">
-  <header class="tyo-bar">
-    <a href="/" class="tyo-brand">{NAME}</a>
-    <nav class="tyo-nav" aria-label="Site">
-      {nav.map((n) => <a href={n.href}>{n.label}</a>)}
-      <a href={download.href} class="tyo-dl">{download.label}</a>
-    </nav>
-  </header>
+<LabPage slug="trails-you" title="Trails · You" themeColor="#131210" bodyClass="tyo">
+  <Bar tryHref="#try" />
 
   <main id="main">
-    <!-- HERO: you, and his run next to yours. -->
-    <section class="tyo-hero" aria-labelledby="tyo-title">
-      <div class="tyo-hero-top">
-        <p class="tyo-kicker">{NAME} · {MEANING}</p>
-        <p class="tyo-kicker tyo-kicker-r tyo-swap">
-          <span class="tyo-js-only">You are the strafe. Click or tap anywhere to shoot.</span>
-        </p>
-      </div>
-      <Band id="tyo-title" title={guide.title} as="h1" />
-
-      <div class="tyo-runs">
-        <figure class="tyo-run">
-          <p class="tyo-run-label"><b>His run</b> · KSCERATO, AK-47</p>
-          <div class="tyo-run-box" aria-hidden="true">
-            <svg viewBox={`0 0 ${his.width} ${H}`} preserveAspectRatio="none">
-              <path class="tyo-limit" d={`M0 ${his.limitY}H${his.width}`}></path>
-              {Object.entries(his.lines).map(([tone, d]) => <path class={`tyo-tick tyo-tick-${tone}`} d={d.join("")}></path>)}
-              <path class="tyo-shotline" d={`M${his.shotX} 0V${H}`}></path>
-            </svg>
-            <span class="tyo-run-end">his shot · {shotSpeed} u/s</span>
-          </div>
-          <figcaption>Where the ticks bunch up he is under 73 u/s.</figcaption>
-        </figure>
-        <figure class="tyo-run">
-          <p class="tyo-run-label"><b>Your run</b> · this page</p>
-          <div class="tyo-run-box tyo-run-yours">
-            <canvas data-you-plate aria-hidden="true"></canvas>
-            <p class="tyo-run-empty tyo-swap">
-              <span class="tyo-js-only">Scroll, then stop.</span>
-              <span class="tyo-nojs-only">Needs JavaScript.</span>
-            </p>
-          </div>
-          <figcaption data-you-cap></figcaption>
-        </figure>
-      </div>
-
-      <div class="tyo-hero-low">
-        <p class="tyo-lead">A free panel for CS2 and CS:GO demos: was the player slow enough to shoot accurately?</p>
-        <a href={download.href} class="tyo-hero-dl">Download for Windows <span aria-hidden="true">↓</span></a>
-      </div>
-    </section>
-
-    <!-- 01 WATCH -->
-    <section class="tyo-sec" aria-labelledby="tyo-watch">
-      <Band id="tyo-watch" title={guide.watch.title} />
-      <div class="tyo-body">
-        <ol class="tyo-steps">
-          {
-            steps.map((s, i) => (
-              <li>
-                <Trail text={String(i + 1)} class="tyo-step-n" decorative still />
-                <p set:html={s} />
-              </li>
-            ))
-          }
-        </ol>
-        <ul class="tyo-notes">
-          {notes.map((n) => <li set:html={n} />)}
-        </ul>
-      </div>
-    </section>
-
-    <!-- 02 READ -->
-    <section class="tyo-sec" aria-labelledby="tyo-read">
-      <Band id="tyo-read" title={guide.read.title} />
-      <div class="tyo-body tyo-read">
-        <figure class="tyo-fig">
-          <Image src={guide.read.image.src} alt={guide.read.image.alt} widths={[520, 852]} sizes="(min-width: 1100px) 520px, 100vw" />
-        </figure>
-        <ol class="tyo-parts">
-          {
-            guide.read.parts.map((p, i) => (
-              <li>
-                <span class="tyo-part-n" aria-hidden="true">{i + 1}</span>
-                <span set:html={p} />
-              </li>
-            ))
-          }
-        </ol>
-      </div>
-    </section>
-
-    <!-- YOUR LIMIT: the rule, on your own scale. -->
-    <section class="tyo-sec tyo-rule" aria-labelledby="tyo-rule">
-      <Band id="tyo-rule" title="Your limit" />
-      <div class="tyo-body">
-        <p class="tyo-rule-lead">
-          The AK-47 tops out at {MAX_SPEED} u/s and shoots straight under 73, {limitPct}% of it. Your top speed is
-          your {MAX_SPEED}.
-        </p>
-        <div class="tyo-ruler">
-          <span class="tyo-ruler-73">{limitPct}% · your limit</span>
-          <span class="tyo-ruler-215">100% · your top</span>
-          <span class="tyo-ruler-you tyo-js-only" aria-hidden="true"><span>you</span></span>
-        </div>
-        <ul class="tyo-legend">
-          {
-            guide.read.verdicts.map((v) => (
-              <li class="tyo-leg">
-                <Trail text={v.word} class:list={["tyo-leg-word", legendTone[v.tone]]} />
-                <span class="tyo-leg-text">{v.text}</span>
-              </li>
-            ))
-          }
-        </ul>
-        <ul class="tyo-timings">
-          {
-            guide.read.timings.map((t) => (
-              <li class="tyo-time">
-                <Trail as="p" text={`“${t.quote}”`} class:list={["tyo-quote", legendTone[t.tone]]} />
-                <span>{t.text}</span>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
-
-    <!-- CONTROLS, then the full guide -->
-    <section class="tyo-sec" aria-labelledby="tyo-controls">
-      <Band id="tyo-controls" title={guide.controls.title} />
-      <div class="tyo-body tyo-ctl">
-        <p class="tyo-ctl-intro">{guide.controls.intro}</p>
-        <figure class="tyo-fig">
-          <Image
-            src={guide.controls.image.src}
-            alt={guide.controls.image.alt}
-            widths={[520, 852]}
-            sizes="(min-width: 1100px) 560px, 100vw"
-          />
-        </figure>
-        <dl class="tyo-ctl-keys">
-          {
-            guide.controls.items.map((c) => (
-              <div>
-                <dt>{c.key || "M1"}</dt>
-                <dd set:html={c.html} />
-              </div>
-            ))
-          }
-        </dl>
-        <a href={guide.full.href} class="tyo-big-link tyo-ctl-full">
-          <Trail text={guide.full.label} class="tyo-big-word" /><span aria-hidden="true" class="tyo-arrow">→</span>
-        </a>
-      </div>
-    </section>
+    <Guide noVacNote />
 
     <!-- FAQ -->
     <section class="tyo-sec" aria-labelledby="tyo-faq">
@@ -221,40 +57,6 @@ const notes = [...guide.watch.notes.slice(1), guide.problems.items[1]];
     </section>
   </main>
 
-  <footer class="tyo-foot">
-    <div class="tyo-body">
-      <a href={download.href} class="tyo-big-link tyo-foot-dl">
-        <Trail text={download.label} class="tyo-big-word" /><span aria-hidden="true" class="tyo-arrow">↓</span>
-      </a>
-      <p class="tyo-credits" set:html={credits.html} />
-    </div>
-  </footer>
-
-  <!-- YOU: the panel, for your scroll. Shown only with JS. -->
-  <aside class="tyo-hud tyo-js-only" aria-label="Your scroll speed">
-    <div class="tyo-hud-head">
-      <span class="tyo-hud-who">You</span>
-      <span class="tyo-hud-state" data-hud="state">Scroll</span>
-    </div>
-    <div class="tyo-hud-row">
-      <span class="tyo-hud-num" data-hud="num">0</span><span class="tyo-hud-unit">px/s</span>
-      <span class="tyo-hud-diff" data-hud="diff"></span>
-    </div>
-    <div class="tyo-hud-bar" aria-hidden="true"><span class="tyo-hud-fill"></span><span class="tyo-hud-lim"></span></div>
-    <canvas class="tyo-hud-graph" data-hud="graph" aria-hidden="true"></canvas>
-    <div class="tyo-hud-shot">
-      <span class="tyo-hud-k">Last shot</span>
-      <span class="tyo-hud-v" data-hud="shot" role="status">none</span>
-      <button type="button" class="tyo-hud-fire" data-hud="fire">Shoot</button>
-    </div>
-    <p class="tyo-hud-tally" data-hud="tally"></p>
-    <p class="tyo-hud-foot" data-hud="top">Top — · limit {limitPct}% of it</p>
-  </aside>
-  <span class="tyo-hit" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-  <p class="tyo-stamp" aria-hidden="true"></p>
+  <Foot />
+  <Hud />
 </LabPage>
-
-<script>
-  import { start } from "../../lab/trails-you/you";
-  start();
-</script>

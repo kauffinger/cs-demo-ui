@@ -1,0 +1,17 @@
+/* The two faces Trails sets, self-hosted (the CSP allows fonts from this site only): Saira for everything, JetBrains
+   Mono for the readouts. Latin only. */
+@font-face {
+  font-family: "Saira Variable";
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+  src: url("../../node_modules/@fontsource-variable/saira/files/saira-latin-standard-normal.woff2")
+    format("woff2-variations");
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+    format("woff2-variations");
+}

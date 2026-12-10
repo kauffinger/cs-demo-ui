@@ -1,100 +1,81 @@
 ---
-import Base from "../layouts/Base.astro";
+import Trails from "../trails/Trails.astro";
+import Top from "../trails/Top.astro";
+import { GITHUB, RELEASES } from "../trails/site";
 import { AUTHOR, AUTHOR_GITHUB, AUTHOR_X, CSDM, VIDEO, VIDEO_BY, WRONG_VERDICT } from "../lib/credits";
 
-const releases = "https://github.com/kauffinger/cs-demo-ui/releases/latest";
-const github = "https://github.com/kauffinger/cs-demo-ui";
-const h2 = "mt-14 mb-4 border-t border-line pt-8 text-[24px] leading-[1.2]";
+// Answers are trusted HTML.
+const faq = [
+  {
+    q: "Is COPE out?",
+    a: `Yes. It's free, under the MIT licence, for Windows: <a href="${RELEASES}">download it</a>. The download and the program are called cs-demo-ui.`,
+  },
+  {
+    q: `Is this the tool from ${VIDEO_BY}'s video?`,
+    a: `Yes, it's the panel he replays demos with in <a href="${VIDEO}">“Everyone said CS:GO was better, so I checked”</a>. The study's numbers are in the video.`,
+  },
+  {
+    q: "Can I check my own demos?",
+    a: "Yes. Any CS2 demo works: from your match history, FACEIT or HLTV. Drop it on <code>cs-demo-ui.exe</code>. If you're in the demo, the camera follows you. CS:GO demos work too, with the legacy CS:GO from your Steam library.",
+  },
+  {
+    q: "Will I get VAC banned?",
+    a: "CS2 only loads add-ons like this panel with VAC off (its <code>-insecure</code> mode), so that's how COPE starts it. In that mode you can't join matchmaking or any other VAC-secured server. To play again, close CS2 and start it from Steam.",
+  },
+  {
+    q: "Does it work in a live match? Can it be used to cheat?",
+    a: "No. It only plays demos, after the match, in a CS2 with VAC off. None of its files makes network connections.",
+  },
+  {
+    q: "Does it show what was on my screen?",
+    a: "Partly. A demo is the server's record of the match, and COPE shows a player's speed, keys and shots as the server had them. Your screen showed other players a little later, by your latency. So “he was running on my screen” and “he stopped in time” can both be true. The demo records how late: step through the kills, pick VICTIM, and COPE shows the killer's speed when they fired next to their speed on the victim's screen. It can't show the model's animation, which no demo records.",
+  },
+  {
+    q: "When is a shot accurate?",
+    a: "When the player is on the ground, under 34% of their weapon's top speed (73 u/s with an AK-47), and the gun has recovered from a jump, a draw or a scope. Each shot is judged by the game's own record of it, stored in the demo.",
+  },
+  {
+    q: "What does TAGGED mean?",
+    a: "A hit slows the player who takes it. That can bring them under the limit without a counter-strafe of their own. The panel shows TAGGED in pink while it lasts, and how far they're slowed: “slowed to 31%” of their top speed. It wears off within 2 s. On CS:GO demos the panel marks the hit, but doesn't show TAGGED yet.",
+  },
+  {
+    q: "Can I trust the numbers?",
+    a: `Every number on the panel is compared, tick by tick, with a separate demo reader: 15 demos, 217,102 ticks, all passing. Each mistake found along the way is a numbered finding, with its proof: <a href="/validation/">how it's checked</a>.`,
+  },
+  {
+    q: "Can I see the code?",
+    a: `Yes, on <a href="${GITHUB}">GitHub</a>, under the MIT licence. Each release lists the SHA-256 of every download. The window's ⋯ menu, <b>About</b>, prints the hashes of the files it runs.`,
+  },
+  { q: "Mac or Linux?", a: "No, Windows only." },
+  {
+    q: "Windows blocks it. What now?",
+    a: "The files aren't code-signed yet. If Windows says it “protected your PC”: More info, then Run anyway. Smart App Control blocks them for good: until they're signed, COPE doesn't run on a PC with it on.",
+  },
+  {
+    q: "The panel got a shot wrong. What now?",
+    a: `<a href="${WRONG_VERDICT}">Report it</a> with the demo and the tick. A confirmed one becomes a numbered finding.`,
+  },
+  {
+    q: "Who made COPE?",
+    a: `${AUTHOR}, on <a href="${AUTHOR_GITHUB}">GitHub</a> and <a href="${AUTHOR_X}">X</a>. It's built on the CS2 plugin of <a href="${CSDM}">CS Demo Manager</a> by AkiVer. Valve didn't make it and doesn't endorse it.`,
+  },
+];
 ---
 
-<Base title="FAQ · COPE" description="Is COPE out, is it safe, and what it can and can't tell you.">
-  <article class="wrap max-w-[800px] pt-12 pb-20 md:pt-16">
-    <h1 class="m-0 mb-6 text-[clamp(34px,5vw,52px)] leading-[1.05]">FAQ</h1>
-
-    <h2 class={h2}>Is COPE out?</h2>
-    <p class="m-0">
-      Yes. It's free, under the MIT licence, for Windows: <a href={releases}>download it</a>. The download and the
-      program are called cs-demo-ui.
-    </p>
-
-    <h2 class={h2}>Is this the tool from {VIDEO_BY}'s video?</h2>
-    <p class="m-0">
-      Yes, it's the panel he replays demos with in <a href={VIDEO}>“Everyone said CS:GO was better, so I checked”</a>.
-      The study's numbers are in the video.
-    </p>
-
-    <h2 class={h2}>Can I check my own demos?</h2>
-    <p class="m-0">
-      Yes. Any CS2 demo works: from your match history, FACEIT or HLTV. Drop it on <code>cs-demo-ui.exe</code>. If you're
-      in the demo, the camera follows you. CS:GO demos work too, with the legacy CS:GO from your Steam library.
-    </p>
-
-    <h2 class={h2}>Will I get VAC banned?</h2>
-    <p class="m-0">
-      CS2 only loads add-ons like this panel with VAC off (its <code>-insecure</code> mode), so that's how COPE starts it.
-      In that mode you can't join matchmaking or any other VAC-secured server. To play again, close CS2 and start it from
-      Steam.
-    </p>
-
-    <h2 class={h2}>Does it work in a live match? Can it be used to cheat?</h2>
-    <p class="m-0">
-      No. It only plays demos, after the match, in a CS2 with VAC off. None of its files makes network connections.
-    </p>
-
-    <h2 class={h2}>Does it show what was on my screen?</h2>
-    <p class="m-0">
-      Partly. A demo is the server's record of the match, and COPE shows a player's speed, keys and shots as the server
-      had them. Your screen showed other players a little later, by your latency. So “he was running on my screen” and
-      “he stopped in time” can both be true. The demo records how late: step through the kills, pick VICTIM, and COPE
-      shows the killer's speed when they fired next to their speed on the victim's screen. It can't show the model's
-      animation, which no demo records.
-    </p>
-
-    <h2 class={h2}>When is a shot accurate?</h2>
-    <p class="m-0">
-      When the player is on the ground, under 34% of their weapon's top speed (73 u/s with an AK-47), and the gun has
-      recovered from a jump, a draw or a scope. Each shot is judged by the game's own record of it, stored in the demo.
-    </p>
-
-    <h2 class={h2}>What does TAGGED mean?</h2>
-    <p class="m-0">
-      A hit slows the player who takes it. That can bring them under the limit without a counter-strafe of their own.
-      The panel shows TAGGED in pink while it lasts, and how far they're slowed: “slowed to 31%” of their top speed. It
-      wears off within 2 s. On CS:GO demos the panel marks the hit, but doesn't show TAGGED yet.
-    </p>
-
-    <h2 class={h2}>Can I trust the numbers?</h2>
-    <p class="m-0">
-      Every number on the panel is compared, tick by tick, with a separate demo reader: 15 demos, 217,102 ticks, all
-      passing. Each mistake found along the way is a numbered finding, with its proof: <a href="/validation/"
-        >how it's checked</a
-      >.
-    </p>
-
-    <h2 class={h2}>Can I see the code?</h2>
-    <p class="m-0">
-      Yes, on <a href={github}>GitHub</a>, under the MIT licence. Each release lists the SHA-256 of every
-      download. The window's ⋯ menu, <b>About</b>, prints the hashes of the files it runs.
-    </p>
-
-    <h2 class={h2}>Mac or Linux?</h2>
-    <p class="m-0">No, Windows only.</p>
-
-    <h2 class={h2}>Windows blocks it. What now?</h2>
-    <p class="m-0">
-      The files aren't code-signed yet. If Windows says it “protected your PC”: More info, then Run anyway. Smart App
-      Control blocks them for good: until they're signed, COPE doesn't run on a PC with it on.
-    </p>
-
-    <h2 class={h2}>The panel got a shot wrong. What now?</h2>
-    <p class="m-0">
-      <a href={WRONG_VERDICT}>Report it</a> with the demo and the tick. A confirmed one becomes a numbered finding.
-    </p>
-
-    <h2 class={h2}>Who made COPE?</h2>
-    <p class="m-0">
-      {AUTHOR}, on <a href={AUTHOR_GITHUB}>GitHub</a> and <a href={AUTHOR_X}>X</a>. It's built on the CS2 plugin
-      of <a href={CSDM}>CS Demo Manager</a> by AkiVer. Valve didn't make it and doesn't endorse it.
-    </p>
-  </article>
-</Base>
+<Trails title="FAQ · COPE" description="Is COPE out, is it safe, and what it can and can't tell you.">
+  <section class="tyo-sec" aria-labelledby="tyo-title">
+    <Top title="FAQ" />
+    <div class="tyo-body">
+      <dl class="tyo-faq">
+        {
+          faq.map((f) => (
+            <div>
+              <dt>{f.q}</dt>
+              <dd set:html={f.a} />
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+</Trails>

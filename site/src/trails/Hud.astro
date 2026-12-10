@@ -1,0 +1,33 @@
+---
+// You: the panel, for your scroll, and where your shots land. Shown only with JS; you.ts fills it in.
+import { LIMIT, MAX_SPEED } from "../lib/trace";
+
+const limitPct = Math.round((LIMIT / MAX_SPEED) * 100); // 34
+---
+
+<aside class="tyo-hud tyo-js-only" aria-label="Your scroll speed">
+  <div class="tyo-hud-head">
+    <span class="tyo-hud-who">You</span>
+    <span class="tyo-hud-state" data-hud="state">Scroll</span>
+  </div>
+  <div class="tyo-hud-row">
+    <span class="tyo-hud-num" data-hud="num">0</span><span class="tyo-hud-unit">px/s</span>
+    <span class="tyo-hud-diff" data-hud="diff"></span>
+  </div>
+  <div class="tyo-hud-bar" aria-hidden="true"><span class="tyo-hud-fill"></span><span class="tyo-hud-lim"></span></div>
+  <canvas class="tyo-hud-graph" data-hud="graph" aria-hidden="true"></canvas>
+  <div class="tyo-hud-shot">
+    <span class="tyo-hud-k">Last shot</span>
+    <span class="tyo-hud-v" data-hud="shot" role="status">none</span>
+    <button type="button" class="tyo-hud-fire" data-hud="fire">Shoot</button>
+  </div>
+  <p class="tyo-hud-tally" data-hud="tally"></p>
+  <p class="tyo-hud-foot" data-hud="top">Top — · limit {limitPct}% of it</p>
+</aside>
+<span class="tyo-hit" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+<p class="tyo-stamp" aria-hidden="true"></p>
+
+<script>
+  import { start } from "./you";
+  start();
+</script>

@@ -1,13 +1,17 @@
 ---
+// A doc from the repo in the Trails look: its sections are bands (src/trails/rehype-bands.mjs).
 import { getEntry, render } from "astro:content";
-import Base from "./Base.astro";
+import Trails from "../trails/Trails.astro";
+import Top from "../trails/Top.astro";
 
 interface Props {
   id: string;
+  /** The page's own title, in place of the doc's long first heading. */
+  band: string;
   description: string;
 }
 
-const { id, description } = Astro.props;
+const { id, band, description } = Astro.props;
 const entry = await getEntry("docs", id);
 if (!entry) throw new Error(`docs/${id}.md is missing`);
 const { Content, headings } = await render(entry);
@@ -15,9 +19,12 @@ const title = headings.find((h) => h.depth === 1)?.text ?? id;
 const source = `https://github.com/kauffinger/cs-demo-ui/blob/main/docs/${id}.md`;
 ---
 
-<Base title={`${title} · COPE`} description={description}>
-  <article class="doc wrap max-w-[800px] pt-12 pb-20 md:pt-16">
-    <Content />
-    <p class="mt-16 text-[13px] text-faint">Source: <a href={source} class="text-dim">docs/{id}.md</a></p>
+<Trails title={`${title} · COPE`} description={description}>
+  <article aria-labelledby="tyo-title">
+    <Top title={band} />
+    <div class="tyo-md">
+      <Content />
+      <p class="tyo-md-src">Source: <a href={source}>docs/{id}.md</a></p>
+    </div>
   </article>
-</Base>
+</Trails>

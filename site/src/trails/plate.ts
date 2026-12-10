@@ -1,6 +1,6 @@
 // His run as one plate (the reference): one line per tick of KSCERATO's counter-strafe, x = how far he has moved
 // since the first tick, height = speed. Built at build time from src/lib/trace.ts.
-import { FIRST, LAST, LIMIT, MAX_SPEED, SPEED, TICK_MS, accurateSpeed, RED_FRACTION } from "../../lib/trace";
+import { FIRST, LAST, LIMIT, MAX_SPEED, SPEED, TICK_MS, accurateSpeed, RED_FRACTION } from "../lib/trace";
 
 export const H = 100;
 export const toneOf = (s: number) => (accurateSpeed(s) ? "ok" : s >= RED_FRACTION * MAX_SPEED ? "bad" : "warn");

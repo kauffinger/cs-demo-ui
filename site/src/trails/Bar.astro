@@ -1,0 +1,28 @@
+---
+// The bar on every Trails page: the brand home, the site's pages, the download.
+import { NAME } from "../lib/credits";
+import { GITHUB, RELEASES } from "./site";
+
+interface Props {
+  /** Where "Try it" goes: the landing page's game, or the one on this page. */
+  tryHref?: string;
+}
+
+const { tryHref = "/#timing" } = Astro.props;
+const here = Astro.url.pathname;
+const links = [
+  { href: tryHref, label: "Try it" },
+  { href: "/report/", label: "Demo report" },
+  { href: "/guide/", label: "Guide" },
+  { href: "/faq/", label: "FAQ" },
+  { href: GITHUB, label: "GitHub" },
+];
+---
+
+<header class="tyo-bar">
+  <a href="/" class="tyo-brand">{NAME}</a>
+  <nav class="tyo-nav" aria-label="Site">
+    {links.map((n) => <a href={n.href} aria-current={n.href === here ? "page" : undefined}>{n.label}</a>)}
+    <a href={RELEASES} class="tyo-dl">Download</a>
+  </nav>
+</header>

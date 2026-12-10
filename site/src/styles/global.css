@@ -70,30 +70,6 @@
   @apply font-head font-bold tracking-[0.08em];
 }
 
-/* Rendered docs (docs/*.md). */
-@utility doc {
-  & h1 { @apply m-0 mb-6 text-[clamp(34px,5vw,52px)] leading-[1.05]; }
-  & h2 { @apply mt-16 mb-4 border-t border-line pt-8 text-[28px] leading-[1.15]; }
-  & h3 { @apply mt-10 mb-3 text-xl leading-tight; }
-  & h4 { @apply mt-8 mb-2 text-base; }
-  & p, & ul, & ol, & table, & pre, & blockquote { @apply my-4; }
-  & ul, & ol { @apply pl-6; }
-  & ul { @apply list-disc; }
-  & ol { @apply list-decimal; }
-  & li { @apply my-1.5; }
-  & li::marker { @apply text-faint; }
-  & img { @apply my-6 w-full border border-line; }
-  & em { @apply text-dim; }
-  & hr { @apply my-10 border-0 border-t border-line; }
-  & blockquote { @apply border-l-2 border-line pl-4 text-dim; }
-  & pre { @apply overflow-x-auto border-y border-line py-3 text-[13px] leading-normal; }
-  & pre code { @apply text-text; }
-  & table { @apply block w-full overflow-x-auto border-collapse text-sm; }
-  & th { @apply border-b border-line py-2 pr-4 text-left align-bottom font-semibold text-ink; }
-  & td { @apply border-b border-line py-2 pr-4 align-top; }
-  & :is(h1, h2, h3, h4)[id] { @apply scroll-mt-6; }
-}
-
 /* Numbers in the yellow of the numbered circles in the guide's pictures. */
 @utility counted-marker {
   & > li::before { @apply text-marker; }

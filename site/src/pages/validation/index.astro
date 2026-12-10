@@ -1,62 +1,66 @@
 ---
 import { getEntry } from "astro:content";
-import Base from "../../layouts/Base.astro";
+import Trails from "../../trails/Trails.astro";
+import Band from "../../trails/Band.astro";
+import Top from "../../trails/Top.astro";
+import Trail from "../../trails/Trail.astro";
 import { findings } from "../../lib/findings";
 import { WRONG_VERDICT } from "../../lib/credits";
 
-const list = "rule-list m-0 list-none p-0";
 const entry = await getEntry("docs", "validation");
 if (!entry?.body) throw new Error("docs/validation.md is missing");
 const rows = findings(entry.body);
+const pad = (n: number) => String(n).padStart(2, "0");
 ---
 
-<Base title="How it's checked · COPE" description="The panel's numbers, compared tick by tick with a separate demo reader.">
-  <article class="wrap max-w-[800px] pt-12 pb-20 md:pt-16">
-    <h1 class="m-0 mb-6 text-[clamp(34px,5vw,52px)] leading-[1.05]">How it's checked</h1>
-    <p class="mt-0 mb-8">Every number on the panel is compared, tick by tick, with a separate demo reader.</p>
-    <ul class={list}>
-      <li>15 demos: 5 HLTV, 5 matchmaking, 5 FACEIT.</li>
-      <li>217,102 ticks. All pass.</li>
-      <li>Shots are judged by the game's own record of each shot, stored in the demo.</li>
-      <li>{rows.length} findings so far, each with its numbers.</li>
-    </ul>
+<Trails title="How it's checked · COPE" description="The panel's numbers, compared tick by tick with a separate demo reader.">
+  <section class="tyo-sec" aria-labelledby="tyo-title">
+    <Top title="How it's checked" />
+    <div class="tyo-body">
+      <p class="tyo-check-lead">Every number on the panel is compared, tick by tick, with a separate demo reader.</p>
+      <dl class="tyo-facts tyo-facts-3">
+        <div>
+          <dt>15</dt>
+          <dd>demos: 5 HLTV, 5 matchmaking, 5 FACEIT</dd>
+        </div>
+        <div>
+          <dt>217,102</dt>
+          <dd>ticks. All pass.</dd>
+        </div>
+        <div>
+          <dt>{rows.length}</dt>
+          <dd>findings so far, each with its numbers</dd>
+        </div>
+      </dl>
+      <p class="tyo-check-note">Shots are judged by the game's own record of each shot, stored in the demo.</p>
+    </div>
+  </section>
 
-    <h2 class="mt-16 mb-4 border-t border-line pt-8 text-[28px] leading-[1.15]">Findings</h2>
-    <p class="mt-0 mb-6">
-      What we got wrong and fixed, what we learned about CS2, and what we added. Click one for its proof.
-    </p>
-    <table class="w-full border-collapse text-sm">
-      <thead>
-        <tr class="border-b border-line text-left text-ink">
-          <th class="py-2 pr-4 font-semibold">No.</th>
-          <th class="py-2 pr-4 font-semibold">Finding</th>
-          <th class="py-2 font-semibold">State</th>
-        </tr>
-      </thead>
-      <tbody>
+  <section class="tyo-sec" aria-labelledby="tyo-findings">
+    <Band id="tyo-findings" title="Findings" />
+    <div class="tyo-body">
+      <p class="tyo-find-lead">
+        What we got wrong and fixed, what we learned about CS2, and what we added. Click one for its proof.
+      </p>
+      <ol class="tyo-find">
         {
           rows.map((f) => (
-            <tr class="border-b border-line align-top">
-              <td class="py-2 pr-4 text-dim tabular-nums">
-                <a href={`/validation/full/#${f.anchor}`} class="text-dim">
-                  {f.number}
-                </a>
-              </td>
-              <td class="py-2 pr-4">
-                <a href={`/validation/full/#${f.anchor}`} class="no-underline hover:underline">
-                  {f.parts.map((part, i) => (i % 2 ? <code>{part}</code> : part))}
-                </a>
-              </td>
-              <td class="py-2 text-dim">{f.state}</td>
-            </tr>
+            <li>
+              <span class="tyo-find-n">{pad(f.number)}</span>
+              <span class="tyo-find-t">
+                <a href={`/validation/full/#${f.anchor}`}>{f.parts.map((part, i) => (i % 2 ? <code>{part}</code> : part))}</a>
+              </span>
+              <span class="tyo-find-s">{f.state}</span>
+            </li>
           ))
         }
-      </tbody>
-    </table>
-
-    <p class="mt-10 mb-0">
-      The panel got a shot wrong? <a href={WRONG_VERDICT}>Report it</a> with the demo and the tick.
-    </p>
-    <p class="mt-6 mb-0"><a href="/validation/full/">Full log</a></p>
-  </article>
-</Base>
+      </ol>
+      <p class="tyo-check-foot">
+        The panel got a shot wrong? <a href={WRONG_VERDICT}>Report it</a> with the demo and the tick.
+      </p>
+      <a href="/validation/full/" class="tyo-big-link">
+        <Trail text="Full log" class="tyo-big-word" /><span aria-hidden="true" class="tyo-arrow">→</span>
+      </a>
+    </div>
+  </section>
+</Trails>
