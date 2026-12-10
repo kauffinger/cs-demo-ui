@@ -246,6 +246,7 @@ Test runs that aren't a finding's proof.
 | [67](#67-a-shot-whose-tick-wasnt-read-is-not-a-death-tick-shot) | A shot on a skipped tick is not a death-tick shot | Fixed | `hud_fire_bullets.h` |
 | [68](#68-cs2-14201-needs-no-change) | CS2 1.42.0.1 needs no change | Checked | |
 | [69](#69-what-the-victims-screen-showed-of-the-killer) | What the victim's screen showed of the killer | Added | `hud_kills.h` |
+| [70](#70-on-cs2-14197-the-check-not-the-panel-fell-a-tick-behind) | The check, not the panel, a tick behind on 1.41.9.7 | Fixed | `tools/check_player_clock.py` |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -788,8 +789,9 @@ Added, 7 Nov 2026.
 - **Proof** (19 runs over 16 demos, DLL `4278B593`, [`tools/check_player_clock.py`](../tools/check_player_clock.py),
   `m4/player-clock/proof/final`): on all 53,228 rows the panel followed, speed, keys and ground are the reference's on
   the player's tick, and TAGGED on all 1,487 slowed ticks. At 1x the player's tick is the drawn position's on 92.4% of
-  29,884 moving rows, one past it on 7.0%. Offline the file's modifier equals the reference's on all 18,772,362 alive
-  ticks.
+  29,884 moving rows, one past it on 7.0%. On 1.41.9.7 and 1.42.0.1 it is the position's on its frame on 20,117 of
+  20,176, none off ([70](#70-on-cs2-14197-the-check-not-the-panel-fell-a-tick-behind)). Offline the file's modifier
+  equals the reference's on all 18,772,362 alive ticks.
 - **Live checks with TrueView on** fail where main's do (`m4/predict2`): `compare_reference.py` reads the tick on
   screen, which TrueView re-simulates.
 - **Open:** the graph shows a hit or a death up to the lead before the picture. At 2x the panel trails the picture: 2
@@ -1138,3 +1140,27 @@ Added, 10 Dec 2026.
   differed by at most 24 u/s in the 8 kills.
 - **Not covered:** the model's animation, which no demo records. The frame that showed the victim their death came
   later than the tick shown here. Demos without latency (the Nuke demo) show no line.
+
+### 70. On CS2 1.41.9.7 the check, not the panel, fell a tick behind
+
+Fixed, 10 Dec 2026.
+
+- **Problem:** on 1.41.9.7 and 1.42.0.1, `check_player_clock.py` put the panel a tick behind the drawn position on
+  17.6 to 20.5% of moving rows at 1x (FURIA vs NaVi Nuke from 80400, four runs). On 1.41.9.6 the same round read 93.3%
+  the same tick, 6.4% one past ([55](#55-the-panel-on-the-players-own-clock)).
+- **Cause:** the check compared two frames. The tick log is written on a demo tick's first frame; `hud-drawn.csv` has
+  one row per network tick, with the state of a later frame when the tick spans more than one. Since 1.41.9.7,
+  TrueView often runs the player a tick further on a later frame of the same tick: on 747 to 887 of about 4,160 rows,
+  against 2 of 4,162 on 1.41.9.6. On most of those, the first frame still has the snapshot's state: the player's own
+  time reads the tick shown, and the panel and the position stay on the tick before. The panel reads the player's time
+  every frame, so on the later frame it moves on with them.
+- **Proof** (`m4/player-clock-drift`; 13 runs on 1.41.9.7 and 1.42.0.1: Nuke 4, MM_2 6, Cache 3): on its own frame
+  (the tick log's `x`, `y`), the position is on the panel's tick on 20,117 of 20,176 moving rows, none a tick off. The
+  other 59 match no single reference tick: at 50 to 67 u/s TrueView's path is up to 0.35 u off the server's, or two
+  ticks share the spot. The rows the old check called behind are those where the drawn row's position isn't the tick
+  log's (654 of 654 in `changelog-v2/val1`). Where the drawn row is the tick log's own frame (656 one-frame ticks
+  there), the body as drawn lies between the panel's tick and the one before on all.
+- **Fix:** the picture line compares the panel with the tick log's own position and no longer reads `hud-drawn.csv`
+  ([`tools/check_player_clock.py`](../tools/check_player_clock.py)). On 55's 16 runs at 1x (1.41.9.6) it reads as
+  before: the same tick on 92.4% of 29,889 moving rows, one past on 7.0%.
+- **Not logged:** the panel on a tick's later frames: the tick log has only the first.

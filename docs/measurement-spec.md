@@ -20,7 +20,7 @@ What each panel value means, its source, check and tolerance. How the checks run
 - The panel, graph, keys and shot row follow it, with the history file's values, once the file lines up and TrueView has run the player ahead on 4 ticks on screen in a row (finding 55). Otherwise they're on the tick on screen.
 - While following, the file feeds the graph tick by tick ([`HudFileFollower`](../plugin/cs2-server-plugin/hud_history_store.h)). A gap in the file up to 8 ticks carries the tick before's state on, without its shots and hit; a longer one ends the life. The panel holds the life's last tick until the picture shows the death. A jump over 64 ticks starts over.
 - Once TrueView runs the player ahead, frames whose tick on screen came from that player's own time don't count toward the lead the history file lines up by.
-- The log's `panel_*` columns hold what the panel shows while it follows; the other columns, word and texts included, stay on the tick on screen. `tools/check_player_clock.py` checks the `panel_*` columns against the reference and the drawn position.
+- The log's `panel_*` columns hold what the panel shows while it follows; the other columns, word and texts included, stay on the tick on screen. `tools/check_player_clock.py` checks the `panel_*` columns against the reference and the player's position on the same frame.
 
 ## What the panel shows
 

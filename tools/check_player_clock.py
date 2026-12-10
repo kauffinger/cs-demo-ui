@@ -1,10 +1,14 @@
+"""check_player_clock.py <reference.csv> <hud-ticks csv> [<shots.csv> [<frames csv>]] [--off <hud-ticks csv>]
+
+"picture" puts the panel's tick against the player's position on the same frame (the log's x, y). hud-drawn.csv can't:
+it has one row per network tick, often from a later frame than the log's (finding 70).
+"""
 import collections
 import csv
 import math
 import sys
 
 SLOWED_TOLERANCE = 0.0002
-NEW_PASS_FRAME_GAP = 30
 Death = collections.namedtuple("Death", "first_dead_tick last_alive_tick")
 
 
@@ -47,13 +51,6 @@ def main():
     ref = load_reference(sys.argv[1])
     with open(sys.argv[2], newline="", encoding="utf-8", errors="replace") as f:
         all_rows = list(csv.DictReader(f))
-    seen = collections.Counter()
-    for r in all_rows:
-        r["pass"] = 0
-        if r["paused"] == "0" and r["skipping"] == "0":
-            key = (r["steamid"], r["demo_tick"])
-            r["pass"] = seen[key]
-            seen[key] += 1
     rows = [r for r in all_rows
             if r["paused"] == "0" and r["skipping"] == "0" and r["alive"] == "1" and r["keys_tick"] not in ("", "-1")]
     deaths = collections.defaultdict(list)
@@ -127,18 +124,17 @@ def main():
     if checks["no reference"]:
         print(f"values      {checks['no reference']} rows without a reference tick")
 
+    check_picture(ref, following, live_d)
     if len(sys.argv) > 3:
-        check_picture(ref, following, sys.argv[3], live_d)
+        check_bursts(following, sys.argv[3], live_d)
     if len(sys.argv) > 4:
-        check_bursts(following, sys.argv[4], live_d)
-    if len(sys.argv) > 5:
-        check_glide(sys.argv[5])
+        check_glide(sys.argv[4])
     if off_path:
-        check_off(following, off_path, sys.argv[3] if len(sys.argv) > 3 else None)
+        check_off(following, off_path)
     return 0
 
 
-def check_off(following, off_path, drawn_path):
+def check_off(following, off_path):
     off = {}
     with open(off_path, newline="", encoding="utf-8", errors="replace") as f:
         for r in csv.DictReader(f):
@@ -182,28 +178,22 @@ def check_off(following, off_path, drawn_path):
     print(f"off bursts  {len(on_bursts)} with TrueView, {len(off_bursts)} without; {len(both)} in both, {same} with the "
           f"same verdict")
 
-    if not drawn_path:
-        return
     path = collections.defaultdict(dict)
     for (steamid, tick), o in off.items():
         path[steamid][tick] = (float(o["x"]), float(o["y"]))
-    passes = drawn_passes(drawn_path)
     pictured = collections.Counter()
     for r in following:
-        d = frame_of(passes, r)
-        if d is None:
-            continue
         p = r["shown"]
         o = off.get((r["steamid"], p))
         if o is None or float(o["speed"]) < 50:
             continue
-        x, y = float(d["start_x"]), float(d["start_y"])
+        x, y = float(r["x"]), float(r["y"])
         hit = [k for k in range(-12, 13) if (q := path[r["steamid"]].get(p + k)) and abs(q[0] - x) < .01 and
                abs(q[1] - y) < .01]
         pictured[-hit[0] if len(hit) == 1 else "unmatched"] += 1
     total = sum(pictured.values())
     if total:
-        print(f"off picture {total} moving rows, panel tick less the drawn position's: " +
+        print(f"off picture {total} moving rows, panel tick less the position on its frame: " +
               ", ".join(f"{k}: {100 * n / total:.1f}%" for k, n in pictured.most_common(6)))
 
 
@@ -235,46 +225,21 @@ def check_bursts(following, shots_path, live_d):
     print(f"bursts      {on_shot} of {len(bursts)} shot-row bursts start on a reference shot of the player")
 
 
-def drawn_passes(drawn_path):
-    passes = collections.defaultdict(list)
-    last_frame = {}
-    with open(drawn_path, newline="", encoding="utf-8", errors="replace") as f:
-        for r in csv.DictReader(f):
-            if r["paused"] != "0" or r["skipping"] != "0":
-                continue
-            key, frame = (r["steamid"], int(r["demo_tick"])), int(r["frame"])
-            if key not in last_frame or frame - last_frame[key] > NEW_PASS_FRAME_GAP:
-                passes[key].append(None)
-            last_frame[key] = frame
-            if passes[key][-1] is None and r["start_shown_tick"] not in ("", "-1"):
-                passes[key][-1] = r
-    return passes
-
-
-def frame_of(passes, row):
-    frames = passes.get((row["steamid"], int(row["demo_tick"])), [])
-    return frames[row["pass"]] if row["pass"] < len(frames) else None
-
-
-def check_picture(ref, following, drawn_path, live_d):
-    passes = drawn_passes(drawn_path)
+def check_picture(ref, following, live_d):
     pictured = collections.Counter()
     for row in following:
-        d = frame_of(passes, row)
-        if d is None:
-            continue
         panel_ref = row["shown"] + live_d
         here = ref.get((row["steamid"], panel_ref))
         if here is None or speed_of(here) < 50:
             continue
-        x, y = float(d["start_x"]), float(d["start_y"])
+        x, y = float(row["x"]), float(row["y"])
         hit = [k for k in range(-12, 13)
                if (p := ref.get((row["steamid"], panel_ref + k))) and abs(float(p["x"]) - x) < .01
                and abs(float(p["y"]) - y) < .01]
         pictured[hit[0] if len(hit) == 1 else "unmatched"] += 1
     total = sum(pictured.values())
     if total:
-        print(f"picture     {total} moving rows, panel tick less the predicted position's: " +
+        print(f"picture     {total} moving rows, panel tick less the position on its frame: " +
               ", ".join(f"{-k if isinstance(k, int) else k}: {100 * n / total:.1f}%" for k, n in pictured.most_common(6)))
 
 
