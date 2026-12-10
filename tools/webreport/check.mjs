@@ -241,7 +241,9 @@ async function inBrowser(native) {
       } else {
         await page.waitForSelector('[data-report="ready"], [data-report="error"]', { timeout: 0 });
         clearInterval(sampler);
-        console.log(`  ready after ${seconds(started)} s`);
+        // The page's own time; the wait also covers Playwright handing the file over.
+        const read = (await page.$('[data-report="read"]')) ? (await page.textContent('[data-report="read"]')).trim() : "";
+        console.log(`  ready after ${seconds(started)} s  (${read})`);
         if (await page.$('[data-report="error"]')) {
           compare("page", false, await page.textContent('[data-report="error"]'));
         } else {

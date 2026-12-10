@@ -336,7 +336,7 @@ export default function Report() {
 
       {state.step === "ready" && demo && (
         <section className="mt-8" data-report="ready">
-          <p className="m-0 text-sm text-dim tabular-nums">
+          <p className="m-0 text-sm text-dim tabular-nums" data-report="read">
             {state.name} · {demo.map} · read in {state.seconds.toFixed(1)} s
           </p>
           {state.isCutShort && <p className="mt-2 mb-0 text-sm text-dim">The demo ends abruptly. This covers what's in it.</p>}
