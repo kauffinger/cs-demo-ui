@@ -91,9 +91,22 @@ async function startServer() {
 
 // ---- Playwright helpers
 
-// Waits that hold nothing: page.waitForSelector() returns an element handle, and an undisposed handle keeps its
-// element, and the detached tree around it, alive in the page. That once showed up here as a DOM-node "leak".
-const waitFor = (page, selector, opts) => page.locator(selector).first().waitFor(opts);
+// Waits that hold nothing. page.waitForSelector() returns an element handle, and a locator's waitFor() that times out
+// leaves one behind; an undisposed handle keeps its element, and the detached tree around it, alive in the page. Both
+// once showed up here as a DOM-node "leak". These waits return only booleans, and poll on a timer, not on animation
+// frames, which a page that has stopped drawing doesn't have. state: visible (default), attached, detached.
+const waitFor = (page, selector, { state = "visible", timeout } = {}) =>
+  until(
+    page,
+    ([s, st]) => {
+      const el = document.querySelector(s);
+      if (st === "detached") return !el;
+      if (st === "attached") return !!el;
+      return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+    },
+    [selector, state],
+    { polling: 100, ...(timeout === undefined ? {} : { timeout }) },
+  );
 async function until(page, fn, arg, opts) {
   await (await page.waitForFunction(fn, arg, opts)).dispose();
 }
