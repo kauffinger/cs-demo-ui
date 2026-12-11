@@ -63,6 +63,10 @@ const weaponName = (weapon: string) => weapon.replace(/^weapon_/, "").replace(/_
 
 // Graph layout in CSS pixels: drawn at its real width, so its text keeps its size on a phone.
 const MAX_W = 640;
+// The ticks around a shot that report.cpp sends (kReportGraphTicksBefore and After). The axis always spans them, so
+// the shot sits at the same place in every graph, also where the demo starts or ends inside them.
+const BEFORE = 64;
+const AFTER = 40;
 const L = 34;
 const R = 10;
 const TOP = 12;
@@ -88,9 +92,9 @@ function ShotGraph({ shot, demo, width: W }: { shot: Shot; demo: Demo; width: nu
   const count = graph.speed.length;
   const last = graph.from + count - 1;
   const top = Math.max(260, shot.line * 1.2, ...graph.speed.map((s) => s ?? 0));
-  const x = (tick: number) => L + ((tick - graph.from) / Math.max(1, last - graph.from)) * (W - L - R);
+  const x = (tick: number) => L + ((tick - shot.tick + BEFORE) / (BEFORE + AFTER)) * (W - L - R);
   const y = (speed: number) => BASE - (speed / top) * (BASE - TOP);
-  const tickWidth = (W - L - R) / Math.max(1, last - graph.from);
+  const tickWidth = (W - L - R) / (BEFORE + AFTER);
   const ly = y(shot.line);
 
   let path = "";
@@ -157,7 +161,7 @@ function ShotGraph({ shot, demo, width: W }: { shot: Shot; demo: Demo; width: nu
         </g>
       ))}
       {marks
-        .filter(([tick]) => tick >= graph.from && tick <= last)
+        .filter(([tick]) => tick >= shot.tick - BEFORE && tick <= shot.tick + AFTER)
         .map(([tick, text]) => (
           <text key={text} x={x(tick)} y={AXIS_Y} textAnchor="middle" className={label}>
             {text}
