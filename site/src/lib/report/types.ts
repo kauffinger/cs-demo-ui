@@ -28,6 +28,9 @@ export interface Graph {
 export interface Shot {
   tick: number;
   weapon: string;
+  // 0 and "" when the kills don't prove them.
+  round: number;
+  round_clock: string;
   in_match: number;
   verdict: "accurate" | "moving" | "in_air" | "unknown" | "borderline" | "recovering";
   until_accurate: number;

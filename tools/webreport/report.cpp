@@ -1,11 +1,14 @@
 // What the site's report page shows, as JSON, from a history file. No rule lives here: the bursts are the plugin's
-// (hud_shot_index), the bad shots in duels the panel's (hud_kills), the counts and lines the launcher's (summary).
+// (hud_shot_index), the bad shots in duels the panel's (hud_kills), the counts and lines the launcher's (summary). Only
+// the shots' rounds are the report's own, from the kills.
 #include "report.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
+#include <cstdint>
 #include <cstdio>
+#include <map>
 
 #include "hud_history_store.h"
 #include "hud_input_bits.h"
@@ -98,6 +101,103 @@ void AddSummary(std::string* out, const DemoSummary& s) {
         s.recovering, s.atLimit, s.unknown, s.holding, s.gliding, s.counterStrafing, s.medianCounterStrafingMs);
 }
 
+// A round as its kills show it. Each kill holds its round's number and the seconds since its freeze time ended.
+struct KillRound {
+    int start = 0;   // the tick its freeze time ended
+    int number = 0;  // 0 when the kills don't prove it
+    int lastKill = 0;
+    int firstKillAfterPlant = INT32_MAX;
+    int lastKillBeforePlant = -1;
+    float roundTime = -1.f;
+};
+
+// The game counts a round as played when it ends, so a kill after the end carries the next round's number. A round's
+// number is proven by kills with both numbers (the lower one), or by a kill that can't come after the end: an enemy
+// killed before a plant, with time left.
+std::vector<KillRound> KillRounds(const HudHistoryFile& file) {
+    struct Kills {
+        KillRound round;
+        int lowest = INT32_MAX;
+        int highest = 0;
+        int provenLowest = INT32_MAX;
+        int provenHighest = 0;
+    };
+    float interval = file.TickInterval();
+    std::map<int, Kills> byStart;
+    for (const HudFileKill& kill : file.Kills()) {
+        if ((kill.flags & kHudKillInMatch) == 0 || kill.round <= 0 || !(kill.roundSeconds >= 0.f) ||
+            !(interval > 0.f)) {
+            continue;
+        }
+        int start = kill.tick - (int)std::lround(kill.roundSeconds / interval);
+        Kills& k = byStart[start];
+        k.round.start = start;
+        k.round.lastKill = std::max(k.round.lastKill, kill.tick);
+        if ((kill.flags & kHudKillAfterPlant) != 0) {
+            k.round.firstKillAfterPlant = std::min(k.round.firstKillAfterPlant, kill.tick);
+        } else {
+            k.round.lastKillBeforePlant = std::max(k.round.lastKillBeforePlant, kill.tick);
+        }
+        if (kill.roundTimeSeconds > 0.f) {
+            k.round.roundTime = kill.roundTimeSeconds;
+        }
+        k.lowest = std::min(k.lowest, kill.round);
+        k.highest = std::max(k.highest, kill.round);
+        bool isBeforeEnd = kill.killer >= 0 && kill.killer != kill.victim &&
+                           (kill.flags & (kHudKillTeamKill | kHudKillAfterPlant)) == 0 && kill.roundTimeSeconds > 0.f &&
+                           kill.roundSeconds < kill.roundTimeSeconds;
+        if (isBeforeEnd) {
+            k.provenLowest = std::min(k.provenLowest, kill.round);
+            k.provenHighest = std::max(k.provenHighest, kill.round);
+        }
+    }
+    std::vector<KillRound> rounds;
+    for (auto& [start, k] : byStart) {
+        bool isProven = k.provenHighest > 0;
+        bool isConsistent =
+            k.highest - k.lowest <= 1 && (!isProven || (k.provenLowest == k.lowest && k.provenHighest == k.lowest));
+        if (isConsistent && (isProven || k.highest == k.lowest + 1)) {
+            k.round.number = k.lowest;
+        }
+        rounds.push_back(k.round);
+    }
+    return rounds;
+}
+
+// A shot's round: the one whose freeze time ended last before it, when a kill of that round came after the shot or
+// the next round is the next number. The clock as the game shows it, when the kills prove whether the bomb was
+// planted.
+struct ShotRound {
+    int number = 0;
+    char clock[16] = "";
+};
+
+ShotRound ShotRoundAt(const std::vector<KillRound>& rounds, int tick, float interval) {
+    ShotRound out;
+    auto next = std::upper_bound(rounds.begin(), rounds.end(), tick,
+                                 [](int t, const KillRound& round) { return t < round.start; });
+    if (next == rounds.begin()) {
+        return out;
+    }
+    const KillRound& round = *(next - 1);
+    bool isInside = tick <= round.lastKill || (next != rounds.end() && next->number == round.number + 1);
+    if (round.number == 0 || !isInside) {
+        return out;
+    }
+    out.number = round.number;
+    if (tick >= round.firstKillAfterPlant) {
+        HudFileKill planted;
+        planted.flags = kHudKillAfterPlant;
+        HudFormatRoundClock(planted, out.clock, sizeof(out.clock));
+    } else if (tick <= round.lastKillBeforePlant) {
+        HudFileKill at;
+        at.roundSeconds = (float)(tick - round.start) * interval;
+        at.roundTimeSeconds = round.roundTime;
+        HudFormatRoundClock(at, out.clock, sizeof(out.clock));
+    }
+    return out;
+}
+
 }  // namespace
 
 std::string ReportDemoJson(const HudHistoryFile& file) {
@@ -136,6 +236,7 @@ std::string ReportPlayerJson(const HudHistoryFile& file, int player) {
     DemoSummary summary = SummarizeBursts(bursts, interval);
     std::vector<int> duel = HudDuelBadShotTicks(bursts, file.Kills(), player, interval);
     const std::string& name = file.PlayerName(player);
+    std::vector<KillRound> rounds = KillRounds(file);
 
     std::string out = "{\"summary\":";
     AddSummary(&out, summary);
@@ -159,6 +260,8 @@ std::string ReportPlayerJson(const HudHistoryFile& file, int player) {
         HudFormatShotTiming(b, interval, timing, sizeof(timing));
         Add(&out, "%s{\"tick\":%d,\"item_def\":%u,\"weapon\":", isFirst ? "" : ",", b.tick, (unsigned)b.itemDef);
         AddString(&out, weapon != nullptr ? weapon->className : "");
+        ShotRound round = b.isInMatch ? ShotRoundAt(rounds, b.tick, interval) : ShotRound{};
+        Add(&out, ",\"round\":%d,\"round_clock\":\"%s\"", round.number, round.clock);
         Add(&out,
             ",\"in_match\":%d,\"verdict\":\"%s\",\"source\":\"%s\",\"cause\":\"%s\",\"cause_ticks\":%d,\"shots\":%d,"
             "\"punched\":%d,\"punch_deg\":\"%.4f\",\"accurate_before\":%d,\"until_accurate\":%d,",

@@ -54,10 +54,8 @@ type State =
 
 const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
 
-function clock(shot: Shot, demo: Demo) {
-  const seconds = Math.max(0, Math.floor((shot.tick - demo.first_tick) * demo.tick_interval));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
+// As the panel's kill list writes it: "R7 1:23", "R7 bomb". Nothing when the kills don't prove the round.
+const roundOf = (shot: Shot) => (shot.round > 0 ? `R${shot.round}${shot.round_clock ? ` ${shot.round_clock}` : ""} · ` : "");
 
 const weaponName = (weapon: string) => weapon.replace(/^weapon_/, "").replace(/_/g, " ");
 
@@ -248,7 +246,8 @@ function Player({ report, demo }: { report: PlayerReport; demo: Demo }) {
                   {shot.timing}
                 </p>
                 <p className="tyo-rep-where">
-                  {clock(shot, demo)} · tick {shot.tick} · {weaponName(shot.weapon)} · {Math.round(shot.speed)} u/s, limit {Math.round(shot.line)}
+                  {roundOf(shot)}
+                  {weaponName(shot.weapon)} · {Math.round(shot.speed)} u/s, limit {Math.round(shot.line)}
                   {shot.in_duel === 1 ? " · duel" : ""}
                 </p>
               </div>
