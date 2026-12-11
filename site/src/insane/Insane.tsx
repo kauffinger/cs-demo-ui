@@ -6,6 +6,7 @@ import type { AudioEngine, CardDef, SceneHandle, Stage } from "./contract";
 import Console from "./Console";
 import Crosshair from "./Crosshair";
 import { MEANING, NAME, VIDEO, VIDEO_BY } from "../lib/credits";
+import { local, session } from "../lib/storage";
 import { DEFAULT_SENSITIVITY, HIT_DAMAGE, MAX_SENSITIVITY, MIN_SENSITIVITY, RoundGame } from "./round/game";
 import type { FirstShot } from "./round/game";
 import RoundHud from "./round/RoundHud";
@@ -100,7 +101,7 @@ export default function Insane() {
 function Live({ onPlain }: { onPlain: () => void }) {
   const reduced = useRef(prefersReducedMotion());
   const startRevealed = useRef(
-    ROUND || reduced.current || location.hash.length > 1 || sessionStorage.getItem("csdu-intro") === "seen",
+    ROUND || reduced.current || location.hash.length > 1 || session.get("csdu-intro") === "seen",
   );
   const [stage, setStageState] = useState<Stage>(startRevealed.current ? "reveal" : "dark");
   const stageRef = useRef<Stage>(stage);
@@ -157,7 +158,7 @@ function Live({ onPlain }: { onPlain: () => void }) {
   const raw = useRef(false);
   const [rawShown, setRawShown] = useState<boolean | null>(null);
   const [rawWanted, setRawWanted] = useState(() => {
-    const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(RAW_KEY);
+    const saved = local.get(RAW_KEY);
     return saved === null ? !MAC : saved === "1";
   });
   const rawWantedRef = useRef(rawWanted);
@@ -192,7 +193,7 @@ function Live({ onPlain }: { onPlain: () => void }) {
       },
       beep: () => audio.current?.beep(),
     });
-    const saved = Number(localStorage.getItem(SENSITIVITY_KEY));
+    const saved = Number(local.get(SENSITIVITY_KEY));
     game.current.sensitivity = saved > 0 ? saved : DEFAULT_SENSITIVITY;
   }
 
@@ -201,7 +202,7 @@ function Live({ onPlain }: { onPlain: () => void }) {
     setStageState(next);
     scene.current?.setStage(next);
     audio.current?.ambient(next);
-    if (next === "reveal") sessionStorage.setItem("csdu-intro", "seen");
+    if (next === "reveal") session.set("csdu-intro", "seen");
   }, []);
 
   // Sound: created at once, unlocked by the first gesture.
@@ -449,10 +450,10 @@ function Live({ onPlain }: { onPlain: () => void }) {
       postureLeft.current = POSTURE_MS;
       return;
     }
-    if (hidden || sessionStorage.getItem("cope-posture")) return;
+    if (hidden || session.get("cope-posture")) return;
     const from = performance.now();
     const timer = window.setTimeout(() => {
-      sessionStorage.setItem("cope-posture", "done");
+      session.set("cope-posture", "done");
       postureCheck();
     }, postureLeft.current);
     return () => {
@@ -600,7 +601,7 @@ function Live({ onPlain }: { onPlain: () => void }) {
   const changeRaw = useCallback((on: boolean) => {
     rawWantedRef.current = on;
     setRawWanted(on);
-    localStorage.setItem(RAW_KEY, on ? "1" : "0");
+    local.set(RAW_KEY, on ? "1" : "0");
   }, []);
 
   const changeSensitivity = useCallback((v: number) => {
@@ -608,7 +609,7 @@ function Live({ onPlain }: { onPlain: () => void }) {
     if (!g) return;
     g.sensitivity = v;
     setSensitivity(v);
-    localStorage.setItem(SENSITIVITY_KEY, String(v));
+    local.set(SENSITIVITY_KEY, String(v));
   }, []);
 
   const startRound = useCallback(() => {
@@ -1000,7 +1001,7 @@ function Live({ onPlain }: { onPlain: () => void }) {
             startRound();
             return ["You died. New round."];
           }
-          sessionStorage.removeItem("csdu-intro");
+          session.remove("csdu-intro");
           setConsoleOpen(false);
           window.scrollTo(0, 0);
           setScore({ hit: 0, shots: 0 });
