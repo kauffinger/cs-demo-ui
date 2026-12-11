@@ -129,7 +129,9 @@ function wasiSdk() {
     fs.rmSync(archive);
     throw new Error(`${name}.tar.gz has SHA-256 ${got}, not ${expected}`);
   }
-  run("tar", ["-xzf", archive, "-C", tools]);
+  // Windows' own tar: Git Bash's GNU tar, if first on the PATH, takes the "C:" of a path for a remote host.
+  const tar = os.platform() === "win32" ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+  run(tar, ["-xzf", archive, "-C", tools]);
   fs.rmSync(archive);
   if (!fs.existsSync(clang)) throw new Error(`${clang} isn't in the archive`);
   return clang;
