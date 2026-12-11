@@ -52,7 +52,6 @@ export function start() {
   const plateCap = $<HTMLElement>("[data-you-cap]");
   const stamp = $<HTMLElement>(".tyo-stamp")!;
   const hit = $<HTMLElement>(".tyo-hit")!;
-  const bands = Array.from(document.querySelectorAll<HTMLElement>(".tyo-band"));
 
   const css = getComputedStyle(document.body);
   const colour = (name: string) => css.getPropertyValue(name).trim();
@@ -106,12 +105,12 @@ export function start() {
 
   // ---- the band where you stopped ----
   // The heading on screen nearest the reading line, a third of the way down; none if no heading is in view, since a
-  // lock you can't see says nothing.
+  // lock you can't see says nothing. Looked up at each lock: the report page draws its band once a demo is read.
   const bandAt = () => {
     const line = innerHeight * 0.35;
     let found: HTMLElement | null = null;
     let nearest = Infinity;
-    for (const band of bands) {
+    for (const band of document.querySelectorAll<HTMLElement>(".tyo-band")) {
       const r = band.querySelector(".tyo-h")!.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight * 0.85) continue;
       const d = Math.abs((r.top + r.bottom) / 2 - line);

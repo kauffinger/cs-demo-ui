@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import type { Demo, FromWorker, PlayerReport, Shot, ToWorker } from "../lib/report/types";
+import { bandLen } from "../trails/band-len.mjs";
 
 // The panel's colours (hud_panel_model.h).
 const INK = "#f2f2f2";
@@ -9,10 +10,41 @@ const BAD = "#ef4b3f";
 
 // The panel's words for a bad shot (hud_panel_model.cpp).
 const VERDICT: Record<string, [string, string]> = {
-  moving: ["MOVING", "text-warn"],
-  recovering: ["RECOVERING", "text-warn"],
-  in_air: ["IN AIR", "text-bad"],
+  moving: ["MOVING", "tyo-warn"],
+  recovering: ["RECOVERING", "tyo-warn"],
+  in_air: ["IN AIR", "tyo-bad"],
 };
+
+// A word with its trail, as src/trails/Trail.astro draws it: four copies behind it, moved by the page's scroll.
+// `field` names the word itself for tools/webreport/check.mjs, without the copies.
+function Trail({ text, as: Tag = "span", id, className = "", field }: { text: string; as?: "span" | "h2"; id?: string; className?: string; field?: string }) {
+  return (
+    <Tag id={id} className={`tyo-tr ${className}`}>
+      <span className="tyo-gh" aria-hidden="true">
+        {[4, 3, 2, 1].map((k) => (
+          <span key={k} className={`tyo-g tyo-g${k}`}>
+            {text}
+          </span>
+        ))}
+      </span>
+      <span className="tyo-tx" data-report={field}>
+        {text}
+      </span>
+    </Tag>
+  );
+}
+
+// A section's heading band, as src/trails/Band.astro draws it. The page's script finds it when it locks a band.
+function Band({ id, title }: { id: string; title: string }) {
+  return (
+    <div className="tyo-band" data-band={title}>
+      <p className="tyo-meta" aria-hidden="true">
+        <span className="tyo-you" />
+      </p>
+      <Trail as="h2" id={id} text={title} className={`tyo-h tyo-len-${bandLen(title)}`} />
+    </div>
+  );
+}
 
 type State =
   | { step: "idle" }
@@ -47,7 +79,7 @@ const LANES: [string, (keys: number, ground: number) => boolean][] = [
 ];
 const AXIS_Y = LANE_Y + LANES.length * LANE_STEP + 12;
 const H = AXIS_Y + 4;
-const label = "font-head font-semibold text-[11px] tracking-[0.06em] fill-faint";
+const label = "tyo-rep-lbl";
 
 function ShotGraph({ shot, demo, width: W }: { shot: Shot; demo: Demo; width: number }) {
   const clip = useId().replace(/:/g, "");
@@ -97,7 +129,7 @@ function ShotGraph({ shot, demo, width: W }: { shot: Shot; demo: Demo; width: nu
   const stop = shot.until_accurate > 0 ? shot.tick + shot.until_accurate : -1;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="mt-2 block" role="img" aria-label={`Speed around the shot: ${shot.timing || shot.verdict}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="tyo-rep-svg" role="img" aria-label={`Speed around the shot: ${shot.timing || shot.verdict}`}>
       <defs>
         <clipPath id={`${clip}-under`}>
           <rect x={0} y={ly} width={W} height={BASE + 4 - ly} />
@@ -131,7 +163,7 @@ function ShotGraph({ shot, demo, width: W }: { shot: Shot; demo: Demo; width: nu
             {text}
           </text>
         ))}
-      <text x={sx} y={AXIS_Y} textAnchor="middle" className={`${label} fill-dim`}>
+      <text x={sx} y={AXIS_Y} textAnchor="middle" className={`${label} is-shot`}>
         shot
       </text>
       <line x1={sx} x2={sx} y1={TOP - 6} y2={LANE_Y + LANES.length * LANE_STEP - 4} stroke="rgba(255,255,255,0.3)" />
@@ -151,14 +183,18 @@ function Player({ report, demo }: { report: PlayerReport; demo: Demo }) {
   useEffect(() => {
     const element = list.current;
     if (!element) return;
-    const measure = () => setWidth(Math.min(MAX_W, Math.max(280, Math.floor(element.getBoundingClientRect().width))));
+    // The graphs' column: the same width in every row. The list's own size changes with the filter and the page.
+    const measure = () => {
+      const column = element.querySelector(".tyo-rep-graph") ?? element;
+      setWidth(Math.min(MAX_W, Math.max(280, Math.floor(column.getBoundingClientRect().width))));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
   if (report.lines.length === 0) {
-    return <p className="mt-8 mb-0">No first shots of this player in the demo's match.</p>;
+    return <p className="tyo-rep-none tyo-rep-gap">No first shots of this player in the demo's match.</p>;
   }
   const bad = report.shots.filter((shot) => shot.bad === 1 && shot.in_match === 1);
   const inDuels = bad.filter((shot) => shot.in_duel === 1).length;
@@ -166,50 +202,55 @@ function Player({ report, demo }: { report: PlayerReport; demo: Demo }) {
   const { accurate, first_shots: firstShots, tagged } = report.summary;
   return (
     <>
-      <p className="mt-10 mb-0 flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        <span className="font-head text-[clamp(56px,9vw,88px)] leading-none font-bold text-ink tabular-nums" data-report="percent">
-          {report.percent}%
-        </span>
-        <span className="text-dim" data-report="score">
-          {accurate} of {firstShots} first shots accurate{tagged > 0 ? `, ${tagged} of them tagged` : ""}
-        </span>
-      </p>
-      <p className="mt-4 mb-0" data-report="breakdown">
-        {report.breakdown}.
-      </p>
+      <div className="tyo-rep-score">
+        <p className="tyo-rep-pct">
+          <Trail text={`${report.percent}%`} field="percent" />
+        </p>
+        <div className="tyo-rep-sum">
+          <p className="tyo-rep-of" data-report="score">
+            {accurate} of {firstShots} first shots accurate{tagged > 0 ? `, ${tagged} of them tagged` : ""}
+          </p>
+          <p className="tyo-rep-split" data-report="breakdown">
+            {report.breakdown}.
+          </p>
+        </div>
+      </div>
       {report.practise && (
-        <p className="mt-4 mb-0 border-l-2 border-warn pl-4 text-ink" data-report="practise">
+        <p className="tyo-rep-practise" data-report="practise">
           {report.practise}
         </p>
       )}
 
-      <h2 className="mt-14 mb-2 border-t border-line pt-8 text-[24px] leading-[1.2]">Bad first shots</h2>
-      <p className="m-0 text-sm text-dim">
-        {bad.length} in the match. {inDuels} in duels: with a rifle or the Deagle, in the 2 s before a kill or a death.{" "}
-        <label className="cursor-pointer whitespace-nowrap text-text">
-          <input type="checkbox" checked={duelsOnly} onChange={(e) => setDuelsOnly(e.target.checked)} className="mr-1.5 align-[-1px] accent-[#f2f2f2]" />
+      <Band id="tyo-bad" title="Bad first shots" />
+      <div className="tyo-rep-filter">
+        <p>
+          {bad.length} in the match. {inDuels} in duels: with a rifle or the Deagle, in the 2 s before a kill or a death.
+        </p>
+        <label className="tyo-rep-check">
+          <input type="checkbox" checked={duelsOnly} onChange={(e) => setDuelsOnly(e.target.checked)} />
           Duels only
         </label>
-      </p>
-      <ol ref={list} className="m-0 list-none p-0">
+      </div>
+      <ol ref={list} className="tyo-rep-shots">
         {shown.map((shot) => {
-          const [word, tone] = VERDICT[shot.verdict] ?? [shot.verdict, "text-dim"];
+          const [word, tone] = VERDICT[shot.verdict] ?? [shot.verdict, ""];
           return (
-            <li key={shot.tick} className="border-b border-line py-5" data-report="shot" data-tick={shot.tick}>
-              <p className="m-0 flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums">
-                <span className={`font-head font-bold tracking-[0.12em] ${tone}`} data-report="verdict">
+            <li key={shot.tick} data-report="shot" data-tick={shot.tick}>
+              <div>
+                <p className={`tyo-rep-verdict ${tone}`} data-report="verdict">
                   {word}
-                </span>
-                <span className="text-ink" data-report="timing">
+                </p>
+                <p className="tyo-rep-timing" data-report="timing">
                   {shot.timing}
-                </span>
-                <span className="text-sm text-dim">
-                  {clock(shot, demo)} · tick {shot.tick} · <span className="uppercase">{weaponName(shot.weapon)}</span> · {Math.round(shot.speed)} u/s, limit{" "}
-                  {Math.round(shot.line)}
+                </p>
+                <p className="tyo-rep-where">
+                  {clock(shot, demo)} · tick {shot.tick} · {weaponName(shot.weapon)} · {Math.round(shot.speed)} u/s, limit {Math.round(shot.line)}
                   {shot.in_duel === 1 ? " · duel" : ""}
-                </span>
-              </p>
-              <ShotGraph shot={shot} demo={demo} width={width} />
+                </p>
+              </div>
+              <div className="tyo-rep-graph">
+                <ShotGraph shot={shot} demo={demo} width={width} />
+              </div>
             </li>
           );
         })}
@@ -284,74 +325,64 @@ export default function Report() {
         }}
         onDragLeave={() => setIsOver(false)}
         onDrop={onDrop}
-        className={`border-y py-8 ${isOver ? "border-ink" : "border-line"}`}
+        className={`tyo-drop${isOver ? " is-over" : ""}`}
       >
-        <p className="m-0 text-ink">
+        <p className="tyo-drop-lead">
           Drop a CS2 demo here, or{" "}
-          <button
-            type="button"
-            disabled={isReading}
-            onClick={() => input.current?.click()}
-            className="cursor-pointer border-0 border-b border-faint bg-transparent p-0 pb-[3px] font-semibold text-ink hover:border-ink disabled:cursor-default disabled:text-dim"
-          >
+          <button type="button" disabled={isReading} onClick={() => input.current?.click()} className="tyo-drop-pick">
             choose a file
           </button>
           .
         </p>
-        <p className="mt-2 mb-0 text-sm text-dim">
-          The demo is read in this browser tab. Nothing is uploaded.
-        </p>
+        <p className="tyo-drop-note">The demo is read in this browser tab. Nothing is uploaded.</p>
         <input
           ref={input}
           type="file"
           accept=".dem"
-          className="hidden"
+          hidden
           data-report="file"
           onChange={(event) => {
             read(event.target.files?.[0]);
             event.target.value = "";
           }}
         />
-      </div>
-
-      <div aria-live="polite">
-        {state.step === "reading" && (
-          <div className="mt-8" data-report="reading">
-            <p className="m-0 tabular-nums">
-              Reading {state.name}: {megabytes(state.done)} of {megabytes(state.total)}
-            </p>
-            <div className="mt-3 h-[3px] bg-line">
-              <div className="h-full bg-ink" style={{ width: `${state.total > 0 ? (100 * state.done) / state.total : 0}%` }} />
+        <div aria-live="polite">
+          {state.step === "reading" && (
+            <div className="tyo-drop-state" data-report="reading">
+              <p className="tyo-rep-read tyo-rep-now">
+                Reading {state.name}: {megabytes(state.done)} of {megabytes(state.total)}
+              </p>
+              <div className="tyo-rep-bar">
+                <span style={{ transform: `scaleX(${state.total > 0 ? state.done / state.total : 0})` }} />
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {state.step === "error" && (
-          <div className="mt-8" data-report="error">
-            <p className="m-0 text-ink">{state.message}</p>
-            {state.detail && <p className="mt-2 mb-0 text-sm break-words text-faint">{state.detail}</p>}
-          </div>
-        )}
+          {state.step === "error" && (
+            <div className="tyo-drop-state" data-report="error">
+              <p className="tyo-rep-none">{state.message}</p>
+              {state.detail && <p className="tyo-rep-detail">{state.detail}</p>}
+            </div>
+          )}
+        </div>
       </div>
 
       {state.step === "ready" && demo && (
-        <section className="mt-8" data-report="ready">
-          <p className="m-0 text-sm text-dim tabular-nums" data-report="read">
+        <div className="tyo-rep-gap" data-report="ready">
+          <p className="tyo-rep-read" data-report="read">
             {state.name} · {demo.map} · read in {state.seconds.toFixed(1)} s
           </p>
-          {state.isCutShort && <p className="mt-2 mb-0 text-sm text-dim">The demo ends abruptly. This covers what's in it.</p>}
-          {!demo.shot_records && (
-            <p className="mt-2 mb-0 text-sm text-dim">This demo holds no shot records, so each shot is judged by the player's speed.</p>
-          )}
+          {state.isCutShort && <p className="tyo-rep-aside">The demo ends abruptly. This covers what's in it.</p>}
+          {!demo.shot_records && <p className="tyo-rep-aside">This demo holds no shot records, so each shot is judged by the player's speed.</p>}
           {demo.most_first_shots < 0 ? (
-            <p className="mt-6 mb-0 text-ink" data-report="empty">
+            <p className="tyo-rep-none tyo-rep-gap" data-report="empty">
               No first shots found in this demo's match. Demos recorded before 28 July 2025 don't hold the players' speeds.
             </p>
           ) : (
             <>
-              <p className="mt-6 mb-0 flex flex-wrap items-baseline gap-x-6 gap-y-3">
-                <label>
-                  <span className="mr-3 text-dim">Player</span>
+              <div className="tyo-rep-pick">
+                <label className="tyo-rep-field">
+                  <span className="tyo-rep-k">Player</span>
                   <select
                     value={player}
                     onChange={(event) => {
@@ -359,7 +390,6 @@ export default function Report() {
                       choose(Number(event.target.value));
                     }}
                     data-report="player"
-                    className="border-0 border-b border-faint bg-bg py-1 pr-2 font-semibold text-ink"
                   >
                     {demo.players.map((p, index) => (
                       <option key={index} value={index}>
@@ -368,8 +398,8 @@ export default function Report() {
                     ))}
                   </select>
                 </label>
-                <label>
-                  <span className="mr-3 text-dim">or SteamID64</span>
+                <label className="tyo-rep-field">
+                  <span className="tyo-rep-k">or SteamID64</span>
                   <input
                     value={steamId}
                     inputMode="numeric"
@@ -380,15 +410,14 @@ export default function Report() {
                       const found = demo.players.findIndex((p) => p.steamid === value.trim());
                       if (found >= 0 && found !== player) choose(found);
                     }}
-                    className="w-[13em] border-0 border-b border-faint bg-transparent py-1 text-ink tabular-nums placeholder:text-faint"
                   />
                 </label>
-                {steamId.trim() && bySteamId < 0 && <span className="text-sm text-dim">Not in this demo.</span>}
-              </p>
+                {steamId.trim() && bySteamId < 0 && <span className="tyo-rep-k">Not in this demo.</span>}
+              </div>
               {report && <Player key={player} report={report} demo={demo} />}
             </>
           )}
-        </section>
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,276 @@
+/* The demo report (src/pages/report.astro, src/components/Report.tsx) in the Trails look. The drop runs the full width
+   between two rules, turns over while a file is held above it, and shows the reading or what went wrong. The score is a big number with its trail, the bad
+   shots get a band of their own, and each one is a row like the FAQ's: its words on the left, its graph on the right. */
+
+.tyo .tyo-rep-lead {
+  max-width: 20em;
+  font: 800 clamp(24px, 3vw, 44px) / 1.1 var(--face);
+  text-wrap: pretty;
+}
+.tyo .tyo-rep-note {
+  max-width: 36em;
+  margin-top: 20px;
+  color: var(--soft);
+}
+.tyo .tyo-rep-gap {
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+/* Small print: the file, the reading, the field names. */
+.tyo .tyo-rep-read,
+.tyo .tyo-rep-k,
+.tyo .tyo-drop-note,
+.tyo .tyo-rep-split,
+.tyo .tyo-rep-where {
+  font: 600 13px/1.45 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+.tyo .tyo-rep-read {
+  overflow-wrap: anywhere;
+}
+.tyo .tyo-rep-now {
+  color: var(--paper);
+}
+.tyo .tyo-rep-none {
+  max-width: 24em;
+  font: 800 clamp(22px, 2.4vw, 34px) / 1.15 var(--face);
+}
+.tyo .tyo-rep-nojs {
+  margin-top: clamp(32px, 4vw, 56px);
+}
+.tyo .tyo-rep-detail {
+  margin-top: 12px;
+  font: 500 13px/1.45 var(--mono);
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.tyo .tyo-rep-aside {
+  max-width: 36em;
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--soft);
+}
+
+/* ---------- the drop ---------- */
+
+.tyo .tyo-drop {
+  margin: clamp(32px, 4vw, 56px) calc(-1 * var(--edge)) 0;
+  padding: 26px var(--edge) 28px;
+  border-block: 2px solid var(--paper);
+}
+.tyo .tyo-drop.is-over {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tyo .tyo-drop.is-over .tyo-drop-note {
+  color: inherit;
+}
+/* Held over the drop, a file passes over its words without leaving it, so the drop doesn't flicker. */
+.tyo .tyo-drop.is-over * {
+  pointer-events: none;
+}
+.tyo .tyo-drop-lead {
+  font: 900 clamp(26px, 3.2vw, 46px) / 1.05 var(--face);
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+}
+.tyo .tyo-drop-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+}
+.tyo .tyo-drop-pick:hover {
+  text-decoration-thickness: 5px;
+}
+.tyo .tyo-drop-pick:disabled {
+  color: var(--dim);
+  text-decoration-thickness: 3px;
+  cursor: default;
+}
+.tyo .tyo-drop-note {
+  margin-top: 14px;
+}
+.tyo .tyo-drop-state {
+  margin-top: 22px;
+}
+
+/* the reading: the HUD's bar */
+.tyo .tyo-rep-bar {
+  height: 6px;
+  margin-top: 12px;
+  background: var(--track);
+}
+.tyo .tyo-rep-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--paper);
+  transform-origin: 0 50%;
+}
+
+/* ---------- player ---------- */
+
+.tyo .tyo-rep-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px clamp(24px, 4vw, 56px);
+  margin-top: 28px;
+}
+.tyo .tyo-rep-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.tyo .tyo-rep-field :is(select, input) {
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 0 6px;
+  border: 0;
+  border-bottom: 2px solid var(--paper);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 clamp(20px, 2vw, 26px) / 1.2 var(--face);
+  color-scheme: dark;
+}
+.tyo .tyo-rep-field select {
+  padding-right: 6px;
+  cursor: pointer;
+}
+.tyo .tyo-rep-field input {
+  width: 11em;
+  font-variant-numeric: tabular-nums;
+}
+.tyo .tyo-rep-field input::placeholder {
+  color: var(--off);
+}
+
+/* the score: the number, and what it counts beside it */
+.tyo .tyo-rep-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px clamp(24px, 4vw, 64px);
+  margin-top: clamp(40px, 5vw, 72px);
+  padding-top: 14px;
+  border-top: 3px solid var(--paper);
+}
+.tyo .tyo-rep-pct {
+  font: 900 clamp(112px, 17vw, 260px) / 0.8 var(--face);
+  font-stretch: 62%;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.tyo .tyo-rep-sum {
+  flex: 1 1 16em;
+}
+.tyo .tyo-rep-of {
+  max-width: 16em;
+  font: 800 clamp(22px, 2.4vw, 34px) / 1.12 var(--face);
+}
+.tyo .tyo-rep-split {
+  margin-top: 10px;
+}
+.tyo .tyo-rep-practise {
+  max-width: 34em;
+  margin-top: 36px;
+  padding-left: 16px;
+  border-left: 3px solid var(--warn);
+  font: 700 clamp(18px, 1.6vw, 22px) / 1.35 var(--face);
+}
+
+/* ---------- bad first shots ---------- */
+
+/* The band runs the full width, out of the body's margins. */
+.tyo .tyo-rep .tyo-band {
+  margin: clamp(56px, 8vw, 120px) calc(-1 * var(--edge)) 0;
+}
+.tyo .tyo-rep-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin: clamp(28px, 4vw, 56px) 0 28px;
+}
+.tyo .tyo-rep-filter p {
+  max-width: 36em;
+  color: var(--soft);
+}
+.tyo .tyo-rep-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 13px/1 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tyo .tyo-rep-check input {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 2px solid var(--paper);
+  background: var(--ink);
+  cursor: pointer;
+}
+.tyo .tyo-rep-check input:checked {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.tyo .tyo-rep-shots li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 18px clamp(24px, 4vw, 64px);
+  padding: 22px 0 26px;
+  border-top: 2px solid var(--paper);
+}
+.tyo .tyo-rep-shots li:last-child {
+  border-bottom: 2px solid var(--paper);
+}
+.tyo .tyo-rep-verdict {
+  font: 900 clamp(30px, 3.6vw, 52px) / 0.9 var(--face);
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+.tyo .tyo-rep-timing {
+  margin-top: 12px;
+  font: 800 clamp(20px, 2vw, 28px) / 1.15 var(--face);
+}
+.tyo .tyo-rep-where {
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+/* the graph: drawn by Report.tsx at its column's width, in the panel's colours */
+.tyo .tyo-rep-svg {
+  overflow: visible;
+}
+.tyo .tyo-rep-lbl {
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.04em;
+  fill: var(--dim);
+}
+.tyo .tyo-rep-lbl.is-shot {
+  fill: var(--paper);
+}
+
+@media (max-width: 900px) {
+  .tyo .tyo-rep-shots li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
