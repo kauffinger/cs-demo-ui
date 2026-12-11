@@ -1,0 +1,31 @@
+---
+// A section head as the homepage draws it (insane.css .sh): the channel and a radio call, the title, a line under it,
+// the section's number large and faint behind. The page's own head, its h1, has no number and is there from the start;
+// a numbered one slides in when it comes into view. Whatever goes in the slot sits under the title, above the line.
+import { radioCall, sectionNumber } from "./radio.mjs";
+
+interface Props {
+  title: string;
+  id?: string;
+  /** The section's number, from 1. */
+  n?: number;
+  /** What the channel says, in place of the title. */
+  channel?: string;
+  /** The radio call: by default, the one for the section's number. */
+  say?: string;
+  as?: "h1" | "h2";
+}
+
+const { title, id, n, channel = title, as: Tag = "h2" } = Astro.props;
+const num = n === undefined ? undefined : sectionNumber(n);
+const say = Astro.props.say ?? (n === undefined ? undefined : radioCall(n));
+---
+
+<header class="sh" data-n={num} data-reveal={num ? "" : undefined}>
+  <p class="sh-radio" aria-hidden="true">
+    <span class="sh-ch">{num ? `${num} · ${channel}` : channel}</span>
+    {say && <span class="sh-say">Radio: {say}</span>}
+  </p>
+  <Tag id={id} class="sh-title">{title}</Tag>
+  <slot />
+</header>

@@ -1,8 +1,9 @@
 ---
-// A doc from the repo in the Trails look: its sections are bands (src/trails/rehype-bands.mjs).
+// A doc from the repo in the homepage's look: its h2s are section heads (src/panorama/rehype-heads.mjs).
 import { getEntry, render } from "astro:content";
-import Trails from "../trails/Trails.astro";
-import Top from "../trails/Top.astro";
+import Page from "../panorama/Page.astro";
+import Head from "../panorama/Head.astro";
+import { MEANING, NAME } from "../lib/credits";
 
 interface Props {
   id: string;
@@ -19,12 +20,12 @@ const title = headings.find((h) => h.depth === 1)?.text ?? id;
 const source = `https://github.com/kauffinger/cs-demo-ui/blob/main/docs/${id}.md`;
 ---
 
-<Trails title={`${title} · COPE`} description={description}>
-  <article aria-labelledby="tyo-title">
-    <Top title={band} />
-    <div class="tyo-md">
+<Page title={`${title} · COPE`} description={description}>
+  <article class="ins-wrap pg-top" aria-labelledby="title">
+    <Head as="h1" id="title" title={band} channel={`${NAME} · ${MEANING}`} say="Report in" />
+    <div class="pg-md">
       <Content />
-      <p class="tyo-md-src">Source: <a href={source}>docs/{id}.md</a></p>
+      <p class="pg-md-src">Source: <a href={source}>docs/{id}.md</a></p>
     </div>
   </article>
-</Trails>
+</Page>

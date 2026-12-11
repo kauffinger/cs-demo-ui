@@ -3,7 +3,8 @@
 // Panorama look (cs2.css). Ids match CARDS in contract.ts. No inline styles (CSP): the script sets custom properties.
 import { Image } from "astro:assets";
 import ShotTiming from "../components/ShotTiming";
-import { AUTHOR, AUTHOR_GITHUB, AUTHOR_X, CSDM, NAME, VIDEO, VIDEO_BY } from "../lib/credits";
+import Footer from "../panorama/Footer.astro";
+import { NAME } from "../lib/credits";
 import "../styles/global.css";
 import "../styles/cs2.css";
 import "../styles/insane.css";
@@ -17,7 +18,6 @@ import windowReady from "../assets/launcher/ready.png";
 import windowDone from "../assets/launcher/done.png";
 
 const releases = "https://github.com/kauffinger/cs-demo-ui/releases/latest";
-const github = "https://github.com/kauffinger/cs-demo-ui";
 
 const categories = ["PISTOLS", "MID-TIER", "RIFLES", "GEAR", "GRENADES"];
 const activeCategory = "GEAR";
@@ -327,24 +327,7 @@ const examples = [
     </div>
   </section>
 
-  <footer class="ft">
-    <div class="sep" aria-hidden="true"></div>
-    <div class="ins-wrap">
-      <p class="ft-gg" aria-hidden="true">GG</p>
-      <nav class="ft-nav" aria-label="More">
-        <a href="/report/" class="cs-btn-ghost" data-sfx="hover">Demo report</a>
-        <a href="/guide/" class="cs-btn-ghost" data-sfx="hover">Guide</a>
-        <a href="/faq/" class="cs-btn-ghost" data-sfx="hover">FAQ</a>
-        <a href="/validation/" class="cs-btn-ghost" data-sfx="hover">How it's checked</a>
-        <a href={github} class="cs-btn-ghost" data-sfx="hover">GitHub</a>
-      </nav>
-      <p class="ft-legal">
-        Made by {AUTHOR} (<a href={AUTHOR_GITHUB}>GitHub</a>, <a href={AUTHOR_X}>X</a>). Seen
-        in <a href={VIDEO}>{VIDEO_BY}'s video</a>. Built on the CS2 plugin of <a href={CSDM}>CS Demo Manager</a> by
-        AkiVer. MIT licence. Not made or endorsed by Valve.
-      </p>
-    </div>
-  </footer>
+  <Footer />
 </div>
 
 <script>

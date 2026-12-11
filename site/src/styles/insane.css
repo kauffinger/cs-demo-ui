@@ -1,6 +1,7 @@
 /* The insane homepage's sections (src/insane/Sections.astro), in CS2's Panorama look: flat dark glass, 1px light
    lines, square corners, Saira Semi Condensed in upper case. Tokens and buttons come from cs2.css. Green, amber and
-   red still mean what they mean on the panel. Plain CSS, scoped under .ins. */
+   red still mean what they mean on the panel. Plain CSS, scoped under .ins. The pages under the homepage use it too
+   (src/panorama/Page.astro): its section heads, panels, monitor, score and footer. */
 
 /* Latin only: the package's wght.css has a 2 KB subset that Vite inlines as data:, which the CSP blocks. */
 @font-face {
@@ -618,7 +619,6 @@
 
 .buy-btn {
   width: 100%;
-  padding: 0 16px;
 }
 
 /* Start: the three steps as purchase rows. */

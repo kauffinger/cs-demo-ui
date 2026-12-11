@@ -1,8 +1,8 @@
 ---
-import Trails from "../trails/Trails.astro";
-import Top from "../trails/Top.astro";
-import { GITHUB, RELEASES } from "../trails/site";
-import { AUTHOR, AUTHOR_GITHUB, AUTHOR_X, CSDM, VIDEO, VIDEO_BY, WRONG_VERDICT } from "../lib/credits";
+import Page from "../panorama/Page.astro";
+import Head from "../panorama/Head.astro";
+import { GITHUB, RELEASES } from "../panorama/site";
+import { AUTHOR, AUTHOR_GITHUB, AUTHOR_X, CSDM, MEANING, NAME, VIDEO, VIDEO_BY, WRONG_VERDICT } from "../lib/credits";
 
 // Answers are trusted HTML.
 const faq = [
@@ -62,20 +62,18 @@ const faq = [
 ];
 ---
 
-<Trails title="FAQ · COPE" description="Is COPE out, is it safe, and what it can and can't tell you.">
-  <section class="tyo-sec" aria-labelledby="tyo-title">
-    <Top title="FAQ" />
-    <div class="tyo-body">
-      <dl class="tyo-faq">
-        {
-          faq.map((f) => (
-            <div>
-              <dt>{f.q}</dt>
-              <dd set:html={f.a} />
-            </div>
-          ))
-        }
-      </dl>
-    </div>
+<Page title="FAQ · COPE" description="Is COPE out, is it safe, and what it can and can't tell you.">
+  <section class="ins-wrap pg-top pg-end" aria-labelledby="title">
+    <Head as="h1" id="title" title="FAQ" channel={`${NAME} · ${MEANING}`} say="Need backup" />
+    <dl class="pg-faq">
+      {
+        faq.map((f) => (
+          <div>
+            <dt>{f.q}</dt>
+            <dd set:html={f.a} />
+          </div>
+        ))
+      }
+    </dl>
   </section>
-</Trails>
+</Page>

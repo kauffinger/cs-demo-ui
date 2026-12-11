@@ -253,7 +253,8 @@ html:has(body.insane-body) {
   padding: 10px;
 }
 
-.accept-btn {
+/* With .cs-btn, so it holds wherever cs2.css lands in the page's CSS. */
+.cs-btn.accept-btn {
   width: 100%;
   height: 60px;
   font-size: 20px;

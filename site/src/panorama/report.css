@@ -1,0 +1,287 @@
+/* The demo report (src/pages/report.astro, src/components/Report.tsx) in the homepage's look. The drop is a panel with
+   the green button, lit up while a file is held over it, and shows the reading or what went wrong. The score is a big
+   number, the bad first shots get a section head of their own, and each one is a row like the FAQ's: its words on the
+   left, its graph on the right. */
+
+.pg .rep-note {
+  max-width: 40em;
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--cs-dim);
+}
+.pg .rep-gap {
+  margin-top: clamp(24px, 3vw, 40px);
+}
+
+/* Small print: the file, the reading, the field names. */
+.pg .rep-read,
+.pg .rep-k,
+.pg .rep-split,
+.pg .rep-where {
+  font: 600 12px/1.45 var(--cs-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--cs-dim);
+}
+.pg .rep-read {
+  overflow-wrap: anywhere;
+}
+.pg .rep-now {
+  color: #fff;
+}
+.pg .rep-none {
+  max-width: 28em;
+  font: 700 clamp(19px, 2vw, 24px) / 1.2 var(--cs-font);
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.pg .rep-detail {
+  margin: 10px 0 0;
+  font: 500 13px/1.45 var(--mono);
+  color: var(--cs-dim);
+  overflow-wrap: anywhere;
+}
+.pg .rep-aside {
+  max-width: 40em;
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--cs-dim);
+}
+
+/* ---------- the drop ---------- */
+
+.pg .rep-drop {
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+/* A file held over it: the panel lights up, as a hovered item in the buy menu does. */
+.pg .rep-drop.is-over {
+  border-color: #fff;
+  background: var(--cs-glass-hover);
+}
+/* Held over the drop, a file passes over its words without leaving it, so the drop doesn't flicker. */
+.pg .rep-drop.is-over * {
+  pointer-events: none;
+}
+.pg .rep-drop-body {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: clamp(20px, 3vw, 32px);
+}
+.pg .rep-drop-lead {
+  margin: 0;
+  font: 700 clamp(26px, 3.2vw, 40px) / 1 var(--cs-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.pg .rep-drop-pick {
+  cursor: pointer;
+}
+.pg .rep-drop-pick:disabled {
+  background: var(--cs-glass-hover);
+  box-shadow: none;
+  color: var(--cs-dim);
+  cursor: default;
+}
+.pg .rep-drop-note {
+  margin: 0;
+  font-size: 15px;
+  color: var(--cs-dim);
+}
+.pg .rep-drop-state {
+  justify-self: stretch;
+  padding-top: 16px;
+  border-top: 1px solid var(--cs-line);
+}
+
+/* the reading: the panel's speed bar */
+.pg .rep-bar {
+  height: 6px;
+  margin-top: 10px;
+  background: rgb(255 255 255 / 0.1);
+}
+.pg .rep-bar > span {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: 0 50%;
+}
+
+/* ---------- player ---------- */
+
+.pg .rep-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+  margin-top: 24px;
+}
+.pg .rep-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pg .rep-field :is(select, input) {
+  min-width: 0;
+  max-width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--cs-line-strong);
+  border-radius: 2px;
+  background: var(--cs-glass-strong);
+  font: 700 17px/1 var(--cs-font);
+  letter-spacing: 0.04em;
+  color: #fff;
+  color-scheme: dark;
+}
+.pg .rep-field :is(select, input):hover {
+  border-color: rgb(255 255 255 / 0.4);
+}
+.pg .rep-field select {
+  cursor: pointer;
+}
+.pg .rep-field input {
+  width: 13em;
+  font-variant-numeric: tabular-nums;
+}
+.pg .rep-field input::placeholder {
+  color: var(--cs-faint);
+}
+
+/* the score: the number, and what it counts beside it, as the homepage's score */
+.pg .rep-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px clamp(24px, 4vw, 56px);
+  margin-top: clamp(32px, 4.5vw, 56px);
+  padding: 18px 22px 22px;
+  border: 1px solid var(--cs-line);
+  border-radius: 2px;
+  background: var(--cs-glass);
+}
+.pg .rep-pct {
+  margin: 0;
+  font: 700 clamp(80px, 11vw, 144px) / 0.85 var(--cs-font);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.pg .rep-sum {
+  flex: 1 1 16em;
+}
+.pg .rep-of {
+  max-width: 18em;
+  margin: 0;
+  font: 700 clamp(20px, 2.2vw, 28px) / 1.15 var(--cs-font);
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.pg .rep-split {
+  margin-top: 10px;
+}
+.pg .rep-practise {
+  max-width: 36em;
+  margin: 24px 0 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--warn);
+  font: 700 clamp(17px, 1.6vw, 20px) / 1.35 var(--cs-font);
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+/* ---------- bad first shots ---------- */
+
+.pg .rep-head {
+  margin-top: clamp(72px, 10vw, 136px);
+}
+.pg .rep-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-bottom: 24px;
+}
+.pg .rep-filter p {
+  max-width: 40em;
+  margin: 0;
+}
+.pg .rep-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 13px/1 var(--cs-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  cursor: pointer;
+}
+.pg .rep-check input {
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+.pg .rep-check input:checked {
+  background: #fff;
+  box-shadow: inset 0 0 0 4px #111;
+}
+
+.pg .rep-shots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--cs-line);
+}
+.pg .rep-shots li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px clamp(24px, 4vw, 56px);
+  padding: 22px 0 24px;
+  border-bottom: 1px solid var(--cs-line);
+}
+.pg .rep-verdict {
+  margin: 0;
+  font: 700 clamp(26px, 3vw, 36px) / 1 var(--cs-font);
+  letter-spacing: 0.08em;
+}
+.pg .rep-timing {
+  margin: 10px 0 0;
+  font: 700 clamp(18px, 1.8vw, 22px) / 1.2 var(--cs-font);
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.pg .rep-where {
+  margin-top: 10px;
+}
+
+/* the graph: drawn by Report.tsx at its column's width, in the panel's colours */
+.pg .rep-svg {
+  display: block;
+  overflow: visible;
+}
+.pg .rep-lbl {
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.04em;
+  fill: var(--cs-dim);
+}
+.pg .rep-lbl.is-shot {
+  fill: #fff;
+}
+
+@media (max-width: 899px) {
+  .pg .rep-shots li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

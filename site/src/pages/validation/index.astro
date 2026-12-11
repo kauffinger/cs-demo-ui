@@ -1,11 +1,9 @@
 ---
 import { getEntry } from "astro:content";
-import Trails from "../../trails/Trails.astro";
-import Band from "../../trails/Band.astro";
-import Top from "../../trails/Top.astro";
-import Trail from "../../trails/Trail.astro";
+import Page from "../../panorama/Page.astro";
+import Head from "../../panorama/Head.astro";
 import { findings } from "../../lib/findings";
-import { WRONG_VERDICT } from "../../lib/credits";
+import { MEANING, NAME, WRONG_VERDICT } from "../../lib/credits";
 
 const entry = await getEntry("docs", "validation");
 if (!entry?.body) throw new Error("docs/validation.md is missing");
@@ -13,54 +11,55 @@ const rows = findings(entry.body);
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
 
-<Trails title="How it's checked · COPE" description="The panel's numbers, compared tick by tick with a separate demo reader.">
-  <section class="tyo-sec" aria-labelledby="tyo-title">
-    <Top title="How it's checked" />
-    <div class="tyo-body">
-      <p class="tyo-check-lead">Every number on the panel is compared, tick by tick, with a separate demo reader.</p>
-      <dl class="tyo-facts tyo-facts-3">
-        <div>
-          <dt>15</dt>
-          <dd>demos: 5 HLTV, 5 matchmaking, 5 FACEIT</dd>
-        </div>
-        <div>
-          <dt>217,102</dt>
-          <dd>ticks. All pass.</dd>
-        </div>
-        <div>
-          <dt>{rows.length}</dt>
-          <dd>findings so far, each with its numbers</dd>
-        </div>
-      </dl>
-      <p class="tyo-check-note">Shots are judged by the game's own record of each shot, stored in the demo.</p>
-    </div>
-  </section>
+<Page title="How it's checked · COPE" description="The panel's numbers, compared tick by tick with a separate demo reader.">
+  <div class="ins-wrap pg-top">
+    <Head as="h1" id="title" title="How it's checked" channel={`${NAME} · ${MEANING}`} say="Sector clear">
+      <p class="sh-sub">Every number on the panel is compared, tick by tick, with a separate demo reader.</p>
+    </Head>
+    <dl class="pg-facts">
+      <div class="score">
+        <dt class="score-label">Demos: 5 HLTV, 5 matchmaking, 5 FACEIT</dt>
+        <dd class="score-big">15</dd>
+      </div>
+      <div class="score">
+        <dt class="score-label">Ticks. All pass.</dt>
+        <dd class="score-big">217,102</dd>
+      </div>
+      <div class="score">
+        <dt class="score-label">Findings so far, each with its numbers</dt>
+        <dd class="score-big">{rows.length}</dd>
+      </div>
+    </dl>
+    <p class="pg-note">Shots are judged by the game's own record of each shot, stored in the demo.</p>
+  </div>
 
-  <section class="tyo-sec" aria-labelledby="tyo-findings">
-    <Band id="tyo-findings" title="Findings" />
-    <div class="tyo-body">
-      <p class="tyo-find-lead">
-        What we got wrong and fixed, what we learned about CS2, and what we added. Click one for its proof.
-      </p>
-      <ol class="tyo-find">
-        {
-          rows.map((f) => (
-            <li>
-              <span class="tyo-find-n">{pad(f.number)}</span>
-              <span class="tyo-find-t">
-                <a href={`/validation/full/#${f.anchor}`}>{f.parts.map((part, i) => (i % 2 ? <code>{part}</code> : part))}</a>
-              </span>
-              <span class="tyo-find-s">{f.state}</span>
-            </li>
-          ))
-        }
-      </ol>
-      <p class="tyo-check-foot">
-        The panel got a shot wrong? <a href={WRONG_VERDICT}>Report it</a> with the demo and the tick.
-      </p>
-      <a href="/validation/full/" class="tyo-big-link">
-        <Trail text="Full log" class="tyo-big-word" /><span aria-hidden="true" class="tyo-arrow">→</span>
-      </a>
+  <section class="ins-sec" aria-labelledby="findings">
+    <div class="ins-wrap">
+      <Head n={1} id="findings" title="Findings" say="Report in">
+        <p class="sh-sub">
+          What we got wrong and fixed, what we learned about CS2, and what we added. Click one for its proof.
+        </p>
+      </Head>
+      <div class="pnl pg-find">
+        <div class="pnl-bar" aria-hidden="true"><span class="pnl-title">Findings</span><span>{rows.length}</span></div>
+        <ol>
+          {
+            rows.map((f) => (
+              <li>
+                <a href={`/validation/full/#${f.anchor}`}>
+                  <span class="pg-find-n">{pad(f.number)}</span>
+                  <span class="pg-find-t">{f.parts.map((part, i) => (i % 2 ? <code>{part}</code> : part))}</span>
+                  <span class="pg-find-s">{f.state}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="pg-find-foot">
+        <p>The panel got a shot wrong? <a href={WRONG_VERDICT}>Report it</a> with the demo and the tick.</p>
+        <a href="/validation/full/" class="cs-btn-ghost">Full log</a>
+      </div>
     </div>
   </section>
-</Trails>
+</Page>

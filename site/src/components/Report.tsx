@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import type { Demo, FromWorker, PlayerReport, Shot, ToWorker } from "../lib/report/types";
-import { bandLen } from "../trails/band-len.mjs";
 
 // The panel's colours (hud_panel_model.h).
 const INK = "#f2f2f2";
@@ -10,41 +9,10 @@ const BAD = "#ef4b3f";
 
 // The panel's words for a bad shot (hud_panel_model.cpp).
 const VERDICT: Record<string, [string, string]> = {
-  moving: ["MOVING", "tyo-warn"],
-  recovering: ["RECOVERING", "tyo-warn"],
-  in_air: ["IN AIR", "tyo-bad"],
+  moving: ["MOVING", "text-warn"],
+  recovering: ["RECOVERING", "text-warn"],
+  in_air: ["IN AIR", "text-bad"],
 };
-
-// A word with its trail, as src/trails/Trail.astro draws it: four copies behind it, moved by the page's scroll.
-// `field` names the word itself for tools/webreport/check.mjs, without the copies.
-function Trail({ text, as: Tag = "span", id, className = "", field }: { text: string; as?: "span" | "h2"; id?: string; className?: string; field?: string }) {
-  return (
-    <Tag id={id} className={`tyo-tr ${className}`}>
-      <span className="tyo-gh" aria-hidden="true">
-        {[4, 3, 2, 1].map((k) => (
-          <span key={k} className={`tyo-g tyo-g${k}`}>
-            {text}
-          </span>
-        ))}
-      </span>
-      <span className="tyo-tx" data-report={field}>
-        {text}
-      </span>
-    </Tag>
-  );
-}
-
-// A section's heading band, as src/trails/Band.astro draws it. The page's script finds it when it locks a band.
-function Band({ id, title }: { id: string; title: string }) {
-  return (
-    <div className="tyo-band" data-band={title}>
-      <p className="tyo-meta" aria-hidden="true">
-        <span className="tyo-you" />
-      </p>
-      <Trail as="h2" id={id} text={title} className={`tyo-h tyo-len-${bandLen(title)}`} />
-    </div>
-  );
-}
 
 type State =
   | { step: "idle" }
@@ -81,7 +49,7 @@ const LANES: [string, (keys: number, ground: number) => boolean][] = [
 ];
 const AXIS_Y = LANE_Y + LANES.length * LANE_STEP + 12;
 const H = AXIS_Y + 4;
-const label = "tyo-rep-lbl";
+const label = "rep-lbl";
 
 function ShotGraph({ shot, demo, width: W }: { shot: Shot; demo: Demo; width: number }) {
   const clip = useId().replace(/:/g, "");
@@ -131,7 +99,7 @@ function ShotGraph({ shot, demo, width: W }: { shot: Shot; demo: Demo; width: nu
   const stop = shot.until_accurate > 0 ? shot.tick + shot.until_accurate : -1;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="tyo-rep-svg" role="img" aria-label={`Speed around the shot: ${shot.timing || shot.verdict}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="rep-svg" role="img" aria-label={`Speed around the shot: ${shot.timing || shot.verdict}`}>
       <defs>
         <clipPath id={`${clip}-under`}>
           <rect x={0} y={ly} width={W} height={BASE + 4 - ly} />
@@ -187,7 +155,7 @@ function Player({ report, demo }: { report: PlayerReport; demo: Demo }) {
     if (!element) return;
     // The graphs' column: the same width in every row. The list's own size changes with the filter and the page.
     const measure = () => {
-      const column = element.querySelector(".tyo-rep-graph") ?? element;
+      const column = element.querySelector(".rep-graph") ?? element;
       setWidth(Math.min(MAX_W, Math.max(280, Math.floor(column.getBoundingClientRect().width))));
     };
     measure();
@@ -196,7 +164,7 @@ function Player({ report, demo }: { report: PlayerReport; demo: Demo }) {
     return () => observer.disconnect();
   }, []);
   if (report.lines.length === 0) {
-    return <p className="tyo-rep-none tyo-rep-gap">No first shots of this player in the demo's match.</p>;
+    return <p className="rep-none rep-gap">No first shots of this player in the demo's match.</p>;
   }
   const bad = report.shots.filter((shot) => shot.bad === 1 && shot.in_match === 1);
   const inDuels = bad.filter((shot) => shot.in_duel === 1).length;
@@ -204,54 +172,62 @@ function Player({ report, demo }: { report: PlayerReport; demo: Demo }) {
   const { accurate, first_shots: firstShots, tagged } = report.summary;
   return (
     <>
-      <div className="tyo-rep-score">
-        <p className="tyo-rep-pct">
-          <Trail text={`${report.percent}%`} field="percent" />
+      <div className="rep-score">
+        <p className="rep-pct" data-report="percent">
+          {report.percent}%
         </p>
-        <div className="tyo-rep-sum">
-          <p className="tyo-rep-of" data-report="score">
+        <div className="rep-sum">
+          <p className="rep-of" data-report="score">
             {accurate} of {firstShots} first shots accurate{tagged > 0 ? `, ${tagged} of them tagged` : ""}
           </p>
-          <p className="tyo-rep-split" data-report="breakdown">
+          <p className="rep-split" data-report="breakdown">
             {report.breakdown}.
           </p>
         </div>
       </div>
       {report.practise && (
-        <p className="tyo-rep-practise" data-report="practise">
+        <p className="rep-practise" data-report="practise">
           {report.practise}
         </p>
       )}
 
-      <Band id="tyo-bad" title="Bad first shots" />
-      <div className="tyo-rep-filter">
+      <header className="sh rep-head" data-n="01">
+        <p className="sh-radio" aria-hidden="true">
+          <span className="sh-ch">01 · Bad first shots</span>
+          <span className="sh-say">Radio: Need backup</span>
+        </p>
+        <h2 id="bad" className="sh-title">
+          Bad first shots
+        </h2>
+      </header>
+      <div className="rep-filter">
         <p>
           {bad.length} in the match. {inDuels} in duels: with a rifle or the Deagle, in the 2 s before a kill or a death.
         </p>
-        <label className="tyo-rep-check">
+        <label className="rep-check">
           <input type="checkbox" checked={duelsOnly} onChange={(e) => setDuelsOnly(e.target.checked)} />
           Duels only
         </label>
       </div>
-      <ol ref={list} className="tyo-rep-shots">
+      <ol ref={list} className="rep-shots">
         {shown.map((shot) => {
           const [word, tone] = VERDICT[shot.verdict] ?? [shot.verdict, ""];
           return (
             <li key={shot.tick} data-report="shot" data-tick={shot.tick}>
               <div>
-                <p className={`tyo-rep-verdict ${tone}`} data-report="verdict">
+                <p className={`rep-verdict ${tone}`} data-report="verdict">
                   {word}
                 </p>
-                <p className="tyo-rep-timing" data-report="timing">
+                <p className="rep-timing" data-report="timing">
                   {shot.timing}
                 </p>
-                <p className="tyo-rep-where">
+                <p className="rep-where">
                   {roundOf(shot)}
                   {weaponName(shot.weapon)} · {Math.round(shot.speed)} u/s, limit {Math.round(shot.line)}
                   {shot.in_duel === 1 ? " · duel" : ""}
                 </p>
               </div>
-              <div className="tyo-rep-graph">
+              <div className="rep-graph">
                 <ShotGraph shot={shot} demo={demo} width={width} />
               </div>
             </li>
@@ -328,64 +304,67 @@ export default function Report() {
         }}
         onDragLeave={() => setIsOver(false)}
         onDrop={onDrop}
-        className={`tyo-drop${isOver ? " is-over" : ""}`}
+        className={`pnl rep-drop${isOver ? " is-over" : ""}`}
       >
-        <p className="tyo-drop-lead">
-          Drop a CS2 demo here, or{" "}
-          <button type="button" disabled={isReading} onClick={() => input.current?.click()} className="tyo-drop-pick">
-            choose a file
+        <div className="pnl-bar" aria-hidden="true">
+          <span className="pnl-title">Demo</span>
+          <span>.dem</span>
+        </div>
+        <div className="rep-drop-body">
+          <p className="rep-drop-lead">Drop a CS2 demo here</p>
+          <button type="button" disabled={isReading} onClick={() => input.current?.click()} className="cs-btn rep-drop-pick">
+            Choose a file
           </button>
-          .
-        </p>
-        <p className="tyo-drop-note">The demo is read in this browser tab. Nothing is uploaded.</p>
-        <input
-          ref={input}
-          type="file"
-          accept=".dem"
-          hidden
-          data-report="file"
-          onChange={(event) => {
-            read(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-        <div aria-live="polite">
-          {state.step === "reading" && (
-            <div className="tyo-drop-state" data-report="reading">
-              <p className="tyo-rep-read tyo-rep-now">
-                Reading {state.name}: {megabytes(state.done)} of {megabytes(state.total)}
-              </p>
-              <div className="tyo-rep-bar">
-                <span style={{ transform: `scaleX(${state.total > 0 ? state.done / state.total : 0})` }} />
+          <p className="rep-drop-note">The demo is read in this browser tab. Nothing is uploaded.</p>
+          <input
+            ref={input}
+            type="file"
+            accept=".dem"
+            hidden
+            data-report="file"
+            onChange={(event) => {
+              read(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+          <div aria-live="polite">
+            {state.step === "reading" && (
+              <div className="rep-drop-state" data-report="reading">
+                <p className="rep-read rep-now">
+                  Reading {state.name}: {megabytes(state.done)} of {megabytes(state.total)}
+                </p>
+                <div className="rep-bar">
+                  <span style={{ transform: `scaleX(${state.total > 0 ? state.done / state.total : 0})` }} />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {state.step === "error" && (
-            <div className="tyo-drop-state" data-report="error">
-              <p className="tyo-rep-none">{state.message}</p>
-              {state.detail && <p className="tyo-rep-detail">{state.detail}</p>}
-            </div>
-          )}
+            {state.step === "error" && (
+              <div className="rep-drop-state" data-report="error">
+                <p className="rep-none">{state.message}</p>
+                {state.detail && <p className="rep-detail">{state.detail}</p>}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {state.step === "ready" && demo && (
-        <div className="tyo-rep-gap" data-report="ready">
-          <p className="tyo-rep-read" data-report="read">
+        <div className="rep-gap" data-report="ready">
+          <p className="rep-read" data-report="read">
             {state.name} · {demo.map} · read in {state.seconds.toFixed(1)} s
           </p>
-          {state.isCutShort && <p className="tyo-rep-aside">The demo ends abruptly. This covers what's in it.</p>}
-          {!demo.shot_records && <p className="tyo-rep-aside">This demo holds no shot records, so each shot is judged by the player's speed.</p>}
+          {state.isCutShort && <p className="rep-aside">The demo ends abruptly. This covers what's in it.</p>}
+          {!demo.shot_records && <p className="rep-aside">This demo holds no shot records, so each shot is judged by the player's speed.</p>}
           {demo.most_first_shots < 0 ? (
-            <p className="tyo-rep-none tyo-rep-gap" data-report="empty">
+            <p className="rep-none rep-gap" data-report="empty">
               No first shots found in this demo's match. Demos recorded before 28 July 2025 don't hold the players' speeds.
             </p>
           ) : (
             <>
-              <div className="tyo-rep-pick">
-                <label className="tyo-rep-field">
-                  <span className="tyo-rep-k">Player</span>
+              <div className="rep-pick">
+                <label className="rep-field">
+                  <span className="rep-k">Player</span>
                   <select
                     value={player}
                     onChange={(event) => {
@@ -401,8 +380,8 @@ export default function Report() {
                     ))}
                   </select>
                 </label>
-                <label className="tyo-rep-field">
-                  <span className="tyo-rep-k">or SteamID64</span>
+                <label className="rep-field">
+                  <span className="rep-k">or SteamID64</span>
                   <input
                     value={steamId}
                     inputMode="numeric"
@@ -415,7 +394,7 @@ export default function Report() {
                     }}
                   />
                 </label>
-                {steamId.trim() && bySteamId < 0 && <span className="tyo-rep-k">Not in this demo.</span>}
+                {steamId.trim() && bySteamId < 0 && <span className="rep-k">Not in this demo.</span>}
               </div>
               {report && <Player key={player} report={report} demo={demo} />}
             </>

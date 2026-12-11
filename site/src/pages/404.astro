@@ -1,12 +1,13 @@
 ---
-import Base from "../layouts/Base.astro";
+import Page from "../panorama/Page.astro";
+import Head from "../panorama/Head.astro";
+import { MEANING, NAME } from "../lib/credits";
 ---
 
-<Base title="Page not found · COPE">
-  <section class="pt-12 pb-18 md:pt-20">
-    <div class="wrap">
-      <h1 class="m-0 text-[clamp(40px,6.4vw,76px)] leading-[1.02]">Page not found</h1>
-      <p class="mt-7 text-[19px]"><a href="/">Go to the start page</a></p>
-    </div>
-  </section>
-</Base>
+<Page title="Page not found · COPE">
+  <div class="ins-wrap pg-top pg-end">
+    <Head as="h1" id="title" title="Page not found" channel={`${NAME} · ${MEANING}`} say="Fall back">
+      <p class="pg-acts"><a href="/" class="cs-btn-ghost">Go to the start page</a></p>
+    </Head>
+  </div>
+</Page>

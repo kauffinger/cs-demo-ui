@@ -1,20 +1,20 @@
 ---
-import Trails from "../trails/Trails.astro";
-import Top from "../trails/Top.astro";
+import Page from "../panorama/Page.astro";
+import Head from "../panorama/Head.astro";
 import Report from "../components/Report.tsx";
-import "../trails/report.css";
+import { MEANING, NAME } from "../lib/credits";
+import "../panorama/report.css";
 ---
 
-<Trails title="Demo report · COPE" description="Drop a CS2 demo: how many of your first shots were accurate, and how early each bad one was.">
-  <section class="tyo-sec" aria-labelledby="tyo-title">
-    <Top title="Demo report" />
-    <div class="tyo-body tyo-rep">
-      <p class="tyo-rep-lead">How many of a player's first shots were accurate, and how early each bad one was.</p>
-      <p class="tyo-rep-note">
+<Page title="Demo report · COPE" description="Drop a CS2 demo: how many of your first shots were accurate, and how early each bad one was.">
+  <section class="ins-wrap pg-top pg-end rep" aria-labelledby="title">
+    <Head as="h1" id="title" title="Demo report" channel={`${NAME} · ${MEANING}`} say="Enemy spotted">
+      <p class="sh-sub">How many of a player's first shots were accurate, and how early each bad one was.</p>
+      <p class="rep-note">
         Each shot is judged by the game's own record of it in the demo, by <a href="/validation/">the panel's rules</a>.
       </p>
-      <Report client:only="react" />
-      <noscript><p class="tyo-rep-none tyo-rep-nojs">The report needs JavaScript.</p></noscript>
-    </div>
+    </Head>
+    <Report client:only="react" />
+    <noscript><p class="rep-none">The report needs JavaScript.</p></noscript>
   </section>
-</Trails>
+</Page>

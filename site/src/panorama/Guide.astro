@@ -1,0 +1,226 @@
+---
+// The guide: how to watch a demo, how to read the panel, its speed limit, the homepage's game, and the controls.
+import { Image } from "astro:assets";
+import Head from "./Head.astro";
+import { RELEASES } from "./site";
+import ShotTiming from "../components/ShotTiming";
+import { MEANING, NAME } from "../lib/credits";
+import { LIMIT, MAX_SPEED } from "../lib/trace";
+import panelParts from "../../../docs/images/how-to-use/panel-parts.png";
+import panelControls from "../../../docs/images/how-to-use/panel-controls.png";
+
+const limit = Math.round(LIMIT); // 73
+const limitPct = Math.round((LIMIT / MAX_SPEED) * 100); // 34
+
+const steps = [
+  "Start Steam.",
+  `Open <a href="${RELEASES}"><code>cs-demo-ui.exe</code></a> and drop a <code>.dem</code> on it.`,
+  "Close CS2 when done. The panel is removed.",
+];
+const notes = [
+  "VAC is off until CS2 closes. Start CS2 from Steam to play.",
+  "Windows warns on first start? More info, Run anyway.",
+  "The camera follows you. Someone else: <b>Camera follows: a player</b> in the window.",
+  "CS:GO demos need the legacy CS:GO from your Steam library.",
+  "CS2 crashed? <b>Remove the HUD from CS2</b> in the window's ⋯ menu.",
+];
+const parts = [
+  "State and speed",
+  "Distance to the speed limit",
+  "Last shot (click <b>INFO</b>)",
+  "Graph: dot = accurate shot, cross = moving, pink = hit",
+  "Keys held",
+];
+const verdicts = [
+  { word: "Accurate", tone: "text-ok", text: "slow enough to shoot" },
+  { word: "Moving", tone: "text-warn", text: "too fast" },
+  { word: "In air", tone: "text-bad", text: "jumping or falling" },
+];
+const timings = [
+  { quote: "stopped 31 ms before", tone: "text-ok", text: "fired in time" },
+  { quote: "94 ms too early", tone: "text-warn", text: "fired before stopping" },
+];
+const controls = [
+  { key: "A", html: "Back or forward 2, 5 or 10 s. <b>◁ TICK ▷</b> one tick." },
+  { key: "B", html: "Show or hide the key lanes." },
+  { key: "C", html: "Drag to show up to 10 s." },
+  { key: "M1", html: "Click a shot on the graph to replay it. Mouse wheel zooms." },
+  { key: "≡", html: "Step through kills or bad shots, write a kill sheet, turn parts off." },
+];
+---
+
+<div class="ins-wrap pg-top">
+  <Head as="h1" id="title" title="Guide" channel={`${NAME} · ${MEANING}`} say="Follow me">
+    <p class="sh-sub">A free panel for CS2 and CS:GO demos: was the player slow enough to shoot accurately?</p>
+    <p class="pg-acts">
+      <a href={RELEASES} class="cs-btn">Download for Windows</a>
+      <a href="/guide/full/" class="cs-btn-ghost">Full guide</a>
+    </p>
+  </Head>
+</div>
+
+<!-- 01 WATCH -->
+<section class="ins-sec" aria-labelledby="watch">
+  <div class="ins-wrap">
+    <Head n={1} id="watch" title="Watch a demo" say="Go, go, go" />
+    <div class="split pg-split">
+      <div class="pnl">
+        <div class="pnl-bar" aria-hidden="true"><span class="pnl-title">Start</span><span>3 steps</span></div>
+        <ol class="start-steps pg-steps">
+          {
+            steps.map((s, i) => (
+              <li class="step">
+                <span class="cs-key step-n">{i + 1}</span>
+                <span class="step-t" set:html={s} />
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div>
+        <p class="pg-label">Good to know</p>
+        <ul class="pg-list">
+          {notes.map((n) => <li set:html={n} />)}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep" aria-hidden="true"></div>
+
+<!-- 02 READ -->
+<section class="ins-sec" aria-labelledby="read">
+  <div class="ins-wrap">
+    <Head n={2} id="read" title="Read the panel" say="Enemy spotted" />
+    <div class="split">
+      <div class="pnl shot">
+        <div class="pnl-bar" aria-hidden="true"><span class="pnl-title">Panel</span><span>5 parts</span></div>
+        <Image src={panelParts} alt="The panel with its five parts numbered" widths={[560, 852]} sizes="(min-width: 900px) 560px, 100vw" />
+      </div>
+      <ol class="pg-parts">
+        {
+          parts.map((p, i) => (
+            <li>
+              <span class="pg-parts-n" aria-hidden="true">{i + 1}</span>
+              <span set:html={p} />
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div class="sep" aria-hidden="true"></div>
+
+<!-- 03 THE LIMIT: the rule, then the panel's words for it. -->
+<section class="ins-sec" aria-labelledby="limit">
+  <div class="ins-wrap">
+    <Head n={3} id="limit" title="Speed limit" say="Hold this position">
+      <p class="sh-sub">
+        The AK-47 tops out at {MAX_SPEED} u/s and shoots straight under {limit}, {limitPct}% of it.
+      </p>
+    </Head>
+    <figure class="pg-ruler">
+      <div class="pg-ruler-bar" aria-hidden="true"></div>
+      <figcaption class="pg-ruler-marks">
+        <span>0</span>
+        <span class="pg-ruler-lim"><b>{limit} u/s</b> · {limitPct}% · limit</span>
+        <span class="pg-ruler-top"><b>{MAX_SPEED} u/s</b> · top</span>
+      </figcaption>
+    </figure>
+    <div class="split pg-split">
+      <div class="pnl">
+        <div class="pnl-bar" aria-hidden="true"><span class="pnl-title">State</span></div>
+        <dl class="pg-rows">
+          {
+            verdicts.map((v) => (
+              <div>
+                <dt class:list={["verdict-word", "pg-rows-word", v.tone]}>{v.word}</dt>
+                <dd>{v.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+      <div class="pnl">
+        <div class="pnl-bar" aria-hidden="true"><span class="pnl-title">Last shot</span></div>
+        <dl class="pg-rows">
+          {
+            timings.map((t) => (
+              <div>
+                <dt class:list={["pg-rows-quote", t.tone]}>{t.quote}</dt>
+                <dd>{t.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep" aria-hidden="true"></div>
+
+<!-- 04 TRY IT: the homepage's game, on his real strafe. -->
+<section id="try" class="ins-sec" aria-labelledby="try-title">
+  <div class="ins-wrap">
+    <Head n={4} id="try-title" title="Try it" say="Cover me">
+      <p class="sh-sub">KSCERATO's counter-strafe from a pro match. Drag to fire earlier or later.</p>
+    </Head>
+    <div class="pnl crt">
+      <div class="pnl-bar" aria-hidden="true">
+        <span class="crt-rec"><i></i>REC</span>
+        <span>DEMO PLAYBACK</span>
+        <span class="crt-ch">CH 04</span>
+      </div>
+      <div class="crt-screen">
+        <div class="crt-content">
+          <ShotTiming client:visible />
+        </div>
+        <span class="crt-scan" aria-hidden="true"></span>
+      </div>
+      <div class="crt-foot" aria-hidden="true">
+        <span class="crt-led"></span><span>{NAME}</span><span class="crt-ticks"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep" aria-hidden="true"></div>
+
+<!-- 05 CONTROLS, then the full guide -->
+<section class="ins-sec" aria-labelledby="controls">
+  <div class="ins-wrap">
+    <Head n={5} id="controls" title="Controls" say="Report in">
+      <p class="sh-sub">Open CS2's demo controls and point at the panel. Drag it to move it.</p>
+    </Head>
+    <div class="split">
+      <div class="pnl shot">
+        <div class="pnl-bar" aria-hidden="true"><span class="pnl-title">Demo controls</span></div>
+        <Image
+          src={panelControls}
+          alt="The panel under the mouse, with its controls marked A, B and C"
+          widths={[560, 852]}
+          sizes="(min-width: 900px) 560px, 100vw"
+        />
+      </div>
+      <div>
+        <dl class="pg-keys">
+          {
+            controls.map((c) => (
+              <div>
+                <dt><span class="cs-key">{c.key}</span></dt>
+                <dd set:html={c.html} />
+              </div>
+            ))
+          }
+        </dl>
+        <p class="pg-acts">
+          <a href="/guide/full/" class="cs-btn-ghost">Full guide</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

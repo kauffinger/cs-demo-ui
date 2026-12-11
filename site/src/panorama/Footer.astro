@@ -1,0 +1,35 @@
+---
+// The end of every page: GG, the site's pages, the credits. The homepage has the download above it; the pages under it
+// get one here.
+import { AUTHOR, AUTHOR_GITHUB, AUTHOR_X, CSDM, VIDEO, VIDEO_BY } from "../lib/credits";
+import { GITHUB, RELEASES } from "./site";
+
+interface Props {
+  download?: boolean;
+}
+
+const { download } = Astro.props;
+const links = [
+  { href: "/report/", label: "Demo report" },
+  { href: "/guide/", label: "Guide" },
+  { href: "/faq/", label: "FAQ" },
+  { href: "/validation/", label: "How it's checked" },
+  { href: GITHUB, label: "GitHub" },
+];
+---
+
+<footer class="ft">
+  <div class="sep" aria-hidden="true"></div>
+  <div class="ins-wrap">
+    <p class="ft-gg" aria-hidden="true">GG</p>
+    <nav class="ft-nav" aria-label="More">
+      {download && <a href={RELEASES} class="cs-btn ft-dl">Download for Windows</a>}
+      {links.map((l) => <a href={l.href} class="cs-btn-ghost" data-sfx="hover">{l.label}</a>)}
+    </nav>
+    <p class="ft-legal">
+      Made by {AUTHOR} (<a href={AUTHOR_GITHUB}>GitHub</a>, <a href={AUTHOR_X}>X</a>). Seen
+      in <a href={VIDEO}>{VIDEO_BY}'s video</a>. Built on the CS2 plugin of <a href={CSDM}>CS Demo Manager</a> by
+      AkiVer. MIT licence. Not made or endorsed by Valve.
+    </p>
+  </div>
+</footer>

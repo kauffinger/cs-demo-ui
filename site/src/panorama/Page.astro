@@ -1,0 +1,70 @@
+---
+// A page under the homepage, in the homepage's own look: CS2's Panorama menus (cs2.css, insane.css) on the dark the
+// homepage's sections end on, with a bar on top and the homepage's footer. pages.css adds what only these pages have.
+// In the homepage's order (src/pages/index.astro): insane.css relies on cs2.css coming after it.
+import "../styles/global.css";
+import "../styles/insane.css";
+import "../styles/cs2.css";
+import "./pages.css";
+import Bar from "./Bar.astro";
+import Footer from "./Footer.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Where "Try it" in the bar goes, when this page has the game. */
+  tryHref?: string;
+}
+
+const { title, description, tryHref } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <meta name="theme-color" content="#090a0c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/SairaSemiCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin />
+  </head>
+  <body class="pg-body">
+    <a href="#main" class="pg-skip">Skip to content</a>
+    <div class="ins pg">
+      <span class="ins-grain" aria-hidden="true"></span>
+      <Bar tryHref={tryHref} />
+      <main id="main">
+        <slot />
+      </main>
+      <Footer download />
+    </div>
+  </body>
+</html>
+
+<script>
+  // Section heads slide in as on the homepage, when they come into view. One already in view is simply there.
+  const heads = Array.from(document.querySelectorAll("[data-reveal]"));
+  const show = (el: Element) => el.classList.add("is-in");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+    heads.forEach(show);
+  } else {
+    heads.filter((el) => el.getBoundingClientRect().top < innerHeight).forEach(show);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          show(e.target);
+          io.unobserve(e.target);
+        }
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
+    );
+    heads.filter((el) => !el.classList.contains("is-in")).forEach((el) => io.observe(el));
+  }
+  document.documentElement.classList.add("ins-js");
+</script>

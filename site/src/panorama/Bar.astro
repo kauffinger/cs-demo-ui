@@ -1,0 +1,31 @@
+---
+// The bar on every page under the homepage, as CS2's main menu has one: the name home, the pages as tabs, the download
+// as the green button.
+import { NAME } from "../lib/credits";
+import { GITHUB, RELEASES } from "./site";
+
+interface Props {
+  /** Where "Try it" goes: the homepage's game, or the one on this page. */
+  tryHref?: string;
+}
+
+const { tryHref = "/#timing" } = Astro.props;
+const here = Astro.url.pathname;
+const links = [
+  { href: tryHref, label: "Try it" },
+  { href: "/report/", label: "Demo report" },
+  { href: "/guide/", label: "Guide" },
+  { href: "/faq/", label: "FAQ" },
+  { href: GITHUB, label: "GitHub" },
+];
+---
+
+<header class="pg-bar">
+  <div class="ins-wrap pg-bar-in">
+    <a href="/" class="pg-brand">{NAME}</a>
+    <nav class="pg-nav" aria-label="Site">
+      {links.map((l) => <a href={l.href} aria-current={l.href === here ? "page" : undefined}>{l.label}</a>)}
+    </nav>
+    <a href={RELEASES} class="cs-btn pg-dl">Download</a>
+  </div>
+</header>
