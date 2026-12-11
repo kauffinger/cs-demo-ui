@@ -250,8 +250,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
   let lost = false;
   // A page in the back/forward cache keeps its context, and Chrome caches up to six pages: hundreds of megabytes of GPU
   // memory each. The context goes while the page is cached and comes back when it is shown. Its lost event can come
-  // after the page is shown again, and the context can only come back after that event.
-  const loseContext = renderer.getContext().getExtension("WEBGL_lose_context");
+  // after the page is shown again, and the context can only come back after that event. Firefox drops the event of a
+  // context lost on pagehide, and the context never comes back: only Chromium (the one with a freeze event) frees it.
+  const loseContext = "onfreeze" in document ? renderer.getContext().getExtension("WEBGL_lose_context") : null;
   let cached: "hidden" | "shown" | null = null;
   const comeBack = () => {
     loseContext?.restoreContext();
