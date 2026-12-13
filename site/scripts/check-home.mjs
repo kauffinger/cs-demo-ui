@@ -26,17 +26,19 @@ try {
     const sums = page.locator("#download-sums");
     const actions = page.locator(".hm-launch a, .hm-ways a");
     assert.deepEqual(await actions.evaluateAll(links => links.map(a => a.getAttribute("href"))), [
-      "#cope", "https://steamcommunity.com/sharedfiles/filedetails/?id=3854129104", "/report/",
+      "#cope", "https://steamcommunity.com/sharedfiles/filedetails/?id=3854129104",
     ]);
-    assert.equal(await page.locator('main a[href="/report/"]').count(), 1);
+    assert.equal(await page.locator('a[href^="/report"]').count(), 0);
+    assert.equal((await page.request.get(new URL("/report/", home).href)).status(), 404);
+    assert.equal(await page.locator(".arena p").textContent(), "Practice LIVE with the COPE workshop map.");
     for (const width of [320, 390, 768, 1366]) {
       await page.setViewportSize({ width, height: 800 });
       const positions = await actions.evaluateAll(links => links.map(a => a.getBoundingClientRect()));
-      const [app, map, checker] = positions;
-      assert(app.bottom <= map.top && map.bottom <= checker.top, `Action order at ${width}px`);
+      const [app, map] = positions;
+      assert(app.bottom <= map.top, `Action order at ${width}px`);
       assert(positions.every(r => r.width > 0 && r.left >= 0 && r.right <= width));
     }
-    assert.equal(await page.locator('a[href="/play/"]').count(), 1);
+    assert.equal(await page.locator('a[href="/play/"]').count(), 0);
     assert.equal(await panel.isVisible(), false);
     await start.press("Enter");
     await panel.waitFor({ state: "visible" });

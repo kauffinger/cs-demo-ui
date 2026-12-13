@@ -1172,7 +1172,7 @@ Fixed, 10 Dec 2026.
 
 Added, 10 Dec 2026 (branch `claude/web-report`). Proven against the native tools' Linux and Windows builds.
 
-- **What it is:** the site's `/report/` page reads a dropped demo in a Web Worker and shows a player's score,
+- **What it is:** the report prototype (currently offline) reads a dropped demo in a Web Worker and shows a player's score,
   breakdown, practise line and bad first shots.
 - **No rule is written a third time.** Two WebAssembly modules ([`tools/webreport`](../tools/webreport/build.mjs)):
   `history.wasm` is [`tools/history`](../tools/history/main.go) itself, built for the browser, and writes the history

@@ -101,64 +101,10 @@ body.pg-body {
   background: rgb(255 255 255 / 0.1);
   color: #fff;
 }
-/* Play online */
-.pg .pg-mode {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 0 auto;
-  font: 600 13px/1 var(--cs-font);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--cs-dim);
-}
-.pg .pg-mode .cs-btn-ghost {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 14px;
-  border-color: #c4acff55;
-  color: #dbcaff;
-  background: #211b32a6;
-}
-.pg .pg-mode svg { width: 18px; color: #c0a3ff; }
-.pg .pg-mode a:is(:hover, :focus-visible, [aria-current]) {
-  background: #372559;
-  border-color: #c0a3ff;
-  box-shadow: 0 0 22px #995aff40;
-}
-/* Under 900px the tabs take a row of their own, and scroll sideways if they must. */
-@media (max-width: 899px) {
-  .pg .pg-bar-in {
-    flex-wrap: wrap;
-    min-height: 0;
-    padding-top: 12px;
-  }
-  .pg .pg-nav {
-    order: 1;
-    flex-basis: calc(100% + 28px);
-    margin: 10px -14px 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .pg .pg-nav a {
-    height: 44px;
-  }
-}
-
 @media (max-width: 480px) {
-  .pg .pg-nav {
-    justify-content: space-between;
-    margin-inline: -6px;
-    flex-basis: calc(100% + 12px);
-  }
-  .pg .pg-nav a {
-    padding-inline: 5px;
-    font-size: 12px;
-    letter-spacing: 0.06em;
-  }
+  .pg .pg-bar-in { gap: 8px; justify-content: space-between; min-height: 52px; }
+  .pg .pg-nav a { padding-inline: 5px; font-size: 12px; letter-spacing: 0.06em; }
   .pg::before { background-position: 64% center; }
-  .pg .pg-mode .cs-btn-ghost { font-size: 12px; padding-inline: 10px; }
 }
 
 /* ---------- the homepage ---------- */
@@ -211,17 +157,7 @@ body.pg-body {
 .pg .hm-example svg { width: 100%; margin: 14px 0; }
 .pg .hm-example p { font-size: 15px; line-height: 1.45; margin: 0; }
 
-.pg .hm-checker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 16px;
-  padding: 24px 0 28px;
-  color: #b1b8c2;
-  font-size: 15px;
-}
-.pg .hm-checker a { font-weight: 600; }
-.pg .hm-checker .hm-label { font-size: 12px; color: var(--cs-dim); }
+.pg .hm-ways { margin-bottom: 28px; }
 .pg .hm-launch {
   display: flex;
   align-items: center;

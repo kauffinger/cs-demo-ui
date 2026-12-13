@@ -37,7 +37,7 @@ Go code: `gofmt -w`.
 | `csgo-plugin/` | The panel in CS:GO: `hud-csgo.dll`. [csgo-plugin/README.md](../csgo-plugin/README.md). |
 | `launcher/` | `hud-launcher.exe`: installs the plugin for one `-insecure` session, then removes it; `cs-demo-ui.exe` (`launcher/window/`), its window. [launcher/README.md](../launcher/README.md). |
 | `shared/` | What the plugin and the launcher both use: the names and log lines they agree on (`hud_contract.h`), `gameinfo.gi` editing, Windows file and text helpers. |
-| `site/` | The website: Astro, Tailwind and one React island (the shot-timing graph). The guide and validation pages render `docs/how-to-use.md` and `docs/validation.md`. `npm ci`, then `npm run dev`; `npm run build` builds the report page's WebAssembly if it's missing (needs Go), then writes `site/dist`; Cloudflare Workers Builds deploys it from `main` with `npx wrangler deploy` (`site/wrangler.jsonc`). `.npmrc` installs only releases at least 3 days old. |
+| `site/` | The website: Astro, Tailwind and one React island (the shot-timing graph). The guide and validation pages render `docs/how-to-use.md` and `docs/validation.md`. `npm ci`, then `npm run dev`; `npm run build` writes `site/dist`; Cloudflare Workers Builds deploys it from `main` with `npx wrangler deploy` (`site/wrangler.jsonc`). `.npmrc` installs only releases at least 3 days old. |
 
 ## Tools
 
@@ -53,7 +53,7 @@ Go code: `gofmt -w`.
 | Validation | HUD log vs an independent parser (`tools/reference`, demoinfocs-golang) on [`validation/corpus.json`](../validation/corpus.json): [validation.md](validation.md). |
 | Shot report | `python -I tools/shot_report.py manifest.json`: per shot and duel, over the line or not, how early, who won; tables and charts per demo group and player. `tools/watch_list.py` turns chosen duels into a playlist. [shot-report.md](shot-report.md). |
 | Weapon speeds | From CS2's weapon data. [`weapons.yml`](../.github/workflows/weapons.yml) checks nightly and proposes changes on `weapons/update`. By hand (commit ≥ 3 days old): `python -I tools/gen_weapon_speeds.py --commit <GameTracking-CS2 sha>`. |
-| [`tools/webreport`](../tools/webreport/build.mjs) | The site's report page. `node tools/webreport/build.mjs` builds `history.wasm` (tools/history for the browser, without network code) and `rules.wasm` (the plugin's shot index and the launcher's summary) into `site/public/report`. `npm run build` runs it only when those files are missing: after changing tools/history or the rules, run `npm run build:report`. `node tools/webreport/check.mjs [--browser] a.dem` proves the page equal to the native tools ([validation.md](validation.md), 71). |
+| [`tools/webreport`](../tools/webreport/build.mjs) | Offline report tests. `node tools/webreport/build.mjs` builds `history.wasm` (tools/history for the browser, without network code) and `rules.wasm` (the plugin's shot index and the launcher's summary) into `out/webreport`. For `--browser`, also run `npm run build:report-preview` in `site/` to build the local page in `out/report-preview`. `node tools/webreport/check.mjs [--browser] a.dem` proves the page equal to the native tools ([validation.md](validation.md), 71). |
 | [`third_party.py`](../tools/third_party.py) | Writes `THIRD-PARTY-NOTICES.md` (CI checks it's current) and each release's SBOM. `go-check` checks `hud-history.exe` links exactly the listed Go modules (licences in `tools/history/licences`). |
 
 Example preview:

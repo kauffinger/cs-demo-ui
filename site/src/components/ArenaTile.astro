@@ -1,33 +1,35 @@
 ---
-import { MAP, MAP_NAME, VIDEO_BY } from "../lib/credits";
+import { MAP, MAP_NAME } from "../lib/credits";
 ---
 
 <a href={MAP} class="arena">
-  <svg class="map" viewBox="0 0 96 64" aria-hidden="true">
+  <svg class="map" viewBox="0 0 200 112" aria-hidden="true">
     <defs>
-      <linearGradient id="arena-sky" x2="0" y2="1">
-        <stop stop-color="#46739b"/><stop offset="1" stop-color="#ffce88"/>
+      <linearGradient id="arena-wall" x2="0" y2="1">
+        <stop stop-color="#444761"/><stop offset="1" stop-color="#1b1d30"/>
       </linearGradient>
+      <radialGradient id="arena-light">
+        <stop stop-color="#9cf9ff" stop-opacity=".5"/><stop offset="1" stop-color="#5986dc" stop-opacity="0"/>
+      </radialGradient>
     </defs>
-    <path fill="url(#arena-sky)" d="M0 0h96v64H0z"/>
-    <circle cx="68" cy="17" r="9" fill="#ffe5ae"/>
-    <path fill="#667480" d="M0 28 21 9l21 17 10-6 15 9 23-22 6 8v22H0z"/>
-    <path fill="#d2a268" d="M0 30h96v34H0z"/>
-    <path fill="none" stroke="#996d45" d="M0 43h96M0 53h96M0 62l48-32 48 32M48 33v31"/>
-    <path fill="#9e613c" d="M0 8l26 10v26L0 58zm96 3L73 21v19l23 13z"/>
-    <path fill="#edb576" d="M26 18h14v26H26zm33 3h14v19H59z"/>
-    <path fill="#845639" d="M28 34a5 5 0 0 1 10 0v10H28z"/>
-    <path fill="#453e39" d="M10 40h13v13H10zm56-7h10v10H66z"/>
-    <path fill="none" stroke="#ffc467" stroke-width="2" d="M60 26h12M15 44h3m1 0h3"/>
-    <path stroke="#fff" stroke-width="1.5" d="M48 25v5m0 4v5m-7-7h5m4 0h5"/>
+    <path fill="#131425" d="M0 0h200v112H0z"/>
+    <ellipse cx="100" cy="12" rx="68" ry="15" fill="url(#arena-light)"/>
+    <path fill="url(#arena-wall)" d="M0 6 36 22H164L200 6V98L164 79H36L0 98Z"/>
+    <path fill="none" stroke="#181a2b" stroke-width="2" d="M36 22V79M164 22V79M0 52H200"/>
+    <path fill="#292c40" d="M0 98 36 79H164L200 98V112H0Z"/>
+    <path fill="none" stroke="#545875" d="M0 100H200M20 88H180M100 79V112M62 79 14 112M138 79 186 112"/>
+    <path fill="none" stroke="#76faf3" stroke-width="2" d="M0 6 36 22H164L200 6M0 95 36 76H164L200 95"/>
+    <rect x="51" y="29" width="98" height="41" rx="3" fill="#0b1821" stroke="#71c7ff"/>
+    <path stroke="#30455b" d="M58 50H142M79 34V65M100 34V65M121 34V65"/>
+    <path fill="none" stroke="#85ef98" stroke-width="2.5" d="M58 58 76 41 85 60 105 38 115 56 142 37"/>
+    <circle cx="105" cy="38" r="3" fill="#ffb553"/>
   </svg>
   <div>
     <span class="hm-label">Steam Workshop</span>
     <h2>{MAP_NAME}</h2>
-    <p>Practise counter-strafing on {VIDEO_BY}’s map. No demo needed.</p>
-    <p>Subscribe on Steam, then go to <b>Play → Workshop Maps</b> in CS2.</p>
+    <p>Practice LIVE with the COPE workshop map.</p>
   </div>
-  <strong>View on Steam <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+  <strong>Try on Steam <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
     <path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2"/>
   </svg></strong>
 </a>
@@ -46,7 +48,7 @@ import { MAP, MAP_NAME, VIDEO_BY } from "../lib/credits";
     text-decoration: none;
   }
   .arena:is(:hover, :focus-visible) { background: #171f2a; border-color: var(--cs-ct-name); }
-  .map { width: 100%; }
+  .map { width: 100%; border-radius: 4px; }
   h2 { margin: 4px 0 6px; font: 700 32px/1.1 var(--cs-font); }
   p { margin: 0; font-size: 16px; line-height: 1.55; }
   strong {
@@ -71,6 +73,5 @@ import { MAP, MAP_NAME, VIDEO_BY } from "../lib/credits";
     h2 { font-size: 26px; align-self: start; margin: -8px 0 0; }
     .hm-label { align-self: end; font-size: 12px; }
     p, strong { grid-column: 1 / -1; justify-self: stretch; }
-    p + p { margin-top: -8px; }
   }
 </style>

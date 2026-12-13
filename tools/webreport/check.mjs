@@ -12,13 +12,13 @@
 //                processes (Linux) and every request the page made
 //
 // Options:
-//   --browser            also step 3; needs `npm run build` in site/ and Playwright
+//   --browser            also step 3; needs `npm run build:report-preview` in site/ and Playwright
 //   --history-only       compare only the history file (no rules.wasm); with --browser, read the demo in a bare
 //                        worker instead of the page
 //   --history-exe PATH   a hud-history built elsewhere (out\history\hud-history.exe); default: go build here
 //   --report-exe PATH    a report-native built elsewhere; default: built here with $CXX, else c++
 //   --index-csv PATH     also compare with rows hud_tests --index wrote for the one demo given
-//   --wasm DIR           the WebAssembly to check (default site/public/report)
+//   --wasm DIR           the WebAssembly to check (default out/webreport)
 //
 // Exit code 0 when everything compared is equal.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -42,7 +42,7 @@ function option(name, fallback) {
 }
 const valued = ["--history-exe", "--report-exe", "--index-csv", "--wasm"];
 const demos = args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1])).map((d) => path.resolve(d));
-const wasmDir = option("--wasm", path.join(root, "site", "public", "report"));
+const wasmDir = option("--wasm", path.join(root, "out", "webreport"));
 const historyOnly = flag("--history-only");
 if (demos.length === 0) {
   console.error("usage: node tools/webreport/check.mjs [--browser] [--history-only] a.dem [b.dem ...]");
@@ -161,8 +161,8 @@ document.getElementById("file").onchange = (event) => worker.postMessage(event.t
 </script>`;
 
 function serve() {
-  const dist = path.join(root, "site", "dist");
-  if (!fs.existsSync(path.join(dist, "report", "index.html"))) throw new Error("site/dist/report is missing: npm run build in site/");
+  const dist = path.join(root, "out", "report-preview");
+  if (!fs.existsSync(path.join(dist, "report", "index.html"))) throw new Error("out/report-preview/report is missing: npm run build:report-preview in site/");
   const extra = {
     "/_check/": [barePage, "text/html"],
     "/_check/worker.js": [bareWorker, "text/javascript"],

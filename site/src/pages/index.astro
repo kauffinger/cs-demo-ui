@@ -4,7 +4,7 @@ import ZipCheck from "../components/ZipCheck.astro";
 import Page from "../panorama/Page.astro";
 import ArenaTile from "../components/ArenaTile.astro";
 import { MAP_NAME, NAME, VIDEO, VIDEO_BY } from "../lib/credits";
-import { CHECKER, GITHUB, RELEASE_API, RELEASES, ZIP } from "../panorama/site";
+import { GITHUB, RELEASE_API, RELEASES, ZIP } from "../panorama/site";
 import demoWithPanel from "../../../docs/images/how-to-use/demo-with-panel.jpg";
 
 Astro.csp?.insertDirective(`connect-src 'self' ${RELEASE_API}`);
@@ -18,7 +18,7 @@ const checksum = `Get-FileHash -Algorithm SHA256 .\\${ZIP} | Select-Object -Expa
 
 <Page
   title={`${NAME} for Windows · CS2 demo replay panel`}
-  description={`Replay CS2 demos with ${NAME} for Windows, the panel from ${VIDEO_BY}’s video. See your speed, keys and shot timing, then practise on ${MAP_NAME}.`}
+  description={`Replay CS2 demos with ${NAME} for Windows, the panel from ${VIDEO_BY}’s video. See your speed, keys and shot timing, then practice LIVE on ${MAP_NAME}.`}
 >
   <div class="ins-wrap hm-home">
     <header class="hm-intro" id="start">
@@ -153,11 +153,6 @@ const checksum = `Get-FileHash -Algorithm SHA256 .\\${ZIP} | Select-Object -Expa
 
     <div class="hm-ways">
       <ArenaTile />
-      <div class="hm-checker">
-        <span class="hm-label">Preview</span>
-        <a href={CHECKER}>Try the online demo checker <span aria-hidden="true">→</span></a>
-        <span>Check first-shot timing in your browser. Your <code>.dem</code> stays on your device.</span>
-      </div>
     </div>
   </div>
 </Page>

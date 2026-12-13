@@ -1,12 +1,11 @@
 ---
 import { NAME } from "../lib/credits";
-import { CHECKER, GITHUB, PLAY } from "./site";
+import { GITHUB } from "./site";
 
 const here = Astro.url.pathname;
 const links = [
   { href: "/guide/", label: "Guide" },
   { href: "/faq/", label: "FAQ" },
-  { href: CHECKER, label: "Online demo checker" },
   { href: GITHUB, label: "GitHub" },
 ];
 ---
@@ -17,13 +16,5 @@ const links = [
     <nav class="pg-nav" aria-label="Site">
       {links.map((l) => <a href={l.href} aria-current={l.href === here ? "page" : undefined}>{l.label}</a>)}
     </nav>
-    <p class="pg-mode">
-      <a href={PLAY} aria-current={here === PLAY ? "page" : undefined} class="cs-btn-ghost">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 3v18l15-9z" fill="currentColor"/>
-        </svg>
-        Play online
-      </a>
-    </p>
   </div>
 </header>

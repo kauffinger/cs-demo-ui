@@ -7,7 +7,7 @@
 //
 //   node tools/webreport/build.mjs [--out DIR] [--if-missing]
 //
-// Default output: site/public/report. Needs Go on the PATH (it fetches the pinned toolchain) and, the first time,
+// Default output: out/webreport. Needs Go on the PATH (it fetches the pinned toolchain) and, the first time,
 // the network for wasi-sdk (the pinned release, checked by SHA-256).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -20,7 +20,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..", "..");
 const args = process.argv.slice(2);
 const outAt = args.indexOf("--out");
-const out = path.resolve(outAt >= 0 ? args[outAt + 1] : path.join(root, "site", "public", "report"));
+const out = path.resolve(outAt >= 0 ? args[outAt + 1] : path.join(root, "out", "webreport"));
 const names = ["history.wasm", "rules.wasm", "wasm_exec.js"];
 
 if (args.includes("--if-missing") && names.every((name) => fs.existsSync(path.join(out, name)))) {

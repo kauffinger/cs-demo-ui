@@ -7,7 +7,6 @@ export const ZIP = "cs-demo-ui-windows-x64.zip";
 export const DOWNLOAD = "/#cope";
 export const RELEASE_API = "https://api.github.com/repos/kauffinger/cs-demo-ui/releases/latest";
 
-export const CHECKER = "/report/";
 export const PLAY = "/play/";
 function game<T extends string>(mode: T, title: string, slug: string, description: string) {
   return { mode, title, slug, description, href: PLAY + slug + "/" };

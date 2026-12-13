@@ -10,4 +10,4 @@ export const CSDM = "https://github.com/akiver/cs-demo-manager";
 export const WRONG_VERDICT = "https://github.com/kauffinger/cs-demo-ui/issues/new?template=wrong-verdict.yml";
 /** HOUNGOUNGAGNE's movement map for CS2, on the Steam Workshop. */
 export const MAP = "https://steamcommunity.com/sharedfiles/filedetails/?id=3854129104";
-export const MAP_NAME = "Cope Arena";
+export const MAP_NAME = "COPE Arena";

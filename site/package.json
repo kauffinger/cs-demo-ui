@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "node ../tools/webreport/build.mjs --if-missing && astro build",
+    "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
     "check:spawns": "node scripts/check-spawns.mjs",
@@ -14,6 +14,7 @@
     "check:landing": "node scripts/check-landing.mjs",
     "check:report": "node scripts/check-report.mjs",
     "check:memory": "astro build && node scripts/check-memory.mjs",
+    "build:report-preview": "astro build --config astro.report.config.mjs",
     "build:report": "node ../tools/webreport/build.mjs"
   },
   "dependencies": {
