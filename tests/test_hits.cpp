@@ -134,6 +134,47 @@ TEST_CASE("Hits: the modifier on the tick shown, with readings ahead and back") 
     CHECK(none.ModifierAt(100, 100) == 1.f);
 }
 
+TEST_CASE("Hits: a state ahead that has recovered doesn't make the tick shown a hit") {
+    struct Frame {
+        int tick, state;
+        float reading;
+    };
+    const Frame frames[] = {
+        {9105, 11105, 0.969707f}, {9105, 11105, 0.988457f}, {9105, 11109, 0.994707f}, {9106, 11106, 0.975957f},
+        {9106, 11106, 0.994707f}, {9106, 11110, 1.f},       {9107, 11107, 0.982207f}, {9107, 11107, 1.f},
+        {9107, 11111, 1.f},       {9108, 11108, 0.988457f}, {9108, 11108, 1.f},       {9108, 11112, 1.f},
+        {9109, 11109, 0.994707f}, {9109, 11109, 1.f},       {9109, 11113, 1.f},       {9110, 11110, 1.f},
+        {9110, 11114, 1.f},
+    };
+    HudHitDetector detector;
+    for (const Frame& frame : frames) {
+        CAPTURE(frame.tick);
+        CHECK_FALSE(detector.Update(frame.tick, 7, true, true, frame.reading, frame.state));
+    }
+    CHECK_FALSE(detector.Update(9111, 7, true, true, 1.f, 11115));
+    CHECK(detector.Update(9112, 7, true, true, 0.9f, 11112));
+}
+
+TEST_CASE("Hits: a later frame's newer modifier on an older state tick doesn't make the next reading a hit") {
+    // In the air the modifier holds, while the state ahead has landed and recovers.
+    struct Frame {
+        int tick, state;
+        float reading;
+    };
+    const Frame frames[] = {
+        {102431, 104577, 0.631124f}, {102432, 104578, 0.631124f}, {102432, 104578, 0.637374f},
+        {102433, 104579, 0.631124f}, {102433, 104579, 0.643624f}, {102434, 104580, 0.631124f},
+        {102434, 104580, 0.649874f}, {102435, 104581, 0.637374f}, {102435, 104581, 0.656124f},
+    };
+    HudHitDetector detector;
+    detector.Update(102429, 7, true, true, 1.f, 104575);
+    CHECK(detector.Update(102430, 7, true, true, 0.631124f, 104576));
+    for (const Frame& frame : frames) {
+        CAPTURE(frame.tick);
+        CHECK_FALSE(detector.Update(frame.tick, 7, true, true, frame.reading, frame.state));
+    }
+}
+
 TEST_CASE("Hits: a modifier holding still after a hit isn't hit again, a lower one is") {
     HudHitDetector detector;
     CHECK_FALSE(detector.Update(100983, 7, true, true, 1.f, 100983));
