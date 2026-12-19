@@ -6,6 +6,8 @@ cs-demo-ui adds a panel to CS2 demo playback, and to CS:GO's ([CS:GO demos](#csg
 
 *b1t (NaVi) on Ancient, FURIA vs NaVi, IEM Beijing 2026.*
 
+**On Linux:** installing, starting and file places differ, see [cs-demo-ui on Linux](../launcher/linux/README.md). The panel works as described here.
+
 ## Install
 
 You need Windows, CS2 installed through Steam, Steam running and signed in, and a CS2 demo (`.dem`) from anywhere: match history, FACEIT, HLTV. Current CS2 doesn't play demos recorded before 28 July 2025.

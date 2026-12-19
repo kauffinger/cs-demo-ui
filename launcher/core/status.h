@@ -25,6 +25,9 @@ class HudLogWatch {
     std::string followPlayer_;
 };
 
+// The newest CS2 this version was tried with, on Windows.
+inline constexpr const char* kCheckedCs2Version = "1.42.0.2";
+
 std::string Cs2PatchVersion(const std::string& steamInf);
 int CompareVersions(const std::string& a, const std::string& b);
 std::string Cs2VersionLine(const std::string& version, const std::string& checked);

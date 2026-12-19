@@ -8,7 +8,11 @@
 #include "history_test_file.h"
 #include "hud_kills.h"
 #include "hud_panel_layout.h"
+#ifdef _WIN32
 #include "win.h"
+#else
+#include "win_files.h"
+#endif
 
 namespace {
 
@@ -413,6 +417,7 @@ TEST_CASE("buttons panel: docked on top of the main panel, right edges lined up,
     CHECK_FALSE(HudIsNearDock(1560.f, 300.f, 1560.f, 370.f, 1.f));
 }
 
+#ifdef _WIN32
 TEST_CASE("the data folder: LOCALAPPDATA's cs-demo-ui, none without it") {
     std::wstring before = GetEnv(L"LOCALAPPDATA");
     SetEnvironmentVariableW(L"LOCALAPPDATA", L"C:\\Users\\a\\AppData\\Local");
@@ -421,6 +426,7 @@ TEST_CASE("the data folder: LOCALAPPDATA's cs-demo-ui, none without it") {
     CHECK(HudDataFolder().empty());
     SetEnvironmentVariableW(L"LOCALAPPDATA", before.empty() ? nullptr : before.c_str());
 }
+#endif
 
 namespace {
 

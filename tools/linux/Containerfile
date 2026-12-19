@@ -1,0 +1,4 @@
+# The Steam Runtime CS2 runs in, with the Vulkan headers the layer needs.
+# The SDK of 10 Nov 2026.
+FROM registry.gitlab.steamos.cloud/steamrt/sniper/sdk@sha256:ee829e4437aa6470b1c094ce52b99f4723ac4b32ccd0c8e13e8750a9949d728c
+RUN apt-get update && apt-get install -y libvulkan-dev && rm -rf /var/lib/apt/lists/*

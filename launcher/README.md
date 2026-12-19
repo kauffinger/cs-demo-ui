@@ -7,6 +7,8 @@ Plays a CS2 or CS:GO demo with the cs-demo-ui HUD: installs the plugin for one s
 - `--settings` is refused while CS2 runs, as CS2 rewrites the file then.
 - One session at a time: a play or `--restore` takes the mutex `Local\cs-demo-ui-session` and refuses while another process holds it.
 
+This page is the Windows launcher. Linux: [linux/README.md](linux/README.md).
+
 ## What it does
 
 1. **Finds CS2** through the registry, `libraryfolders.vdf` (app 730) and `appmanifest_730.acf`.

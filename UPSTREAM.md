@@ -42,9 +42,14 @@ Where a subtree pull can conflict; keep it current.
 | `memory.cpp` | On Windows, `IsReadableMemory` probes under SEH (`hud_memory_probe.cpp`) instead of `VirtualQuery`, which cost ~1 ms per call in CS2 |
 | `overlay_windows.cpp` | `InitializeImGui` calls `HudLoadFonts` (hud_fonts.cpp) after `LoadOverlayFont`: the embedded Saira Semi Condensed faces. Unguarded: `WM_MOUSEWHEEL` goes to `ButtonsOverlayHandleMouseWheel` first (the graph's zoom) |
 | `overlay_windows.cpp` | Unguarded fix, also for upstream: ImGui's display size is the back buffer's, not the window's, and mouse positions are scaled from the window to it (`UseFrameAsDisplay`, `WindowToFrame`, `ReplaceBackendMousePosition`). In Fullscreen Windowed below the monitor's resolution the window is larger than the frame, and panels placed past the frame were cut off. `OverlayGetCursorPositionInWindow` is renamed `OverlayGetCursorPositionInFrame`, also in `overlay.h` and `buttons_overlay.cpp` |
+| `memory.cpp` | On Linux, a failed probe in `IsReadableMemory` is counted (`HudCountProbeFault`) |
+| `overlay.h` | The cursor functions are also declared for the Linux HUD |
+| `overlay_linux.cpp` | Under `HUD_MINIMAL`: the layer's path is in `cs_demo_ui`; the cursor is tracked and scaled from the window to the frame; the mouse wheel reaches the HUD; `OverlayOpenUrl` |
+| `buttons_overlay.cpp`, `.h` | The Linux branch under `HUD_MINIMAL`: registers `HudLayerDraw` (hud_overlay_linux.cpp) with the layer in place of the buttons panel, and forwards the mouse to the HUD |
+| `vulkan-layer/vulkan_overlay.cpp` | Exports `CsdmOverlaySetHudDraw` (hud_layer.h) and calls it at the start and end of its ImGui frame. Without a caller, the layer behaves as upstream's |
 | `settings.cpp` | `GetSettings` calls `HudWriteSettings`, and `ApplySettings` ends with `HudReadSettings` (hud_convars.cpp, hud_settings.h) |
 
-`plugin/LICENSE`: upstream's MIT licence, kept at upstream's root. The Linux `Makefile` doesn't build the HUD (no `HUD_MINIMAL`, no `hud_*` files).
+`plugin/LICENSE`: upstream's MIT licence, kept at upstream's root. The Linux HUD is built by [`hud.mk`](plugin/cs2-server-plugin/hud.mk), which includes upstream's `Makefile` for its sources; the `Makefile` alone still builds upstream's plugin.
 
 `csgo-plugin/` holds copies of upstream's CS:GO plugin files from `cdb45a82`, outside the subtree: a sync doesn't touch them ([csgo-plugin/README.md](csgo-plugin/README.md)).
 

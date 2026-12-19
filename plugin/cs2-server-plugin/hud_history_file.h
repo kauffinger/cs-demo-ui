@@ -113,7 +113,7 @@ class HudHistoryFile {
 
     static constexpr const char* kNotOpened = "can't be opened";
     bool Open(const char* path, std::string* error);
-#ifdef _WIN32
+#if defined(_WIN32) || defined(HUD_MINIMAL)
     bool Open(const wchar_t* path, std::string* error);
 #endif
     void Close();

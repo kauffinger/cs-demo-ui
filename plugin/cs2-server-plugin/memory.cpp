@@ -10,6 +10,9 @@
 #endif
 #else
 #include <unistd.h>
+#ifdef HUD_MINIMAL
+#include "hud_memory_probe.h"
+#endif
 #endif
 
 bool IsPlausiblePointer(const void* pointer) {
@@ -64,6 +67,9 @@ bool IsReadableMemory(const void* address, size_t size) {
     uintptr_t end = value + size;
     while (current < end) {
         if (write(probePipe[1], (const void*)current, 1) != 1) {
+#ifdef HUD_MINIMAL
+            HudCountProbeFault();
+#endif
             return false;
         }
         char drained;

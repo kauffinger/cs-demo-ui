@@ -21,6 +21,9 @@ jobs:
     name: Build and draft the release
     timeout-minutes: 60
     runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     permissions:
       contents: write      # the draft release
       id-token: write      # signing attestations
@@ -144,3 +147,48 @@ jobs:
           }
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "Draft: $(gh release view $env:TAG --json url --jq .url)"
+
+  # The Linux download joins the draft the Windows job made.
+  linux:
+    name: Add the Linux download
+    needs: release
+    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write      # the draft release
+      id-token: write      # signing attestations
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Build and test
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: tools/build.sh --version "$VERSION"
+
+      - name: Package
+        run: tools/package_linux.sh
+
+      - name: Attest build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            out/linux/cs-demo-ui-linux-x64.tar.gz
+            out/linux/dist/*
+
+      - name: Add to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir out/release
+          # A rerun replaces the earlier line.
+          sed -i '/  cs-demo-ui-linux-x64\.tar\.gz$/d' out/release/SHA256SUMS.txt
+          (cd out/linux && sha256sum cs-demo-ui-linux-x64.tar.gz) >>out/release/SHA256SUMS.txt
+          gh release upload "$TAG" out/linux/cs-demo-ui-linux-x64.tar.gz out/release/SHA256SUMS.txt --clobber

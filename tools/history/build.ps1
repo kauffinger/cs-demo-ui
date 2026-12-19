@@ -18,7 +18,7 @@ $Out = [IO.Path]::GetFullPath($Out)
 $toolchain = Get-Pin go_toolchain
 $parserModule = 'github.com/markus-wa/demoinfocs-golang/v6'
 # NewParser's check for a CSTV broadcast reader links net/http: cut it from a copy of parser.go.
-$parserSha256 = 'cfa9210066c7358fef1f4938fa5b460c425a3abf726dc2bc6b4fe714f63eed31'
+$parserSha256 = Get-Pin demoinfocs_parser_sha256
 $cut = @(
     "`t`"github.com/markus-wa/demoinfocs-golang/v6/pkg/demoinfocs/cstv`"`n",
     "`tif _, ok := demostream.(*cstv.Reader); ok {`n`t`tcfg.Format = config.FormatCSTVBroadcast`n`t}`n`n"

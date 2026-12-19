@@ -6,6 +6,8 @@
 #include <utility>
 #ifdef _WIN32
 #include <share.h>
+#else
+#include "win_files.h"
 #endif
 
 static const char kMagic[8] = {'H', 'U', 'D', 'H', 'I', 'S', 'T', '\0'};
@@ -186,6 +188,8 @@ bool HudHistoryFile::Open(const char* path, std::string* error) {
 bool HudHistoryFile::Open(const wchar_t* path, std::string* error) {
     return Read(_wfsopen(path, L"rb", _SH_DENYNO), error);
 }
+#elif defined(HUD_MINIMAL)
+bool HudHistoryFile::Open(const wchar_t* path, std::string* error) { return Open(Narrow(path).c_str(), error); }
 #endif
 
 bool HudHistoryFile::Read(std::FILE* file, std::string* error) {

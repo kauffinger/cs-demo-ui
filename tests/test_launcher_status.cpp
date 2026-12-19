@@ -8,7 +8,11 @@
 #include "player.h"
 #include "status.h"
 #include "summary.h"
+#ifdef _WIN32
 #include "win.h"
+#else
+#include "win_files.h"
+#endif
 #include "window_model.h"
 
 TEST_CASE("launcher status: the plugin's log lines, in any chunks, said once each in plain words") {
@@ -103,6 +107,7 @@ TEST_CASE("launcher status: the CS2 version against the one the release was chec
     CHECK(Cs2VersionLine("", "1.41.9.5").empty());
 }
 
+#ifdef _WIN32
 TEST_CASE("launcher status: Windows refused the game the plugin") {
     const wchar_t* logged = L"\\Device\\HarddiskVolume4\\Games\\CS2\\game\\csgo\\cs_demo_ui\\bin\\server.dll";
     CHECK(IsDevicePathOf(logged, L"C:\\Games\\CS2\\game\\csgo\\cs_demo_ui\\bin\\server.dll"));
@@ -120,6 +125,7 @@ TEST_CASE("launcher status: Windows refused the game the plugin") {
 
     CHECK(BlockedLoadsSince(FileTimeNow() + 10000000).empty());
 }
+#endif
 
 TEST_CASE("launcher summary: someone else's shots by their name, the account signed in's as yours") {
     DemoSummary s;

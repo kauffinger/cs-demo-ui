@@ -1,5 +1,7 @@
 #include "vulkan_overlay.h"
 
+#include "hud_layer.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cfloat>
@@ -258,7 +260,31 @@ static std::atomic<bool> arePanelsDrawnInCaptures{true};
 static std::chrono::steady_clock::time_point previousFrameTime;
 static bool hasPreviousFrameTime = false;
 
+// cs-demo-ui: the plugin's HUD, drawn inside this library's ImGui frame (hud_layer.h).
+static std::mutex hudMutex;
+static std::atomic<HudLayerDrawFn> hudDraw{NULL};
+
+static void DrawHud(const SwapchainInfo& info, int isFrameStarted) {
+    // Held while the plugin draws, so it can't unregister halfway.
+    std::lock_guard<std::mutex> lock(hudMutex);
+    HudLayerDrawFn draw = hudDraw;
+    if (draw == NULL) {
+        return;
+    }
+
+    HudLayerFrame frame = {};
+    frame.context = ImGui::GetCurrentContext();
+    ImGui::GetAllocatorFunctions(&frame.allocate, &frame.release, &frame.allocatorUserData);
+    frame.width = (float)info.extent.width;
+    frame.height = (float)info.extent.height;
+    draw(&frame, isFrameStarted);
+}
+
 bool IsOverlayVisible() {
+    if (hudDraw.load() != NULL) {
+        return true;
+    }
+
     return (isOverlayVisible && isPlaybackInProgress) || isPlaybackPanelVisible || isVoiceIndicatorVisible;
 }
 
@@ -622,6 +648,7 @@ static void BuildFrame(const SwapchainInfo& info) {
     io.DeltaTime = GetDeltaTime();
 
     DrainInputEvents();
+    DrawHud(info, 0);
     ImGui_ImplVulkan_NewFrame();
     ImGui::NewFrame();
     imguiWantsMouse = io.WantCaptureMouse;
@@ -705,6 +732,8 @@ static void BuildFrame(const SwapchainInfo& info) {
             }
         }
     }
+
+    DrawHud(info, 1);
 
     if (isVoiceIndicatorVisible) {
         VoiceIndicatorState state;
@@ -1240,6 +1269,11 @@ void OverlayTrackBeginCommandBuffer(DeviceData* data, VkCommandBuffer commandBuf
 extern "C" {
 
 // Called by the plugin to push state into the layer. The render thread reads what they write.
+
+CSDM_LAYER_EXPORT void CsdmOverlaySetHudDraw(HudLayerDrawFn draw) {
+    std::lock_guard<std::mutex> lock(hudMutex);
+    hudDraw = draw;
+}
 
 CSDM_LAYER_EXPORT void CsdmOverlaySetGameDirectory(const char* directory) {
     if (directory == NULL || hasGameDirectory) {

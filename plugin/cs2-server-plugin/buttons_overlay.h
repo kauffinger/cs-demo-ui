@@ -26,9 +26,11 @@ bool ButtonsOverlayHandleMouseWheel(float x, float y, float notches);
 
 void ButtonsOverlayCancelDrag();
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(HUD_MINIMAL)
 void ButtonsOverlayDrawFrame(float width, float height);
+#endif
 
+#ifdef _WIN32
 bool ButtonsOverlayIsMouseBusy();
 #else
 // Looks up the panel's exports in the Vulkan layer and replays the current state into it. Returns false when an
