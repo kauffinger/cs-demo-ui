@@ -80,6 +80,10 @@ const checksum = `Get-FileHash -Algorithm SHA256 .\\${ZIP} | Select-Object -Expa
             You need 64-bit Windows, CS2 installed through Steam, Steam running and signed in, and an unpacked <code>.dem</code> file.
           </li>
           <li>
+            <b>Your browser may block the download</b>
+            Some browsers block the ZIP because {NAME} isn’t code-signed. If yours does, try a different browser.
+          </li>
+          <li>
             <b>Windows may warn you</b>
             {NAME} isn’t code-signed, so Windows may say it “protected your PC”. Click <strong>More info</strong>, then <strong>Run anyway</strong>.
             Smart App Control blocks it outright: {NAME} can’t run on a PC with it on.
