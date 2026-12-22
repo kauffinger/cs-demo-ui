@@ -54,6 +54,8 @@ Elevation GetProcessElevation(DWORD pid);
 bool IsCurrentProcessElevated();
 bool EndProcess(HANDLE process);
 bool EndProcess(DWORD pid);
+// As its close button does.
+void AskToClose(DWORD pid);
 
 void SetOrRemoveEnv(const std::wstring& name, const std::wstring& value);
 bool ReadRegistryString(HKEY root, const wchar_t* subKey, const wchar_t* valueName, std::wstring* value);

@@ -38,6 +38,9 @@ func main() {
 
 	if err := run(*demoPath, *outPath, *csvPath); err != nil {
 		fmt.Fprintln(os.Stderr, "history:", err)
+		if errors.Is(err, errCantWrite) {
+			os.Exit(4)
+		}
 		os.Exit(1)
 	}
 }

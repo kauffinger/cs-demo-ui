@@ -469,6 +469,44 @@ TEST_CASE("victim's view: the shot that killed is the killer's last by the kill'
     file.Close();
 }
 
+TEST_CASE("victim's view: a shot fired scoped keeps the scoped limit, though its tick ends unscoped") {
+    constexpr float kScoped = 0.34f * 100.f;
+    constexpr float kUnscoped = 0.34f * 200.f;
+    std::vector<TestPlayer> players = {{76561198000000001ull, 3, "killer", {}},
+                                       {76561198000000002ull, 4, "victim", {}}};
+    for (TestPlayer& player : players) {
+        for (int tick = 1000; tick < 1050; tick++) {
+            HudFileRecord record;
+            record.isPresent = record.isAlive = record.hasVelocity = true;
+            record.itemDef = 9;
+            record.isScoped = tick < 1020;
+            record.weaponMode = tick < 1020 ? 1 : 0;
+            player.records.push_back(record);
+        }
+    }
+    constexpr uint16_t kModeSecondary = 1u << 2;
+    for (int mode : {1, 0, -1}) {
+        for (int tick : {1020, 1030}) {
+            CAPTURE(mode);
+            CAPTURE(tick);
+            std::vector<TestShot> shots;
+            if (mode >= 0) {
+                shots.push_back({0, tick, 9, mode == 1 ? kModeSecondary : (uint16_t)0, {}});
+            }
+            HudHistoryFile file;
+            std::string error;
+            std::string path =
+                WriteTestFile("hud_test_scoped_kill.hudhist", TestFileBytes(1000, 50, players, shots, {}, 5));
+            REQUIRE(file.Open(path.c_str(), &error));
+            bool isScoped = mode == 1 || (mode == -1 && tick == 1020);
+            HudKillShot shot = HudKillShotOf(file, Kill(tick, 0, 1), {tick});
+            CHECK(shot.fileTick == tick);
+            CHECK(shot.threshold == doctest::Approx(isScoped ? kScoped : kUnscoped));
+            file.Close();
+        }
+    }
+}
+
 TEST_CASE("victim's view: the screen drew the killer their latency before the shot, between two ticks") {
     HudHistoryFile file;
     std::string error;

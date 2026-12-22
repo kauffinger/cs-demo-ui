@@ -3,7 +3,7 @@
 Plays a CS2 or CS:GO demo with the cs-demo-ui HUD: installs the plugin for one session and removes everything it added when the game closes. `hud-launcher --help` lists the options and exit codes.
 
 - `hud-launcher.ini` next to the launcher sets `game`, `csgo`, `player` and `recordings` ([`core/config.h`](core/config.h)); the command line wins.
-- `--player` reaches the plugin as `HUD_FOLLOW_PLAYER`. `auto` is the account in `HKCU\Software\Valve\Steam\ActiveProcess\ActiveUser`; `none` works as `off`; any case.
+- `--player` reaches the plugin as `HUD_FOLLOW_PLAYER`. `auto` is the account in `HKCU\Software\Valve\Steam\ActiveProcess\ActiveUser`, or where that reads 0, the last one signed in by Steam's `config\loginusers.vdf`; `none` works as `off`; any case.
 - `--settings` is refused while CS2 runs, as CS2 rewrites the file then.
 - One session at a time: a play or `--restore` takes the mutex `Local\cs-demo-ui-session` and refuses while another process holds it.
 

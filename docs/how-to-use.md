@@ -125,7 +125,7 @@ The button strip popped out, with more in it, always shown and free to move: dra
 - **X-RAY:** players through walls, on while checked.
 - **KILLER POV:** once the player on screen is dead, plays their death from 5 s before through the killer's eyes, pauses 1 s after it, then goes back to 5 s before the death in the dead player's eyes, paused. Until then the button reads **BACK TO** and their name, to go back sooner. If the camera has moved off the dead player, it takes the player watched before, if they died this round. Greyed: no death this round, a death by falling, the bomb or their own hand, or the demo isn't read yet.
 
-While a demo plays, the HUD sets `spec_freeze_time 60`: when the player on screen dies, the camera stays on them for a minute instead of moving to someone else, so the next round starts on them again. It also sets `cl_obs_interp_enable 0` (the camera cuts to another player instead of gliding) and `sv_cheats 1`, and puts all three back when the demo stops or CS2's window closes.
+While a demo plays, the HUD sets `spec_freeze_time 60`: when the player on screen dies, the camera stays on them for a minute instead of moving to someone else, so the next round starts on them again. It also sets `cl_obs_interp_enable 0` (the camera cuts to another player instead of gliding) and `sv_cheats 1`, and puts all three back when the demo stops or CS2 closes.
 
 ### The menu
 
@@ -175,7 +175,7 @@ Not in the menu:
 
 The button strip reads **◁ DUEL 3/12 ▷**: the 3rd of the 12 kills and deaths of the player on screen in the match (warmup, deaths by falling or the bomb, and suicides left out).
 
-- **▷** jumps to 5 s before the next one, in that player's eyes, plays at 1x and pauses 1 s after it. **◁** goes back one.
+- **▷** jumps to 5 s before the next one, in that player's eyes, plays (at 1x if it was faster) and pauses 1 s after it. **◁** goes back one.
 - **The kill line** shows as for [kills](#review-your-kills); on a death, the line above it as for [deaths](#review-your-deaths).
 - **KILLER POV** in the [control panel](#the-control-panel) replays a death in the killer's eyes, then comes back to the start of the duel in the player's own eyes, paused. **BACK TO** goes back sooner.
 - The steps stay on that player while the camera is in the other player's eyes.
@@ -184,13 +184,13 @@ The button strip reads **◁ DUEL 3/12 ▷**: the 3rd of the 12 kills and deaths
 
 **◁ KILL 4/17 ▷** in the [control panel](#the-control-panel): the 4th of the 17 kills of the player on screen (warmup left out).
 
-- **▷** plays the next kill's fight at 1x in the player's eyes, from 2 s before their first shot (3 s before the kill for a grenade, knife or fire kill), and pauses 1 s after the kill. **◁** goes back one.
+- **▷** plays the next kill's fight in the player's eyes (at 1x if it was faster), from 2 s before their first shot (3 s before the kill for a grenade, knife or fire kill), and pauses 1 s after the kill. **◁** goes back one.
 - **The kill line** above the buttons: round and CS2's clock at the kill ("R14 1:37", or "bomb" once it's planted), killer ▸ victim, weapon, and what sets it apart (HS, wallbang, through smoke, no scope, blind, team kill).
 - **Another player's kills:** move the camera to them, then ▷.
 
 ## Review your deaths
 
-**◁ DEATH ▷** in the [control panel](#the-control-panel): **▷** jumps to 5 s before the next death of the player on screen (warmup, deaths by falling or the bomb, and suicides left out), in their eyes, plays at 1x and pauses 1 s after it.
+**◁ DEATH ▷** in the [control panel](#the-control-panel): **▷** jumps to 5 s before the next death of the player on screen (warmup, deaths by falling or the bomb, and suicides left out), in their eyes, plays (at 1x if it was faster) and pauses 1 s after it.
 
 - **The kill line** shows as for [kills](#review-your-kills).
 - **Above it** a line reads e.g. "fired at 36 u/s · on screen 155 u/s, 79 ms behind": the killer's speed when they fired, and as the player's screen showed it, which ran the player's latency (79 ms) behind. Red is over the gun's limit. Not for grenade or knife kills, or demos without latency.

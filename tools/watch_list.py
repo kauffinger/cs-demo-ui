@@ -40,28 +40,38 @@ def build_actions(clips, tick_rate, before=3.0, after=2.0, slowmo=0.25, pause=Fa
     slow_lead, slow_tail = round(SLOW_LEAD_SECONDS * tick_rate), round(SLOW_TAIL_SECONDS * tick_rate)
     actions = []
     unbroken_stretches = []
-    slow = []
-    previous = None
+    stretch_clips = []
     for clip in sorted(clips, key=lambda c: c["start"]):
         w0, w1 = max(1, clip["start"] - lead), clip["end"] + tail
         if unbroken_stretches and w0 <= unbroken_stretches[-1][1]:
             unbroken_stretches[-1][1] = max(unbroken_stretches[-1][1], w1)
-            spec_tick = max(w0, previous["end"])
+            stretch_clips[-1].append(clip)
         else:
             unbroken_stretches.append([w0, w1])
-            spec_tick = w0
-        if previous is None or previous["slot"] != clip["slot"] or spec_tick == w0:
-            actions.append((spec_tick, ORDER["spec_mode"], "spec_mode 1"))
-            actions.append((spec_tick, ORDER["spec_player"], f"spec_player {clip['slot']}"))
-        if slowmo and slowmo != 1:
-            a, b = max(w0, clip["shot"] - slow_lead), clip["shot"] + slow_tail
-            if slow and a <= slow[-1][1]:
-                slow[-1][1] = max(slow[-1][1], b)
+            stretch_clips.append([clip])
+
+    slow = []
+    for (w0, _), stretch in zip(unbroken_stretches, stretch_clips):
+        previous = None
+        for clip in sorted(stretch, key=lambda c: c["shot"]):
+            if previous is None:
+                spec_tick = w0
+            elif previous["end"] < clip["shot"]:
+                spec_tick = max(w0, previous["end"])
             else:
-                slow.append([a, b])
-        if pause:
-            actions.append((clip["shot"] + 1, ORDER["pause"], "demo_pause"))
-        previous = clip
+                spec_tick = max(previous["shot"] + 1, clip["shot"] - slow_lead)
+            if previous is None or previous["slot"] != clip["slot"]:
+                actions.append((spec_tick, ORDER["spec_mode"], "spec_mode 1"))
+                actions.append((spec_tick, ORDER["spec_player"], f"spec_player {clip['slot']}"))
+            if slowmo and slowmo != 1:
+                a, b = max(w0, clip["shot"] - slow_lead), clip["shot"] + slow_tail
+                if slow and a <= slow[-1][1]:
+                    slow[-1][1] = max(slow[-1][1], b)
+                else:
+                    slow.append([a, b])
+            if pause:
+                actions.append((clip["shot"] + 1, ORDER["pause"], "demo_pause"))
+            previous = clip
 
     for a, b in slow:
         actions.append((a, ORDER["slow"], f"demo_timescale {slowmo:g}"))

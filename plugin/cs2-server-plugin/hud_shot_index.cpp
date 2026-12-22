@@ -214,7 +214,7 @@ HudLandingStep HudLandingTracker::Update(int tick, bool isSeek, bool isSkipping,
     if (!isActive_) {
         return HudLandingStep::None;
     }
-    if (secondsSinceStart > kHudLandingTimeoutSeconds) {
+    if (!hasReachedLeadIn_ && secondsSinceStart > kHudLandingTimeoutSeconds) {
         isActive_ = false;
         return HudLandingStep::TimedOut;
     }
@@ -223,13 +223,16 @@ HudLandingStep HudLandingTracker::Update(int tick, bool isSeek, bool isSkipping,
         return HudLandingStep::None;
     }
     hasSeenSeek_ = hasSeenSeek_ || isSeek;
-    if (isSkipping || isPaused) {
+    if (isSkipping) {
         return HudLandingStep::None;
     }
     if (!hasReachedLeadIn_) {
         if (!needsSeek_ || hasSeenSeek_) {
             hasReachedLeadIn_ = tick >= landing_.seekTick - 8 && tick < landing_.pauseTick;
         }
+        return HudLandingStep::None;
+    }
+    if (isPaused) {
         return HudLandingStep::None;
     }
     if (tick < landing_.seekTick - kHudLandSlackTicks || tick > landing_.pauseTick + kHudLandSlackTicks) {

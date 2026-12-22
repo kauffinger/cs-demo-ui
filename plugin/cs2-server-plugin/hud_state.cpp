@@ -1706,6 +1706,53 @@ void HudOnRenderStart() {
     HudCsvWriteDrawnRow(row);
 }
 
+static HudDemoWatch demoWatch;
+
+static void ForgetDemo() {
+    ForgetShotsInFlight();
+    velocityTracker.Reset();
+    firstShotTally.Clear();
+    for (OtherPlayer& other : otherPlayers) {
+        other = OtherPlayer();
+    }
+    otherClockDead.assign(otherClockDead.size(), false);
+    fireBullets.Clear();
+    for (HudGameTicks& ticks : gameTicks) {
+        ticks.Clear();
+    }
+    hasLoggedFireBullets = false;
+    loggedRecordOnly = 0;
+    lastTickLimitTick = -1;
+    otherShotsFrameTick = -1;
+    HudGameReadOnDemoStop();
+    isNetworkedVelocityTrusted = false;
+    if (retention != NULL) {
+        retention->Clear();
+    }
+    historyAlignment = HudAlignment();
+    historyAlignmentTick = -1;
+    hasLoggedAlignmentFailure = false;
+    HudReviewOnDemoStop();
+    HudKeysReset();
+    playerClock.Reset();
+    fileFollower.Clear();
+    HudCsvOnDemoStopped();
+}
+
+static void ForgetFrame() {
+    HudClearCapture();
+    hitDetector.Reset();
+    shotDetector.Reset();
+    pendingShots = 0;
+    wasPlayingDemo = false;
+    lastFrameTick = -1;
+    pauseTick.Reset();
+    resumeSpeed.Reset();
+    wasPausedLastFrame = false;
+    hasLoggedPauseStepBack = false;
+    snapshot = HudFrameReading();
+}
+
 static void UpdateHud() {
     drawnStart = HudDrawnRow();
     drawnFrame++;
@@ -1713,48 +1760,11 @@ static void UpdateHud() {
     ShowPanelUnlessHidden();
 
     if (!isPlayingDemo) {
-        HudClearCapture();
-        hitDetector.Reset();
-        shotDetector.Reset();
-        pendingShots = 0;
         if (wasPlayingDemo) {
-            ForgetShotsInFlight();
-            velocityTracker.Reset();
-            firstShotTally.Clear();
-            for (OtherPlayer& other : otherPlayers) {
-                other = OtherPlayer();
-            }
-            otherClockDead.assign(otherClockDead.size(), false);
-            fireBullets.Clear();
-            for (HudGameTicks& ticks : gameTicks) {
-                ticks.Clear();
-            }
-            hasLoggedFireBullets = false;
-            loggedRecordOnly = 0;
-            lastTickLimitTick = -1;
-            otherShotsFrameTick = -1;
-            HudGameReadOnDemoStop();
-            isNetworkedVelocityTrusted = false;
-            if (retention != NULL) {
-                retention->Clear();
-            }
-            historyAlignment = HudAlignment();
-            historyAlignmentTick = -1;
-            hasLoggedAlignmentFailure = false;
-            HudReviewOnDemoStop();
+            ForgetDemo();
             HudRestoreSpectatingConVars();
-            HudKeysReset();
-            playerClock.Reset();
-            fileFollower.Clear();
-            HudCsvOnDemoStopped();
         }
-        wasPlayingDemo = false;
-        lastFrameTick = -1;
-        pauseTick.Reset();
-        resumeSpeed.Reset();
-        wasPausedLastFrame = false;
-        hasLoggedPauseStepBack = false;
-        snapshot = HudFrameReading();
+        ForgetFrame();
         PublishPanel(-1);
         return;
     }
@@ -1767,6 +1777,11 @@ static void UpdateHud() {
         return;
     }
 
+    if (demoWatch.HasChanged(demo->GetTotalDemoTicks()) && wasPlayingDemo) {
+        Log("HUD: another demo is playing: %d ticks", demo->GetTotalDemoTicks());
+        ForgetDemo();
+        ForgetFrame();
+    }
     if (!wasPlayingDemo) {
         wasPlayingDemo = true;
         float demoTickInterval = demo->TicksToTime(1);

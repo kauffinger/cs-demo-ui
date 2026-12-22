@@ -114,7 +114,7 @@ if ($Upstream) {
 if ($Ci) {
     Step 'format C++' { python -I tools\format.py --check --install }
     Step 'gofmt' {
-        $unformatted = gofmt -l tools\history tools\reference tools\shotreport tools\g2\match
+        $unformatted = gofmt -l tools\history tools\reference tools\shotreport tools\g2\match tools\csgo\probe
         if ($unformatted) { throw "run gofmt -w on: $unformatted" }
     }
 }
@@ -140,7 +140,11 @@ function BuildHistory {
 function CheckGoTools {
     Step 'reference parser' {
         Push-Location tools\reference
-        try { go vet .; if (-not $LASTEXITCODE) { go build -o ..\..\out\reference\reference.exe . } } finally { Pop-Location }
+        try {
+            go vet .
+            if (-not $LASTEXITCODE) { go test . }
+            if (-not $LASTEXITCODE) { go build -o ..\..\out\reference\reference.exe . }
+        } finally { Pop-Location }
     }
     Step 'shot report' {
         Push-Location tools\shotreport
@@ -216,6 +220,8 @@ Step 'window' {
     Build 'launcher\window\window.vcxproj' @(if ($Version) { "-p:HudVersion=$Version" })
     if (-not $LASTEXITCODE) { Assert-WindowHash out\launcher-Release\cs-demo-ui.exe $(if ($Version) { $Version } else { 'dev' }) }
 }
+
+if ($Ci) { Step 'launcher checks' { python -I tools\launcher_checks.py } }
 
 Step 'build info' {
     $properties = (& $msbuild launcher\launcher.vcxproj @configuration -getProperty:VCToolsVersion `

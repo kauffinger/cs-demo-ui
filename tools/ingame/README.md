@@ -27,8 +27,9 @@ actions file, e.g. `[{"actions": [{"tick": 129771, "cmd": "demo_pause"}]}]`; `-S
 - Put a whole sequence in one steps file: the demo keeps playing between two `steps` calls.
 - Steps files: `waitlog graph starts at tick` first, `fromnow` before a `waitlog`, match "Executing", not "Executed".
 - Script `demo_pause` only where the run never seeks back, and wait for "HUD: paused at tick N": actions in
-  `<demo>.dem.json` fire again after a backward seek, also a tick or kill step's. A step's own pause is dropped 30 s
-  after the press (`kHudLandingTimeoutSeconds`).
+  `<demo>.dem.json` fire again after a backward seek, also a tick or kill step's. A step whose seek takes over 30 s is
+  dropped (`kHudLandingTimeoutSeconds`).
+- `<demo>.dem.json` is read only at CS2's start: after `playdemo` of another demo the first one's actions run in it.
 - Seek to round starts whose freeze ends within 2000 ticks: an end-of-map freeze or timeout gives "no data".
 - Set things through settings patches: CS2's dev console is off for this account.
 - CS2's toolbar in window coordinates: at 1280x720, play/pause (30,702), speed stops x 72..156 in steps of 14 at y 698,

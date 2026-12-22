@@ -89,6 +89,7 @@ enum class HudLandingStep : uint8_t {
     Dropped,
     TimedOut,
 };
+// How long the seek may take to reach the lead-in. The lead-in itself takes as long as it takes.
 constexpr double kHudLandingTimeoutSeconds = 30.0;
 
 class HudLandingTracker {

@@ -935,7 +935,8 @@ void Draw(IDirect3DDevice9* device) {
     HudPanelStyle style = {drag.fractionX, drag.fractionY, isHighlighted, kPanelOpacity, 1.f};
     HudPanelLayout drawn = DrawHudPanel(style, displaySize);
     drag.position = drawn.position;
-    drag.size = drawn.size;
+    drag.size = drawn.isDrawn ? drawn.size : ImVec2(0.f, 0.f);
+    drag.isDragging = drag.isDragging && drawn.isDrawn;
     ImGui::EndFrame();
     ImGui::Render();
 
@@ -1201,6 +1202,10 @@ void HudCsgoFrameStage(void* clientDll, int stage) {
         ReadTick();
     } else if (stage == FRAME_RENDER_END) {
         FindSpectated();
+        // No update comes while the demo is paused or once it has ended: the panel would keep the player it had.
+        if (!engine->IsPlayingDemo() || (engine->IsPaused() && spectatedSlot != shownSlot)) {
+            ReadTick();
+        }
         RunScript();
         if (csv != nullptr) {
             fflush(csv);

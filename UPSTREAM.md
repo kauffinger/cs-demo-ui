@@ -42,7 +42,7 @@ Where a subtree pull can conflict; keep it current.
 | `memory.cpp` | On Windows, `IsReadableMemory` probes under SEH (`hud_memory_probe.cpp`) instead of `VirtualQuery`, which cost ~1 ms per call in CS2 |
 | `overlay_windows.cpp` | `InitializeImGui` calls `HudLoadFonts` (hud_fonts.cpp) after `LoadOverlayFont`: the embedded Saira Semi Condensed faces. Unguarded: `WM_MOUSEWHEEL` goes to `ButtonsOverlayHandleMouseWheel` first (the graph's zoom) |
 | `overlay_windows.cpp` | Unguarded fix, also for upstream: ImGui's display size is the back buffer's, not the window's, and mouse positions are scaled from the window to it (`UseFrameAsDisplay`, `WindowToFrame`, `ReplaceBackendMousePosition`). In Fullscreen Windowed below the monitor's resolution the window is larger than the frame, and panels placed past the frame were cut off. `OverlayGetCursorPositionInWindow` is renamed `OverlayGetCursorPositionInFrame`, also in `overlay.h` and `buttons_overlay.cpp` |
-| `settings.cpp` | `GetSettings` calls `HudWriteSettings`, and `ApplySettings` ends with `HudReadSettings` (hud_convars.cpp, hud_settings.h) |
+| `settings.cpp` | `GetSettings` calls `HudWriteSettings`, and `ApplySettings` ends with `HudReadSettings` (hud_convars.cpp, hud_settings.h). Unguarded fix, also for upstream: a file that can't be read is copied to `csdm_settings.json.bak` before the next save replaces it |
 
 `plugin/LICENSE`: upstream's MIT licence, kept at upstream's root. The Linux `Makefile` doesn't build the HUD (no `HUD_MINIMAL`, no `hud_*` files).
 

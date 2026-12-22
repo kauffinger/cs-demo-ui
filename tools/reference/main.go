@@ -35,10 +35,34 @@ func main() {
 		os.Exit(2)
 	}
 
-	if err := run(*demoPath, *outPath, *commandsPath, *shotsPath, *roundsPath, *hurtsPath); err != nil {
+	if err := writeAll(*demoPath, *outPath, *commandsPath, *shotsPath, *roundsPath, *hurtsPath); err != nil {
 		fmt.Fprintln(os.Stderr, "reference:", err)
 		os.Exit(1)
 	}
+}
+
+const partSuffix = ".part"
+
+// Each file gets its name only once the whole demo is read: validate.ps1 takes a file with that name as complete.
+func writeAll(demoPath string, paths ...string) error {
+	parts := make([]string, len(paths))
+	for i, path := range paths {
+		if path != "" {
+			parts[i] = path + partSuffix
+		}
+	}
+	err := run(demoPath, parts[0], parts[1], parts[2], parts[3], parts[4])
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		if err != nil {
+			os.Remove(part)
+		} else if renameErr := os.Rename(part, paths[i]); renameErr != nil {
+			err = renameErr
+		}
+	}
+	return err
 }
 
 type column[T any] struct {

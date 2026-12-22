@@ -15,7 +15,8 @@ int Median(std::vector<int> values) {
         return -1;
     }
     std::sort(values.begin(), values.end());
-    return values[values.size() / 2];
+    size_t half = values.size() / 2;
+    return values.size() % 2 != 0 ? values[half] : (int)std::lround((values[half - 1] + values[half]) / 2.0);
 }
 
 int Percent(int part, int whole) { return whole > 0 ? (int)std::lround(100.0 * part / whole) : 0; }

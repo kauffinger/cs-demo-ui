@@ -86,6 +86,10 @@ func repairDemo(demoPath, outPath string) error {
 			return errNoRepair
 		}
 		if command&demIsCompressed != 0 {
+			// The message names its own decompressed size, up to 4 GB.
+			if n, err := snappy.DecodedLen(body); err != nil || n > repairMaxBodyBytes {
+				return fmt.Errorf("the message at %d: decompresses to %d bytes (%v)", start, n, err)
+			}
 			if body, err = snappy.Decode(nil, body); err != nil {
 				return fmt.Errorf("the message at %d: %w", start, err)
 			}

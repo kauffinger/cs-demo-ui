@@ -13,6 +13,7 @@ import re
 import statistics
 import subprocess
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -296,6 +297,11 @@ def load_manifest(path):
             if not matches:
                 raise SystemExit(f"{g['label']}: no demo matches {pattern}")
             demos.extend(Path(m) for m in matches)
+        # A demo's tables carry its file name.
+        names = Counter(d.stem.lower() for d in demos)
+        twice = [d for d in demos if names[d.stem.lower()] > 1]
+        if len(set(twice)) > 1:
+            raise SystemExit(f"{g['label']}: two demos have the same name: {', '.join(str(d) for d in twice)}")
         groups.append({"label": g["label"], "slug": slug(g["label"]), "demos": demos,
                        "speed_only": bool(g.get("speed_only"))})
     if len({g["slug"] for g in groups}) != len(groups):
@@ -327,14 +333,15 @@ def format_version():
     raise SystemExit(f"no formatVersion in {GO_SOURCE}")
 
 
-def stale(demo, folder, version):
+def stale(demo, folder, version, speed_only):
     meta = folder / (demo.stem + ".meta.json")
     if not meta.exists():
         return True
     if meta.stat().st_mtime < max(demo.stat().st_mtime, GO_BINARY.stat().st_mtime):
         return True
     try:
-        return json.loads(meta.read_text(encoding="utf-8")).get("format_version") != version
+        read = json.loads(meta.read_text(encoding="utf-8"))
+        return (read.get("format_version"), read.get("demo"), read.get("speed_only")) != (version, str(demo), speed_only)
     except (OSError, ValueError):
         return True
 
@@ -344,7 +351,7 @@ def ensure_tables(groups, out, jobs, rebuild):
     for g in groups:
         folder = out / "tables" / g["slug"]
         folder.mkdir(parents=True, exist_ok=True)
-        todo = [d for d in g["demos"] if rebuild or stale(d, folder, version)]
+        todo = [d for d in g["demos"] if rebuild or stale(d, folder, version, g["speed_only"])]
         if not todo:
             continue
         print(f"{g['label']}: reading {len(todo)} demo(s)", flush=True)
@@ -376,12 +383,23 @@ def load_tables(groups, out):
     return bursts, duels, metas
 
 
+def csv_text(value):
+    """A player's name that starts like a formula, quoted: a spreadsheet would run it."""
+    if not isinstance(value, str) or value[:1] not in ("=", "+", "-", "@", "\t", "\r") or value == "":
+        return value
+    try:
+        float(value)
+        return value
+    except ValueError:
+        return "'" + value
+
+
 def write_rows(path, rows, columns=None):
     columns = columns or (list(rows[0].keys()) if rows else [])
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
-        w.writerows(rows)
+        w.writerows({name: csv_text(value) for name, value in row.items()} for row in rows)
 
 
 def flat_summary(stats):
@@ -408,8 +426,8 @@ def flat_summary(stats):
 
 def render(template, payload):
     data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
-    # "</" would close the <script> the JSON sits in.
-    data = data.replace("</", "<\\/")
+    # "</script" would close the <script> the JSON sits in, and "<!--" with "<script" would keep it open.
+    data = data.replace("<", "\\u003c")
     title = payload["title"].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return template.replace("{{TITLE}}", title).replace("{{DATA}}", data)
 

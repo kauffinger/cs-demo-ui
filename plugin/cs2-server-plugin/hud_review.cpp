@@ -25,6 +25,7 @@
 #include "player_controllers.h"
 #include "player_slots.h"
 #include "plugin.h"
+#include "string_utils.h"
 
 static HudFollow follow;
 static bool isFollowTargetSeen = false;
@@ -34,8 +35,8 @@ static std::chrono::steady_clock::time_point followStart;
 static constexpr double kFollowWaitSeconds = 30.0;
 static constexpr double kFollowWaitForFileSeconds = 90.0;
 
-static void FollowJumpedPlayer(const HudFrameReading& snapshot) {
-    if (snapshot.isValid && follow.Choose(HudPlayerKey(snapshot.steamId, snapshot.controllerIndex))) {
+static void FollowJumpedPlayer(uint64_t player) {
+    if (follow.Choose(player)) {
         Log("HUD: follow: now player %llu: a jump to their shot", (unsigned long long)follow.Target());
     }
 }
@@ -233,10 +234,17 @@ bool HudResumeAtMostRealTime(float timeScale) {
     return isFast;
 }
 
-static void LandOnShot(const HudFrameReading& snapshot, int shotTick, int tick) {
+static HudTickStepper tickStepper;
+
+// The shooter is the player on screen unless one is given.
+static void LandOnShot(const HudFrameReading& snapshot, int shotTick, int tick, const HudFilePlayer* shooter) {
     landing.Start(shotTick, tick);
+    tickStepper.Reset();
     const HudLanding& target = landing.Landing();
-    QueueSeek(target.seekTick, snapshot.isValid ? snapshot.steamId : 0);
+    bool isKnown = shooter != nullptr || snapshot.isValid;
+    uint64_t steamId = shooter != nullptr ? shooter->steamId : isKnown ? snapshot.steamId : 0;
+    int controller = shooter != nullptr ? shooter->controllerIndex : snapshot.controllerIndex;
+    QueueSeek(target.seekTick, steamId);
     bool isFast = HudResumeAtMostRealTime(snapshot.timeScale);
     landedShotTick = shotTick;
     landedKill = -1;
@@ -245,10 +253,11 @@ static void LandOnShot(const HudFrameReading& snapshot, int shotTick, int tick) 
     landingStart = std::chrono::steady_clock::now();
     Log("HUD: landing on the shot at tick %d: playing from tick %d%s, pausing at tick %d", shotTick, target.seekTick,
         isFast ? " at 1x" : "", target.pauseTick);
-    FollowJumpedPlayer(snapshot);
+    if (isKnown) {
+        FollowJumpedPlayer(HudPlayerKey(steamId, controller));
+    }
 }
 
-static HudTickStepper tickStepper;
 static int tickStepLead = 0;
 static uint64_t tickStepSteamId = 0;
 
@@ -337,6 +346,7 @@ static void LandOnKill(const HudFrameReading& snapshot, int stopIndex, bool isVi
     const HudKillStop& stop = job.killStops[(size_t)stopIndex];
     int killTick = stop.kill.tick - offset;
     landing.Start(target, killTick, tick);
+    tickStepper.Reset();
     int player = isVictim ? stop.victim : stop.killer;
     bool isKnown = player >= 0 && player < (int)job.players.size();
     uint64_t steamId = isKnown ? job.players[(size_t)player].steamId : 0;
@@ -380,6 +390,7 @@ static void GoHome(const ReviewJob& job, int tick, const char* why) {
     const HudKillStop& stop = job.killStops[(size_t)landedKill];
     bool isKnown = homeRow < (int)job.players.size();
     landing.Stop();
+    tickStepper.Reset();
     QueueEngineCommand("demo_pause");
     QueueSeek(landedKillLanding.seekTick, isKnown ? job.players[(size_t)homeRow].steamId : 0);
     isVictimView = stop.victim == homeRow;
@@ -515,7 +526,10 @@ static void Step(const HudReviewFrame& frame, HudStepMode mode, int direction, i
         return;
     }
     if (isBadShots) {
-        LandOnShot(snapshot, target, tick);
+        // The list's player, who isn't on screen while a landed kill plays in the other player's eyes.
+        int shooter = list.key->row;
+        bool isInFile = shooter >= 0 && shooter < (int)job->players.size();
+        LandOnShot(snapshot, target, tick, isInFile ? &job->players[(size_t)shooter] : nullptr);
         return;
     }
     int stopIndex = list.stopIndexes[(size_t)target];
@@ -550,7 +564,7 @@ static void UpdateKillerPov(const HudReviewFrame& frame, HudPanelFrame& panel, i
     panel.isKillerPovReady = stopIndex >= 0 || isAway;
     panel.isKillerPovBack = isAway;
     if (isAway) {
-        snprintf(panel.homeName, sizeof(panel.homeName), "%s", job->PlayerName(homeRow));
+        CopyUtf8Truncated(panel.homeName, job->PlayerName(homeRow));
     }
     if (!requestedKillerPov.exchange(false)) {
         return;
@@ -585,8 +599,8 @@ static void UpdateLandedKill(const HudReviewFrame& frame, HudPanelFrame& panel, 
         const HudFileKill& kill = stop.kill;
         HudFormatKillLine(kill, panel.killLineLeft, sizeof(panel.killLineLeft), panel.killLineRight,
                           sizeof(panel.killLineRight));
-        snprintf(panel.killerName, sizeof(panel.killerName), "%s", job->PlayerName(stop.killer));
-        snprintf(panel.victimName, sizeof(panel.victimName), "%s", job->PlayerName(stop.victim));
+        CopyUtf8Truncated(panel.killerName, job->PlayerName(stop.killer));
+        CopyUtf8Truncated(panel.victimName, job->PlayerName(stop.victim));
         panel.hasKillLine = true;
         if (isVictimView && stop.shot.fileTick >= 0) {
             UpdateSeenShot(frame, *job, landedKill, tick, offset);
@@ -660,7 +674,7 @@ void HudUpdateReview(const HudReviewFrame& frame, HudPanelFrame& panel) {
 
     int replayTick = requestedReplayTick.exchange(-1);
     if (replayTick >= 0) {
-        LandOnShot(snapshot, replayTick, tick);
+        LandOnShot(snapshot, replayTick, tick, nullptr);
     }
     int tickStep = requestedTickStep.exchange(0);
     if (tickStep != 0) {

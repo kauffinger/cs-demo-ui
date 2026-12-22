@@ -133,7 +133,7 @@ def measure(job):
                     else:
                         cap["over"] += 1
                         if len(cap_worst) < 20:
-                            cap_worst.append([tick, steamid, round(speed, 3), round(modifier * top, 3)])
+                            cap_worst.append([tick, round(speed, 3), round(modifier * top, 3)])
             previous[steamid] = PlayerTick(tick, alive, modifier, speed, airborne, key)
 
     lag = Counter()

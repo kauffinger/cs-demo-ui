@@ -1,4 +1,8 @@
 """check_player_clock.py <reference.csv> <hud-ticks csv> [<shots.csv> [<frames csv>]] [--off <hud-ticks csv>]
+                      [--may-not-follow]
+
+The exit code is 1 when a value the panel shows on the player's tick isn't the reference's on enough rows (TARGETS),
+or when it never followed the player's clock (0 with --may-not-follow: a run without TrueView).
 
 "picture" puts the panel's tick against the player's position on the same frame (the log's x, y). hud-drawn.csv can't:
 it has one row per network tick, often from a later frame than the log's (finding 70).
@@ -9,6 +13,7 @@ import math
 import sys
 
 SLOWED_TOLERANCE = 0.0002
+TARGETS = {"speed": 0.99, "keys": 0.99, "ground": 0.999, "slowed": 0.99, "ground read": 0.99, "reference": 0.99}
 Death = collections.namedtuple("Death", "first_dead_tick last_alive_tick")
 
 
@@ -41,6 +46,17 @@ def best_offset(pairs, ref, tolerance=0.01):
     return d, n, total
 
 
+def verdict_lines(checks):
+    failed = []
+    for name, target in TARGETS.items():
+        good, bad = checks[f"{name} ok"], checks[f"{name} off"]
+        if good + bad and good < target * (good + bad):
+            failed.append(name)
+            yield f"FAIL        {name}: {100 * good / (good + bad):.2f}% of {good + bad}, target {100 * target:.1f}%"
+    if not failed:
+        yield "PASS        " + ", ".join(name for name in TARGETS if checks[f"{name} ok"])
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     off_path = None
@@ -48,6 +64,9 @@ def main():
         i = sys.argv.index("--off")
         off_path = sys.argv[i + 1]
         del sys.argv[i:i + 2]
+    may_not_follow = "--may-not-follow" in sys.argv
+    if may_not_follow:
+        sys.argv.remove("--may-not-follow")
     ref = load_reference(sys.argv[1])
     with open(sys.argv[2], newline="", encoding="utf-8", errors="replace") as f:
         all_rows = list(csv.DictReader(f))
@@ -68,10 +87,16 @@ def main():
     following = [r for r in rows if r["panel_tick"] not in ("", "-1")]
     print(f"following   {len(following)} of {len(rows)} rows ({100 * len(following) / len(rows):.1f}%)")
     if not following:
+        if may_not_follow:
+            return 0
+        print("FAIL        never followed the player's clock")
         return 1
 
     live_d, live_n, live_total = best_offset(
         ((r["steamid"], int(r["demo_tick"]), float(r["speed"])) for r in rows if r["speed"] != ""), ref)
+    if live_d is None:
+        print("FAIL        no moving row matches the reference")
+        return 1
     print(f"live        speed matches the reference at demo tick {live_d:+d} on {live_n} of {live_total} moving rows")
 
     steady = collections.Counter(int(r["keys_tick"]) - int(r["demo_tick"]) for r in rows).most_common(1)[0][0]
@@ -98,14 +123,17 @@ def main():
     for r in following:
         at = ref.get((r["steamid"], r["shown"] + live_d))
         if at is None:
-            checks["no reference"] += 1
+            checks["reference off"] += 1
             continue
+        checks["reference ok"] += 1
         moving = speed_of(at) >= 5
         speed_ok = abs(speed_of(at) - float(r["panel_speed"])) <= 0.01
         keys_ok = int(r["panel_buttons"] or 0) == int(at["buttons"] or 0)
         ground = 0 if at["airborne"] == "1" else 1
-        ground_ok = r["panel_on_ground"] == "-1" or int(r["panel_on_ground"]) == ground
-        checked = [("speed", speed_ok), ("keys", keys_ok), ("ground", ground_ok)]
+        is_ground_read = r["panel_on_ground"] in ("0", "1")
+        checked = [("speed", speed_ok), ("keys", keys_ok), ("ground read", is_ground_read)]
+        if is_ground_read:
+            checked.append(("ground", int(r["panel_on_ground"]) == ground))
         if r.get("panel_modifier") not in (None, "") and at.get("velocity_modifier") not in (None, ""):
             shown, real = float(r["panel_modifier"]), float(at["velocity_modifier"])
             if shown < 1 or real < 1:
@@ -116,13 +144,13 @@ def main():
                 misses[name].append(f"{r['demo_tick']}->{r['shown']}")
         if moving:
             checks["moving speed ok" if speed_ok else "moving speed off"] += 1
-    for name in ("speed", "moving speed", "keys", "ground", "slowed"):
+    for name in ("speed", "moving speed", "keys", "ground read", "ground", "slowed"):
         good, bad = checks[f"{name} ok"], checks[f"{name} off"]
         if good + bad:
             print(f"values      {name}: {good} of {good + bad}" + (f", off at {' '.join(misses[name])}" if bad and
                                                                     name in misses else ""))
-    if checks["no reference"]:
-        print(f"values      {checks['no reference']} rows without a reference tick")
+    if checks["reference off"]:
+        print(f"values      {checks['reference off']} rows without a reference tick")
 
     check_picture(ref, following, live_d)
     if len(sys.argv) > 3:
@@ -131,7 +159,9 @@ def main():
         check_glide(sys.argv[4])
     if off_path:
         check_off(following, off_path)
-    return 0
+    lines = list(verdict_lines(checks))
+    print("\n".join(lines))
+    return 1 if lines[0].startswith("FAIL") else 0
 
 
 def check_off(following, off_path):

@@ -476,6 +476,25 @@ TEST_CASE("bad shot landing: a short jump forward, a seek elsewhere, paused or s
     CHECK(landing.Update(9000, false, false, false, 1.0) == HudLandingStep::None);
 }
 
+TEST_CASE("bad shot landing: only the seek has a time limit, not the lead-in, in slow motion or paused") {
+    constexpr double kLate = kHudLandingTimeoutSeconds + 60.0;
+    HudLandingTracker landing;
+    landing.Start(5000, 9000);
+    landing.Update(9000, false, false, false, 0.0);
+    CHECK(landing.Update(4904, true, false, false, 1.0) == HudLandingStep::None);
+    for (int tick = 4905; tick < 5032; tick++) {
+        REQUIRE(landing.Update(tick, false, false, false, kLate) == HudLandingStep::None);
+    }
+    CHECK(landing.Update(5032, false, false, false, kLate) == HudLandingStep::Pause);
+
+    landing.Start(5000, 9000);
+    landing.Update(9000, false, false, false, 0.0);
+    CHECK(landing.Update(4904, true, false, true, 1.0) == HudLandingStep::None);
+    CHECK(landing.Update(4904, false, false, true, kLate) == HudLandingStep::None);
+    CHECK(landing.Update(5031, false, false, false, kLate) == HudLandingStep::None);
+    CHECK(landing.Update(5032, false, false, false, kLate) == HudLandingStep::Pause);
+}
+
 TEST_CASE(
     "shot markers: a press is a click when released near where it went down, though the graph scrolled the shot away") {
     CHECK(HudIsMarkerClick(100.f, 50.f, 100.f, 50.f));

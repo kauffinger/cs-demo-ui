@@ -417,6 +417,17 @@ bool EndProcess(DWORD pid) {
     return ok;
 }
 
+static BOOL CALLBACK CloseWindowOf(HWND window, LPARAM pid) {
+    DWORD owner = 0;
+    GetWindowThreadProcessId(window, &owner);
+    if (owner == (DWORD)pid && IsWindowVisible(window) && GetWindow(window, GW_OWNER) == nullptr) {
+        PostMessageW(window, WM_CLOSE, 0, 0);
+    }
+    return TRUE;
+}
+
+void AskToClose(DWORD pid) { EnumWindows(CloseWindowOf, (LPARAM)pid); }
+
 void SetOrRemoveEnv(const std::wstring& name, const std::wstring& value) {
     SetEnvironmentVariableW(name.c_str(), value.empty() ? nullptr : value.c_str());
 }

@@ -95,7 +95,7 @@ public:
     virtual void _UNUSED_GetDemoPlaybackStartTick(void) = 0; // 87
     virtual void _UNUSED_GetDemoPlaybackTimeScale(void) = 0; // 88
     virtual void _UNUSED_GetDemoPlaybackTotalTicks(void) = 0; // 89
-    virtual void _UNUSED_IsPaused(void) = 0; // 90
+    virtual bool IsPaused(void) = 0; // 90
     virtual void _UNUSED_GetTimescale(void) = 0; // 91
     virtual void _UNUSED_IsTakingScreenshot(void) = 0; // 92
     virtual void _UNUSED_IsHLTV(void) = 0; // 93

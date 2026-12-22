@@ -1653,7 +1653,7 @@ TEST_CASE("Live shot facts: the history file's entry first, its punch times writ
     CHECK(live.game.punchDegrees == doctest::Approx(55.46).epsilon(2e-4));
 
     const float nan = std::nanf("");
-    std::vector<TestPlayer> players = {{76561197991272318ULL, 5, "", {}}};
+    std::vector<TestPlayer> players = {{76561201960265731ULL, 5, "", {}}};
     for (int t = 6000; t < 6100; t++) {
         HudFileRecord r = Ak(0.f, 1, t == 6047 ? 1 : 0, 189);
         r.itemDef = 61;

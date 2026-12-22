@@ -61,6 +61,8 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File a\tools\build.ps1 -Ci -Version $env:VERSION
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # With the first build's cache Go would link its packages again, not compile them.
+          $env:GOCACHE = "$env:RUNNER_TEMP\gocache-second"
           powershell -NoProfile -ExecutionPolicy Bypass -File second\build\copy\tools\build.ps1 -NoTests -Version $env:VERSION
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
@@ -134,7 +136,10 @@ jobs:
             if ($existing -ne 'true') { throw "$env:TAG is already published; make a new version instead" }
             gh release upload $env:TAG @files --clobber
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            gh release edit $env:TAG --notes-file release-notes.md
+            $flags = @('--notes-file', 'release-notes.md')
+            # An older draft's missing tag would go on the commit it was first made from.
+            if ($env:GITHUB_EVENT_NAME -ne 'push') { $flags += @('--target', $env:GITHUB_SHA) }
+            gh release edit $env:TAG @flags
           } else {
             $flags = @('--draft', '--title', "cs-demo-ui $env:VERSION", '--notes-file', 'release-notes.md')
             # GitHub creates a draft's missing tag on publishing, at --target.

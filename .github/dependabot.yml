@@ -6,3 +6,26 @@ updates:
       interval: weekly
     cooldown:
       default-days: 3
+
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 3
+    groups:
+      site:
+        patterns: ["*"]
+
+  - package-ecosystem: gomod
+    directories: ["/tools/*", "/tools/csgo/probe", "/tools/g2/match"]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 3
+    groups:
+      go:
+        patterns: ["*"]
+    ignore:
+      # tools/history/build.ps1 patches this exact version; a new one needs validating (docs/validation.md, 62).
+      - dependency-name: github.com/markus-wa/demoinfocs-golang/v6

@@ -59,6 +59,7 @@ Go code: `gofmt -w`.
 |---|---|
 | [`testbench.ps1`](../tools/testbench.ps1) | Installs a local build into a *separate copy* of CS2, plays a demo with `-insecure`, collects the logs, removes everything. Refuses Steam's own install. `-HideField` fakes a field a CS2 update renamed (`HUD_DEV_HIDE_FIELD`, [`hud_fields.h`](../plugin/cs2-server-plugin/hud_fields.h)). |
 | [`launcher_safety.ps1`](../tools/launcher_safety.ps1) | Launcher safety tests S1–S3 on that copy; `-Events` runs them as `cs-demo-ui.exe` drives the launcher. |
+| [`launcher_checks.py`](../tools/launcher_checks.py) | The built launcher against stand-ins for CS2, FACEIT and Steam in a scratch folder. No game; part of `build.ps1 -Ci`. |
 | [`window_check.ps1`](../tools/window_check.ps1) | `cs-demo-ui.exe` end to end on that copy: every screen and control, a session, timed from input to the frame that shows the result. Screenshots and `report.md` in `out\window-check`. |
 | Per-tick logs | `HUD_CSV=1` env var or `hud_csv 1`. Writes next to `cs2.exe`: `hud-ticks.csv` (spectated player, incl. first-shot counts `round_accurate`…`demo_total`), `hud-players.csv`, `hud-shots.csv`, `hud-undrawn.csv`, and in slow motion `hud-frames.csv`. |
 | `hud_tests.exe --replay [--spikes] hud-ticks.csv` | Replays a logged run with the networked velocity hidden and scores the position fallback against it, without CS2. |
@@ -87,4 +88,4 @@ git push origin v1.0.0
 
 Or a draft from `main`, tagged on publishing: `gh workflow run release.yml -f version=1.0.0-rc.1`.
 
-Before building, the workflow copies the clean source tree to a deeper folder on the runner. It builds in both folders and requires identical binaries. It runs the tests, packages zip, symbols, SBOM and `SHA256SUMS.txt`, attests them (public repo only), and saves a **draft**. Review, then publish on GitHub. The zip's `README.txt` is [release-readme.txt](release-readme.txt). Verifying a download: [code-signing.md](code-signing.md).
+Before building, the workflow copies the clean source tree to a deeper folder on the runner. It builds in both folders and requires identical binaries. It runs the tests, packages zip, symbols, SBOM and `SHA256SUMS.txt`, attests the zips and the binaries (public repo only), and saves a **draft**. Review, then publish on GitHub. The zip's `README.txt` is [release-readme.txt](release-readme.txt). Verifying a download: [code-signing.md](code-signing.md).

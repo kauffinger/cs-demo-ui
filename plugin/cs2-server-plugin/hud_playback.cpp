@@ -169,3 +169,11 @@ float HudTickClock::Update(int tick, bool isPaused, float timeScale, double nowS
     fraction_ = !isSmoothing ? 1.f : fraction < 0.f ? 0.f : fraction > 1.f ? 1.f : fraction;
     return fraction_;
 }
+
+bool HudDemoWatch::HasChanged(int totalTicks) {
+    int before = totalTicks_;
+    if (totalTicks > 0) {
+        totalTicks_ = totalTicks;
+    }
+    return before > 0 && totalTicks > 0 && totalTicks != before;
+}

@@ -184,7 +184,7 @@ The file uses the parser's ticks; the game's demo tick counter is a tick or two 
 
 - It compares the speed of every kept moving tick with the file's, within 0.01 u/s, at offsets around the expected one.
 - It aligns by the *shown* tick (the server tick of the state on screen), not the demo tick, which the shown state trails by 1 to 3 ticks on a third of frames at 4x. By shown tick every tick matches at any speed, with one offset per demo.
-- It needs at least 95% of at least 64 moving ticks to match, with no other offset close, so a file from another demo is never used. On success it logs `history file lines up at shown tick …: 114 of 114 moving ticks match`.
+- It needs at least 95% of at least 64 moving ticks to match, with no other offset close, so a file from another demo is never used. A new demo starts the search over ([82](validation.md#82-a-second-demo-got-the-first-demos-graph)). On success it logs `history file lines up at shown tick …: 114 of 114 moving ticks match`.
 
 A rebuild maps each demo tick to the file by the shown tick's usual lead at the current speed: the largest lead seen at least three times, since the shown state only lags.
 

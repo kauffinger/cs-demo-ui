@@ -94,17 +94,27 @@ func process(path, outDir string) (string, error) {
 		return "", err
 	}
 	r := analyze(data)
-	base := filepath.Join(outDir, demoName(path))
-	if err := errors.Join(
-		writeShots(base+".shots.csv", r),
-		writeDuels(base+".duels.csv", r),
-		writePlayers(base+".players.csv", r),
-		writeMeta(base+".meta.json", r),
-	); err != nil {
+	if err := writeTables(filepath.Join(outDir, demoName(path)), r); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("%s: %s, %d rounds, %d shots, %d duels", path, data.mapName, data.rounds, len(data.shots),
 		len(r.duels)), nil
+}
+
+// The report takes tables with a meta file as complete: it goes first and comes back last.
+func writeTables(base string, r *result) error {
+	meta := base + ".meta.json"
+	if err := os.Remove(meta); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := errors.Join(
+		writeShots(base+".shots.csv", r),
+		writeDuels(base+".duels.csv", r),
+		writePlayers(base+".players.csv", r),
+	); err != nil {
+		return err
+	}
+	return writeMeta(meta, r)
 }
 
 type column[T any] struct {
@@ -552,6 +562,7 @@ func writeMeta(path string, r *result) error {
 		"game":           d.game,
 		"weapon_data":    d.weaponData,
 		"demo":           d.path,
+		"speed_only":     speedOnly,
 		"map":            d.mapName,
 		"server":         d.server,
 		"tick_rate":      d.tickRate,

@@ -20,7 +20,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path (Split-Path $PSScriptRoot)
-$game = 'C:\Users\windo\Documents\CS\cs2-test\game'
+$game = Join-Path (Split-Path $repo) 'cs2-test\game'
 $csgo = Join-Path $game 'csgo'
 $exe = Join-Path $game 'bin\win64\cs2.exe'
 $gameinfo = Join-Path $csgo 'gameinfo.gi'

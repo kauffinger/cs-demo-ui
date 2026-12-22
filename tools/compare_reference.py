@@ -73,7 +73,12 @@ per file; the keys at their own offset, so a shift against the speed shows as "k
 count; "same tick only" is the strict figure. An unknown ground state (on_ground -1, G5) must read "unknown"; such
 shots are counted on their own line, not in the verdict checks.
 
-A check without data reads "no data". The last block adds up all files; the exit code is 0 when it passes, else 1.
+  reference      the reference has the log's ticks, >= 99%: fewer means a reference file cut short
+  ground read    the log has the player's ground state, >= 99% (left out with --ground-hidden)
+  shot known, tally known   no "unknown" where the log has the ground, speed and one limit around the shot, >= 99%
+
+A check without data reads "no data". The last block adds up all files; the exit code is 0 when it passes, else 1. A
+file without data fails it.
 """
 
 import argparse
@@ -140,7 +145,13 @@ CHECKS = {
     "tally cause": 0.99,
     "tally speed": 0.99,
     "first shots": 1.0,
+    "reference": 0.99,
+    "ground read": 0.99,
+    "shot known": 0.99,
+    "tally known": 0.99,
 }
+# What these say of a log isn't a check of the HUD's values.
+COVERAGE_CHECKS = {"reference", "ground read"}
 SPIKE_SPEED = 400.0
 THRESHOLD_SLACK = 0.05  # findings 32, 33
 ACCURACY_FRACTION = 0.34  # CS2's (finding 32)
@@ -1486,6 +1497,13 @@ def compare_tally_shots(shot_rows, stretches, reference, shots, offset, limits, 
                     note(mismatches, "tally speed", f"server tick {ref_tick}: player {steamid}'s tally speed "
                                                     f"{float(r['speed']):.1f} ({r['source']}), reference "
                                                     f"{ref.speed:.1f}")
+            is_read = r.get("on_ground") in ("0", "1") and r["speed"] != "" and (number(r.get("threshold", "")) or 0) > 0
+            if r["verdict"] == "unknown" or is_read:
+                ok = r["verdict"] != "unknown" or not is_read
+                tallies["tally known"].add(ok, ok)
+                if not ok:
+                    note(mismatches, "tally known", f"server tick {ref_tick}: player {steamid}'s tally unknown "
+                                                    f"({r['source']}), but its ground, speed and limit were read")
             if r["verdict"] == "unknown":
                 unmeasured["tally unknown"] = unmeasured.get("tally unknown", 0) + 1
                 continue
@@ -1749,7 +1767,14 @@ def check_game_shot(label, verdict, details, judged, rules, tallies, mismatches,
     check_punch(label, details, judged, tallies, mismatches)
 
 
-def compare_shots(shot_rows, eligible_ticks, reference, shots, tallies, mismatches, limits, unmeasured, rules=None):
+def is_shot_read(read_ticks, tick):
+    """The log has the ground, the speed and one limit on every tick around the shot."""
+    around = [read_ticks.get(tick + d) for d in range(-JITTER, JITTER + 1)]
+    return None not in around and len(set(around)) == 1
+
+
+def compare_shots(shot_rows, eligible_ticks, reference, shots, tallies, mismatches, limits, unmeasured, rules=None,
+                  read_ticks=None):
     for steamid, ticks in eligible_ticks.items():
         starts, ends = [], []
         for tick in sorted(ticks):
@@ -1809,6 +1834,11 @@ def compare_shots(shot_rows, eligible_ticks, reference, shots, tallies, mismatch
                 continue
             if len(verdicts) != 1:
                 continue
+            ok = verdict != "unknown" or not is_shot_read((read_ticks or {}).get(steamid, {}), tick)
+            tallies["shot known"].add(ok, ok)
+            if not ok:
+                note(mismatches, "shot known", f"server tick {ref_tick}: HUD unknown, but its ground, speed and limit "
+                                               f"were read; reference {next(iter(verdicts))}")
             if verdict == "unknown":
                 unmeasured["unknown"] += 1
                 continue
@@ -1845,6 +1875,7 @@ def compare(rows, reference, offset, key_offset, limits, shots=None, hurts=None,
     has_slowed = bool(rows) and "shown_modifier" in rows[0]
     game_hits = set()
     reference_drops = []
+    read_ticks = defaultdict(dict)
 
     for r in rows:
         if r["paused"] != "0" or r["skipping"] != "0" or r["alive"] != "1" or not r["settled"]:
@@ -1852,6 +1883,11 @@ def compare(rows, reference, offset, key_offset, limits, shots=None, hurts=None,
         steamid, tick = r["steamid"], r["shown"] + offset
         # Shots before the reference-row test: the parser skips ticks (finding 11).
         limit = number(r["threshold"])
+        if r["shows_threshold"] == "1" and "on_ground" in r:
+            is_ground_read = r["on_ground"] in ("0", "1")
+            tallies["ground read"].add(is_ground_read, is_ground_read)
+            if is_ground_read and r["speed"] != "" and limit is not None:
+                read_ticks[steamid][tick] = (limit, r["weapon_def"], r["is_scoped"])
         shot_limit = number(r["shot_threshold"]) if "shot_threshold" in r else \
             (limit if r["shows_threshold"] == "1" else None)
         if has_shots and r["shows_threshold"] == "1" and limit is not None:
@@ -1913,6 +1949,7 @@ def compare(rows, reference, offset, key_offset, limits, shots=None, hurts=None,
                                             f"reference {command_latency(commands[steamid], shown_tick)}")
 
         ref = reference.get(steamid, tick)
+        tallies["reference"].add(ref is not None, ref is not None)
         if ref is None or not all(
             x is not None and x.alive for x in (reference.get(steamid, tick - d) for d in (0, 8, SPAWN_TELEPORT_TICKS))
         ):
@@ -2046,7 +2083,8 @@ def compare(rows, reference, offset, key_offset, limits, shots=None, hurts=None,
             note(mismatches, "hits found", f"server tick {tick}: the reference's modifier drops, no HUD hit within "
                                            f"{JITTER}")
     if has_shots:
-        compare_shots(shot_rows, eligible_ticks, reference, shots, tallies, mismatches, limits, unmeasured, rules)
+        compare_shots(shot_rows, eligible_ticks, reference, shots, tallies, mismatches, limits, unmeasured, rules,
+                      read_ticks)
     if rows and "burst_tick" in rows[0]:
         compare_timing(rows, reference, offset, shots, limits, tallies, mismatches, rules)
     return {"eligible": eligible, "tallies": tallies, "scope": scope, "spikes": spikes, "mismatches": mismatches,
@@ -2078,7 +2116,7 @@ def check_lines(tallies, leads, spikes, scope, unmeasured=None):
         if share is None:
             verdict = "no data"
         else:
-            any_data = True
+            any_data |= name not in COVERAGE_CHECKS
             verdict = "PASS" if share >= target else "FAIL"
             failed |= verdict == "FAIL"
         lines.append(f"  {name:<13} {verdict:<7} {percent(share)} of {tally.total:>6} (same tick only "
@@ -2124,6 +2162,8 @@ def main(argv=None):
     parser.add_argument("--rounds", type=Path, help="the reference's round starts (tools/reference -rounds)")
     parser.add_argument("--hurts", type=Path, help="the reference's player_hurt events (tools/reference -hurts)")
     parser.add_argument("--commands", type=Path, help="the reference's user commands (tools/reference -usercmds)")
+    parser.add_argument("--ground-hidden", action="store_true",
+                        help="the run kept the ground state from the HUD (validate.ps1 -ForceGroundUnknown)")
     args = parser.parse_args(argv)
     limits = load_limits(args.limits)
     weapons = load_weapon_recovery()
@@ -2208,6 +2248,8 @@ def main(argv=None):
                                 result["mismatches"], tally_shots.get(path), log_rules, weapons)
         if left_out[path]:
             result["unmeasured"]["rows left out"] = left_out[path]
+        if args.ground_hidden:
+            result["tallies"]["ground read"] = Tally()
         verdict, lines = check_lines(result["tallies"], [lead], result["spikes"], result["scope"],
                                      result["unmeasured"])
         print(f"{path}: {len(rows)} rows, {result['eligible']} eligible, server tick = demo tick {offset:+d} "
@@ -2242,6 +2284,8 @@ def main(argv=None):
         })
 
     verdict, lines = check_lines(totals, leads, spikes, total_scope, total_unmeasured)
+    if with_data and with_data < len(games):
+        verdict = "FAIL"
     print(f"All files ({with_data} of {len(games)} with data): {verdict}")
     print("\n".join(lines))
     if args.json:

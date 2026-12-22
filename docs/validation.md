@@ -5,7 +5,7 @@ per-shot values. What each number means and what checks it: [measurement-spec.md
 
 ## Status
 
-18 Dec 2026.
+22 Dec 2026.
 
 - **Corpus:** the 15 demos that play on current CS2 (5 HLTV, 5 matchmaking, 5 FACEIT) pass every check: 64 segments,
   217,102 eligible ticks (3 Nov 2026, CS2 1.41.9.4 and 1.41.9.5). Later rules were checked on segments of the same
@@ -13,6 +13,7 @@ per-shot values. What each number means and what checks it: [measurement-spec.md
 - **CS2 1.41.9.7** (11 Nov 2026): plays with CSDM's fix; two demos rechecked ([58](#58-cs2-14197-crashed-with-the-plugin)).
 - **CS2 1.42.0.1** (7 Dec 2026): needs no change; the same two demos rechecked ([68](#68-cs2-14201-needs-no-change)).
 - **CS2 1.42.0.2** (16 Dec 2026): needs no change; the same two demos rechecked ([76](#76-cs2-14202-needs-no-change)).
+- **Hit marks** (17 Dec 2026, CS2 1.42.0.2, a Linux build and a Windows run): segments of four matchmaking demos pass every check but one limit tick ([78](#78-a-state-read-ahead-gave-the-detector-false-hits)).
 - **Tests:** T3, T5, T6, T8 pass. T10 isn't covered ([9](#9-no-corpus-demo-tests-t10)).
 - **Open:** [38](#38-in-slow-motion-the-word-reads-in-air-a-fraction-of-a-tick-early) IN AIR a frame early in slow motion; [44](#44-how-long-a-punch-costs-the-shot) first-shot count after the camera leaves a dead
   player (also in v1.5.0); [52](#52-on-cs2-14196-the-hud-misread-the-aim-punch-of-live-judged-shots) state shown 4 ticks off on a FACEIT segment; [55](#55-the-panel-on-the-players-own-clock) hits and deaths early on
@@ -61,6 +62,9 @@ per-shot values. What each number means and what checks it: [measurement-spec.md
 | Tally found, tally real | Every player's tally shots against every player's reference shots in the stretches watched, ≥99% both ways |
 | Tally verdict, tally speed | Verdict ≥99%, ignoring shots 1 tick from a change; speed within 1 u/s or 1% on ≥99% |
 | First shots | The panel's counts (round and demo, accurate of all, "partial") equal the reference's for the stretches watched, 100% of ticks; where the HUD's tick may differ by one, either answer passes |
+| Reference | The reference has ≥99% of the log's ticks: fewer means a file cut short ([84](#84-the-checks-passed-with-values-missing)) |
+| Ground read | The log has the player's ground state on ≥99% of ticks (left out with `-ForceGroundUnknown`) |
+| Shot known, tally known | No "unknown" where the log has the ground, speed and one limit around the shot, ≥99% |
 | Slowed | The modifier shown within 0.0002 of the reference's, within a tick, ≥99% ([53](#53-tagged-and-hit-lines-on-the-panel)) |
 | Connected | `shot_hits_enemy` against the reference's `player_hurt`, within a tick, ≥99% ([54](#54-graph-zoom-and-a-mark-at-a-shot-that-did-damage)) |
 
@@ -116,7 +120,8 @@ powershell -NoProfile -File tools/validate.ps1 -Demo ../demos/match.dem -OutDir 
   as 0. A player dead at the seek isn't switched to, so seek to a round start (the reference's `freezetime` column).
   `spec_player` runs 16 ticks after the seek from an actions file beside a hard link of the demo in `-OutDir\demo`
   ([27](#27-spec_player-ran-before-the-seek-landed)).
-- **Output** in `-OutDir`: logs, `report.txt`, `summary.json`.
+- **Output** in `-OutDir`: logs, `report.txt` and `summary.json` (the tick on screen), `clock.txt` (the panel on the
+  player's own tick, with `-HistoryFile` and `-GameArgs '+cl_demo_predict','2'`). Exit code 1 when either fails.
 - **TrueView off (T3):** `-GameArgs '+cl_demo_predict','0'`. **Slow motion:** `-AfterSeek 'demo_timescale 0.1'`, or a
   sequence file (`<demo>.dem.json`).
 - A seek into a pause or the freeze time after the last round gives "no data" ([6](#6-a-pause-or-freeze-time-gives-no-movement-to-line-up)).
@@ -255,6 +260,14 @@ Test runs that aren't a finding's proof.
 | [75](#75-fullscreen-windowed-below-the-monitors-resolution-hid-the-panel) | Fullscreen Windowed below the monitor's resolution hid the panel | Fixed | `overlay_windows.cpp` |
 | [76](#76-cs2-14202-needs-no-change) | CS2 1.42.0.2 needs no change | Checked | |
 | [77](#77-with-a-knife-or-grenade-out-the-graph-lost-its-limit-line) | With a knife or grenade out the graph lost its limit line | Fixed | `hud_panel_model.cpp`, launcher `main.cpp` |
+| [78](#78-a-state-read-ahead-gave-the-detector-false-hits) | A state read ahead gave the detector false hits | Fixed | `hud_hits.cpp` |
+| [79](#79-steams-activeuser-reads-0-while-signed-in) | Steam's ActiveUser reads 0 while signed in | Fixed | launcher `core/player.cpp` |
+| [80](#80-a-step-played-on-after-30-s-or-went-to-the-wrong-player) | A step played on after 30 s, or went to the wrong player | Fixed | `hud_shot_index.cpp`, `hud_review.cpp` |
+| [81](#81-a-kills-limit-came-from-the-state-after-the-shot) | A kill's limit came from the state after the shot | Fixed | `hud_kills.cpp` |
+| [82](#82-a-second-demo-got-the-first-demos-graph) | A second demo got the first demo's graph | Fixed | `hud_state.cpp` |
+| [83](#83-quit-saved-the-huds-camera-setting) | `quit` saved the HUD's camera setting | Fixed | `hud_convars.cpp` |
+| [84](#84-the-checks-passed-with-values-missing) | The checks passed with values missing | Fixed | `tools/compare_reference.py`, `tools/check_player_clock.py` |
+| [85](#85-the-csgo-panel-kept-a-player-it-no-longer-showed) | The CS:GO panel kept a player it no longer showed | Fixed | `csgo-plugin/hud_csgo.cpp` |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -793,7 +806,7 @@ Added, 7 Nov 2026.
   ([`hud_player_clock.h`](../plugin/cs2-server-plugin/hud_player_clock.h)), after they've run ahead on 4 ticks on
   screen in a row, with the file's values ([`HudFileFollower`](../plugin/cs2-server-plugin/hud_history_store.h)).
   Version 8 of the file adds the velocity modifier on every tick ([history.md](history.md)). The launcher turns
-  TrueView on (`+cl_demo_predict 2`) when it makes a history file.
+  TrueView on (`+cl_demo_predict 2`).
 - **Proof** (19 runs over 16 demos, DLL `4278B593`, [`tools/check_player_clock.py`](../tools/check_player_clock.py),
   `m4/player-clock/proof/final`): on all 53,228 rows the panel followed, speed, keys and ground are the reference's on
   the player's tick, and TAGGED on all 1,487 slowed ticks. At 1x the player's tick is the drawn position's on 92.4% of
@@ -1376,3 +1389,127 @@ M4A4's ticks still on the graph; it comes back with the M4A4.
   anything, and CS2 didn't start (`run-e-missing`). With the read ended once CS2 ran, it ended CS2 within 5 s, said why,
   removed the HUD and exited with 1 (`run-f-late`). The normal run read the demo in 17 s, with "TrueView: Active - old
   demo", TeSeS's hits green and the M4A4's 77 kept with the smoke out (`run-d-normal`, `normal-d.png`).
+
+### 78. A state read ahead gave the detector false hits
+
+Fixed, 17 Dec 2026, found running the checks on a Linux build of the plugin (not part of this change).
+
+- **Runs:** the Linux build, CS2 1.42.0.2, matchmaking demos, `HUD_CSV=1` at 1x, `compare_reference.py` with
+  shots, rounds, hurts and user commands.
+
+  | Demo (SHA-256) | Map, protocol | Ticks | Eligible | Hits |
+  | --- | --- | --- | --- | --- |
+  | `2b33859ea29f6c2d...` | Nuke, 14201 | 6365 to 25565 | 17,880 | 5 |
+  | `031bfca0069d0bda...` | Mirage, 14194 | 8845 to 47245 | 31,675 | 27 |
+  | `1b4e74f5fe45a160...` | Cache, 14190 | 80648 to 119048 | 21,043 | 25 |
+  | `a3b281c03d328954...` | Anubis, 14194 | 80276 to 117860 | 22,761 | 21 |
+
+- **Before:** on Nuke, hits real, cause and impact 5 of 8: the detector called ticks 9107 to 9109 hits, at the end of
+  a recovery, with no damage and no drop of the reference's modifier.
+- **On screen:** very likely not drawn in these runs. While the panel follows the player's clock
+  ([55](#55-the-panel-on-the-players-own-clock)) it takes hits from the history file, not the detector (from the code).
+  Without the file the detector's hits are drawn (not tested). The log's `is_hit` is the detector's.
+- **Causes,** both from logging every frame the detector read:
+  - A later frame reads a state 4 ticks ahead, already recovered to 1.0, and the recovery line is set there. A line at
+    1.0 was taken to be 1.0 on earlier ticks too, so the next tick's own reading (0.982207) looked like a drop.
+  - A later frame pairs the tick's state tick with a newer modifier. In the air the modifier holds, the state ahead has
+    landed, and the next reading looked lower than the one before (Anubis, tick 102433).
+- **Change** ([`hud_hits.cpp`](../plugin/cs2-server-plugin/hud_hits.cpp)): a reading that could still be recovering up
+  to a full line isn't a hit, and a state tick keeps the lowest modifier read for it. Each has a test with the logged
+  frames.
+- **After:** all four segments: hits real and found 78 of 78. Frames logged on Anubis, ticks 101600 to 102700, fed to
+  the detector: 6 false hits without the change, none with it, the 4 real hits in both.
+- **Still failing:** one limit tick on Anubis (8,900 of 8,901), tick 115088: the log has the AWP's unscoped limit with a
+  scoped speed. The pawn's scope flag showed the player's tick, 4 ahead of the speed's, and the shot that unscoped is on
+  115092. The panel was following the player's clock ([55](#55-the-panel-on-the-players-own-clock)) and showed tick
+  115092 (speed logged; limit from the code, not logged). The check ignores 3 ticks either side of a scope change.
+  Without the history file the panel would use the logged pair (not tested). Panel and check unchanged.
+- **Windows:** CS2 1.42.0.2, Nuke ticks 8500 to 9300, two runs a build: `is_hit` on 8980, 8990 and 9107 to 9109
+  without the change, 8980 and 8990 with it.
+
+### 79. Steam's ActiveUser reads 0 while signed in
+
+Fixed, 22 Dec 2026. The camera's `auto` follows the account in Steam's `ActiveProcess\ActiveUser`. Since Steam's update of
+7 Dec 2026 that reads 0 here with Steam signed in, so nobody was followed, and nothing said so.
+
+- **Change:** at 0 the launcher takes the account `loginusers.vdf` marks as the most recent, else the one with the newest
+  sign-in ([`player.cpp`](../launcher/core/player.cpp)). The scripts that start Steam for a run also take the
+  "Logged On" line of its `connection_log.txt`: they waited 120 s for `ActiveUser`.
+
+### 80. A step played on after 30 s, or went to the wrong player
+
+Fixed, 22 Dec 2026. The panel's own step code, fed a real history file (FURIA vs NaVi, Nuke, the kill at 76287) and a
+stand-in for CS2's demo player:
+
+| Step | Before | After |
+| --- | --- | --- |
+| KILLER POV with a 30 s lead (`hud_killer_pov_seconds`) | Dropped at 30 s, plays on in the killer's eyes | Pauses a second after the death, goes back |
+| KILLER POV, paused for 31 s on the way | The same | The same |
+| ◁ DUEL ▷ at 0.1x | The same, no pause | Pauses a second after the kill |
+| ◁ BAD SHOT ▷ while in the killer's eyes | The killer's eyes, at the other player's bad shot | The list's player's eyes |
+| ◁ DUEL ▷ after a ◁ TICK that hadn't landed | Paused on the TICK's tick, before the fight | Pauses a second after the kill |
+
+- **Cause:** 30 s was the limit for the whole step, not for its seek. It now ends once the lead-in is reached.
+
+### 81. A kill's limit came from the state after the shot
+
+Fixed, 22 Dec 2026. "Fired at … · on screen …" ([69](#69-what-the-victims-screen-showed-of-the-killer)) took the gun, mode
+and scope of the shot's own tick. A scoped AWP shot unscopes on that tick, so it got the unscoped limit: 68 instead of 34.
+
+- **Change:** the game's record of the shot gives the gun and mode, as for the shot's verdict
+  ([42](#42-shots-are-judged-by-the-games-record-and-a-bursts-first-shot-must-have-recovered)); without one, the tick
+  before does.
+- **Against the reference** (its record's mode and `validation/weapon_speeds.json`), MM_2, FURIA vs NaVi Nuke and Cache,
+  faceit3: right on 594 of 657 kills before, 657 of 657 after.
+- **On 21 demos** the limit changed on 263 of 2,952 kills, and the colour on 5.
+
+### 82. A second demo got the first demo's graph
+
+Fixed, 22 Dec 2026. `playdemo` from a playing demo never shows the plugin a frame without a demo, so the first demo's
+history file stayed lined up.
+
+- **In game** (CS2 1.42.0.2, `m4\deep-review\cs2`): MM_1 from 78372 with its history file, then `playdemo` MM_2.
+
+  | | Before | After |
+  | --- | --- | --- |
+  | MM_1's file | Stays lined up; after a seek in MM_2, 221 graph ticks come from it | Dropped at the switch; no tick from it, never lined up |
+  | `spec_freeze_time 60` | Lost: the camera left the dead player at 79078 | Set again: it stayed |
+
+- **Change:** a new demo length starts the panel over (`HudDemoWatch`). Two demos of the same length aren't told apart.
+- **Settings:** the same runs started with a `csdm_settings.json` that had a typo. Before, the panel saved its defaults over
+  it. Now the file is kept as `csdm_settings.json.bak`.
+
+### 83. `quit` saved the HUD's camera setting
+
+Fixed, 22 Dec 2026. While a demo plays the HUD sets `cl_obs_interp_enable 0`. CS2 saves it for the account and, on `quit`,
+does so before the plugin can put it back. The next session then took 0 for the player's own value.
+
+- **In game** (`quit` at tick 87600 of MM_2): CS2's `cs2_machine_convars.vcfg` went from "true" to "false". Now CS2 leaves the
+  line out, and the next start reads 1 again. Closing the window still saves "true".
+- **Change:** the convar isn't marked as saved while the HUD's value is in it, unless the player's own was already 0.
+- **Not undone:** a 0 saved by an earlier version. `cl_obs_interp_enable 1` in the console sets it back.
+
+### 84. The checks passed with values missing
+
+Fixed, 22 Dec 2026. A value the log didn't have was skipped, not failed. Changing a good run's files showed it:
+
+- **[`compare_reference.py`](../tools/compare_reference.py)** passed with half the reference's ticks cut off, with the ground
+  state never read, with every verdict "unknown", and with one of two logs empty. New checks fail each: reference, ground
+  read, shot known, tally known. On nine past runs all four read 100%.
+- **[`check_player_clock.py`](../tools/check_player_clock.py)** had no targets and always ended with 0. It has them now, and
+  `validate.ps1` runs it. A run meant to follow the player's clock that doesn't follow it fails.
+- **The reference parser**, ended early, left half a file under its final name, which `validate.ps1` then took as whole
+  (82 MB, killed after 5 s). It now writes `.part` files and renames them when done.
+- **In game with these checks** (CS2 1.42.0.2): FURIA vs NaVi Nuke 80400:4 with its file and TrueView (4,164 of 4,823 rows on
+  the player's clock) and MM_2 86000:8 pass.
+
+### 85. The CS:GO panel kept a player it no longer showed
+
+Fixed, 22 Dec 2026. The panel read the player only on a network update, and none comes while the demo is paused or once it
+has ended.
+
+- **In game** (NaVi vs G2, Mirage, `m4\deep-review\csgo`), before: paused at 46035 on huNter, then a camera with no player, the
+  panel stayed on huNter's 22 u/s. After `disconnect` it stayed on the main menu.
+- **After:** the panel goes in both. Paused at 46024, a change to jks shows jks's 24 u/s at once, not after the pause.
+- **A broken `<demo>.dem.json`** ended the game as it loaded the plugin (7 s after the start). Now it's logged and the demo
+  plays.

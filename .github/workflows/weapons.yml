@@ -86,14 +86,16 @@ jobs:
             echo '```'
           } > body.md
 
-          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
-            gh pr edit "$BRANCH" --title "$title" --body-file body.md
+          # --head also finds a fork's branch of the same name, and anyone can open an issue with this title.
+          open=$(gh pr list --head "$BRANCH" --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not))[0].number // empty')
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --title "$title" --body-file body.md
           elif gh pr create --head "$BRANCH" --base main --title "$title" --body-file body.md; then
             :
           else
             echo "::warning::Actions may not open pull requests in this repository; opening an issue instead."
             { echo "Open a pull request from \`$BRANCH\`: https://github.com/$GITHUB_REPOSITORY/compare/main...$BRANCH"; echo; cat body.md; } > issue.md
-            number=$(gh issue list --state open --search 'in:title "Weapon speed table: update"' --json number --jq '.[0].number // empty')
+            number=$(gh issue list --state open --app github-actions --search 'in:title "Weapon speed table: update"' --json number --jq '.[0].number // empty')
             if [ -n "$number" ]; then
               gh issue edit "$number" --title "$title" --body-file issue.md
             else

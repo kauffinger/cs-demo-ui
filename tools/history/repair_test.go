@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/golang/snappy"
@@ -227,5 +228,23 @@ func TestRepairLeavesOtherDemos(t *testing.T) {
 	if err := repairDemo(filepath.Join(t.TempDir(), "missing.dem"), "x.dem"); err == nil ||
 		errors.Is(err, errNoRepair) {
 		t.Errorf("a missing demo: %v, want an error", err)
+	}
+}
+
+func TestRepairRefusesAHugeDecompressedSize(t *testing.T) {
+	claimsAGigabyte := append(binary.AppendUvarint(nil, 1<<30), 0, 'x')
+	demo := append([]byte(demoStamp), make([]byte, 8)...)
+	demo = append(demo, demoMessageBytes(demFullPacket|demIsCompressed, 1, claimsAGigabyte)...)
+	in := writeTemp(t, "a.dem", demo)
+
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	err := repairDemo(in, filepath.Join(t.TempDir(), "playable.dem"))
+	runtime.ReadMemStats(&after)
+	if err == nil || errors.Is(err, errNoRepair) {
+		t.Errorf("%v, want an error", err)
+	}
+	if allocated := after.TotalAlloc - before.TotalAlloc; allocated > 64<<20 {
+		t.Errorf("allocated %d MB for a %d-byte demo", allocated>>20, len(demo))
 	}
 }

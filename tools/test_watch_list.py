@@ -33,6 +33,19 @@ class Actions(unittest.TestCase):
         self.assertEqual(ticks_of(actions, "spec_player"), [808])
         self.assertEqual(ticks_of(actions, "demo_timescale 0.25"), [984, 1134])
 
+    def test_a_duel_inside_another_is_watched_at_its_own_shot(self):
+        clips = [{"start": 1000, "end": 2000, "shot": 1100, "slot": 3},
+                 {"start": 1300, "end": 1400, "shot": 1350, "slot": 5}]
+        actions = watch_list.build_actions(clips, 64, before=3, after=2, slowmo=0.25)
+        self.assertIn({"tick": 1350 - 26, "cmd": "spec_player 5"}, actions)
+        self.assertEqual(ticks_of(actions, "spec_player"), [808, 1350 - 26])
+
+        clips = [{"start": 1000, "end": 2000, "shot": 1350, "slot": 3},
+                 {"start": 1050, "end": 1200, "shot": 1100, "slot": 5}]
+        actions = watch_list.build_actions(clips, 64, before=3, after=2, slowmo=0.25)
+        players = [(a["tick"], a["cmd"]) for a in actions if a["cmd"].startswith("spec_player")]
+        self.assertEqual(players, [(808, "spec_player 5"), (1200, "spec_player 3")])
+
     def test_close_shots_merge_slow_motion(self):
         clips = [{"start": 1000, "end": 1020, "shot": 1010, "slot": 3},
                  {"start": 1015, "end": 1100, "shot": 1030, "slot": 5}]

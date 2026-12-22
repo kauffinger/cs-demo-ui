@@ -5,7 +5,7 @@ What each panel value means, its source, check and tolerance. How the checks run
 ## Rules
 
 1. **Truth is what the game computed for that tick.** Stand-in: the demo, read by a second parser ([demoinfocs](../tools/reference/main.go)). Where the demo can't say (spread, sub-tick timing), truth needs the game's own values (G2).
-2. **An independent check shares nothing with the HUD**: no code, tables or constants. The independent check is the reference parser ([tools/reference](../tools/reference/main.go)) with [compare_reference.py](../tools/compare_reference.py). The history writer ([tools/history](../tools/history)) and the shot report ([tools/shotreport](../tools/shotreport)) are ports of the HUD's rules, not checks. Two crossings on purpose: the check reads the weapon table generated from the game's files, and [test_rules_in_sync.py](../tools/test_rules_in_sync.py) fails when a constant in the check's own code differs from the HUD's (finding 42).
+2. **An independent check shares nothing with the HUD**: no code, tables or constants. The independent check is the reference parser ([tools/reference](../tools/reference/main.go)) with [compare_reference.py](../tools/compare_reference.py). It reads demos with the same library as the history writer (demoinfocs), so a fault in that library can show in both. The history writer ([tools/history](../tools/history)) and the shot report ([tools/shotreport](../tools/shotreport)) are ports of the HUD's rules, not checks. Two crossings on purpose: the check reads the weapon table generated from the game's files, and [test_rules_in_sync.py](../tools/test_rules_in_sync.py) fails when a constant in the check's own code differs from the HUD's (finding 42).
 3. **Everything shown belongs to one tick**, logged next to every value.
 4. **Unknown is shown as unknown,** never as a default that looks like data.
 5. **One rule, one implementation.**
@@ -15,7 +15,7 @@ What each panel value means, its source, check and tolerance. How the checks run
 
 "The tick shown" is the spectated player's own tick while the panel follows their clock, else the tick on screen.
 
-- With TrueView (`cl_demo_predict`, on when the launcher makes a history file), CS2 draws the spectated player from their user commands, 1 to 7 ticks past the server snapshot on screen.
+- With TrueView (`cl_demo_predict`, which the launcher turns on), CS2 draws the spectated player from their user commands, 1 to 7 ticks past the server snapshot on screen.
 - The player's tick is the newest their simulation time has reached, at least the tick on screen ([`hud_player_clock.h`](../plugin/cs2-server-plugin/hud_player_clock.h)). Another player or pawn, a death, a skip, or a lead over 32 ticks starts it over.
 - The panel, graph, keys and shot row follow it, with the history file's values, once the file lines up and TrueView has run the player ahead on 4 ticks on screen in a row (finding 55). Otherwise they're on the tick on screen.
 - While following, the file feeds the graph tick by tick ([`HudFileFollower`](../plugin/cs2-server-plugin/hud_history_store.h)). A gap in the file up to 8 ticks carries the tick before's state on, without its shots and hit; a longer one ends the life. The panel holds the life's last tick until the picture shows the death. A jump over 64 ticks starts over.
@@ -217,7 +217,7 @@ What each panel value means, its source, check and tolerance. How the checks run
 ### 20. The killer on the victim's screen
 
 - **Means:** on a death or duel step that lands in the victim's eyes, two speeds of the killer. "fired at": on the tick of the shot that killed. "on screen": on the tick the victim's screen was drawing when the victim made the command the server ran on that shot's tick, with how far behind that was in ms. It is the picture the victim's last counted move was made on, not the frame that showed their death, which came later.
-- **Source:** the shot is the killer's last by the kill's tick, at most a tick before it (`HudKillShotOf`). The screen's tick is the shot's tick minus the victim's latency (19) on it (`HudSeenTick`): a player's screen draws the others their latency behind the player's own time (finding 69). Both speeds are the history file's, the second between two ticks (`HudFileSpeedAt`). Red is over the killer's limit at the shot.
+- **Source:** the shot is the killer's last by the kill's tick, at most a tick before it (`HudKillShotOf`). The screen's tick is the shot's tick minus the victim's latency (19) on it (`HudSeenTick`): a player's screen draws the others their latency behind the player's own time (finding 69). Both speeds are the history file's, the second between two ticks (`HudFileSpeedAt`). Red is over the limit of the gun and mode the shot was fired with: its record's, without one the tick before's (finding 81).
 - **Not shown:** kills without a shot (grenade, knife), and demos without latency.
 - **Checked:** the log's line against the demo read by two other parsers (finding 69).
 

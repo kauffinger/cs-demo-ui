@@ -48,5 +48,12 @@ jobs:
       - name: Check
         run: npx astro check
 
+      # The checks that need no browser.
+      - name: Movement, round and report checks
+        run: |
+          npm run check:movement
+          npm run check:round
+          npm run check:report
+
       - name: Build
         run: npm run build

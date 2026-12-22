@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -128,18 +129,29 @@ static void ApplySettings(const json& settings) {
 #endif
 }
 
+// The next save replaces the file: without a copy, one typo in it would cost every setting.
+static void KeepUnreadSettings(const string& path) {
+    string backup = path + ".bak";
+    std::error_code error;
+    std::filesystem::copy_file(path, backup, std::filesystem::copy_options::overwrite_existing, error);
+    Log("Settings file kept as %s%s%s", backup.c_str(), error ? ", failed: " : "",
+        error ? error.message().c_str() : "");
+}
+
 void LoadSettings() {
     string path = GetSettingsFilePath();
     std::ifstream file(path);
     if (file.good()) {
         try {
             json settings = json::parse(file);
-            if (settings.is_object()) {
-                ApplySettings(settings);
-                Log("Settings loaded from %s", path.c_str());
+            if (!settings.is_object()) {
+                throw std::runtime_error("not a JSON object");
             }
+            ApplySettings(settings);
+            Log("Settings loaded from %s", path.c_str());
         } catch (const std::exception& exception) {
             Log("Settings file %s can't be read: %s", path.c_str(), exception.what());
+            KeepUnreadSettings(path);
         }
     }
 

@@ -24,7 +24,11 @@ std::vector<JournalFile> ReadJournals(const SessionEnv& env) {
         }
         std::string text, error;
         Journal journal;
-        if (!ReadFileBytes(path, &text, &error) || !ParseJournal(text, &journal, &error)) {
+        if (!ReadFileBytes(path, &text, &error)) {
+            env.say("Can't read the session journal " + Narrow(path) + " now: " + error);
+            continue;
+        }
+        if (!ParseJournal(text, &journal, &error)) {
             env.say("Set aside an unreadable session journal, " + Narrow(path) + ": " + error);
             MoveFileExW(path.c_str(), (path + L".bad").c_str(), MOVEFILE_REPLACE_EXISTING);
             continue;
@@ -379,6 +383,26 @@ bool NoteCopyBesideDemo(const std::wstring& copiesFolder, const std::wstring& co
         copies.push_back(copy);
     }
     return WriteCopiesBesideDemos(copiesFolder, copies, error);
+}
+
+void ForgetCopyBesideDemo(const std::wstring& copiesFolder, const std::wstring& copy) {
+    std::vector<std::wstring> kept;
+    for (const std::wstring& noted : CopiesBesideDemos(copiesFolder)) {
+        if (!SamePath(noted, copy)) {
+            kept.push_back(noted);
+        }
+    }
+    std::string error;
+    WriteCopiesBesideDemos(copiesFolder, kept, &error);
+}
+
+std::wstring UnusedCopyBesideDemo(const std::wstring& demo) {
+    std::wstring stem = demo.substr(0, demo.size() - 4) + L".playable";
+    std::wstring path = stem + L".dem";
+    for (int n = 2; PathExists(path); n++) {
+        path = stem + L"-" + std::to_wstring(n) + L".dem";
+    }
+    return path;
 }
 
 void SweepPlayableCopies(const std::wstring& copiesFolder, const std::wstring& demo) {

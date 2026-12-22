@@ -223,12 +223,26 @@ function Get-SteamPath {
 # Starts Steam -silent when it isn't running and waits until it has an account signed in: Steam then names its own
 # process and the account in HKCU\Software\Valve\Steam\ActiveProcess. Returns $true when it started Steam, so the
 # caller can shut it down again.
+# "[2026-12-14 06:57:10] [Logged On, 4, ...]": the last such line since $Since says logged on.
+function Test-SteamLoggedOn([string]$Log, [datetime]$Since) {
+    if (-not (Test-Path $Log)) { return $false }
+    $last = Get-Content $Log -Tail 200 | Where-Object { $_ -match '^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] \[(Logged On|Logged Off|Logging On|Logging Off|Connected|Connecting)' } |
+        Select-Object -Last 1
+    if (-not $last) { return $false }
+    $null = $last -match '^\[([^\]]+)\] \[([^,\]]+)'
+    $Matches[2] -eq 'Logged On' -and [datetime]$Matches[1] -ge $Since
+}
+
 function Start-SteamIfNeeded {
     if (Get-Process steam -ErrorAction SilentlyContinue) { return $false }
     Start-Process -FilePath (Join-Path (Get-SteamPath) 'steam.exe') -ArgumentList '-silent'
+    # Since Steam's update of 7 Dec 2026 ActiveUser can read 0 while signed in: its log then says so.
+    $log = Join-Path (Get-SteamPath) 'logs\connection_log.txt'
+    $started = (Get-Date).AddSeconds(-2)
     $signedIn = Wait-Until -Seconds 120 -PollMilliseconds 1000 {
         $active = Get-ItemProperty 'HKCU:\Software\Valve\Steam\ActiveProcess' -ErrorAction SilentlyContinue
-        $active.ActiveUser -and (Get-Process -Id $active.pid -ErrorAction SilentlyContinue).Name -eq 'steam'
+        ($active.ActiveUser -and (Get-Process -Id $active.pid -ErrorAction SilentlyContinue).Name -eq 'steam') -or
+            (Test-SteamLoggedOn $log $started)
     }
     if (-not $signedIn) { throw 'Steam started, but no account was signed in after 120 s' }
     Write-Host 'started Steam -silent'

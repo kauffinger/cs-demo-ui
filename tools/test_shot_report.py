@@ -1,5 +1,8 @@
 import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import shot_report
 
@@ -169,6 +172,53 @@ class Aggregate(unittest.TestCase):
         self.assertEqual(page.count("</script>"), 1)
         data = page[page.index("<script>") + 8:page.rindex("</script>")]
         self.assertEqual(json.loads(data)["names"][0], "</script><script>alert(1)</script>")
+
+
+    def test_a_name_cant_open_a_comment_in_the_script(self):
+        # "<!--" then "<script" makes the browser skip the script's own end tag.
+        page = shot_report.render("<script>{{DATA}}</script>", {"title": "t", "names": ["<!--<script>"]})
+        data = page[page.index("<script>") + 8:page.rindex("</script>")]
+        self.assertNotIn("<", data)
+        self.assertEqual(json.loads(data)["names"][0], "<!--<script>")
+
+
+class Tables(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.demo = self.folder / "a" / "match.dem"
+        for name in ("a", "b"):
+            (self.folder / name).mkdir()
+            (self.folder / name / "match.dem").write_bytes(b"demo")
+        binary = self.folder / "shotreport.exe"
+        binary.write_bytes(b"tool")
+        patch = mock.patch.object(shot_report, "GO_BINARY", binary)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write_meta(self, **meta):
+        meta = {"format_version": 7, "demo": str(self.demo), "speed_only": False, **meta}
+        (self.folder / "match.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    def test_tables_of_another_demo_or_reading_are_stale(self):
+        self.write_meta()
+        self.assertFalse(shot_report.stale(self.demo, self.folder, 7, False))
+        self.assertTrue(shot_report.stale(self.demo, self.folder, 8, False))
+        self.assertTrue(shot_report.stale(self.demo, self.folder, 7, True))
+        self.assertTrue(shot_report.stale(self.folder / "b" / "match.dem", self.folder, 7, False))
+
+    def test_two_demos_with_one_name_are_refused(self):
+        manifest = self.folder / "report.json"
+        groups = [{"label": "G", "demos": ["a/match.dem", "b/match.dem"]}]
+        manifest.write_text(json.dumps({"groups": groups}), encoding="utf-8")
+        with self.assertRaisesRegex(SystemExit, "match.dem"):
+            shot_report.load_manifest(manifest)
+
+    def test_a_name_in_a_csv_isnt_a_formula(self):
+        path = self.folder / "rows.csv"
+        shot_report.write_rows(path, [{"name": "=1+1", "early": "-12.5", "speed": -3.0, "other": "@me", "plain": "a=b"}])
+        self.assertEqual(path.read_text(encoding="utf-8").splitlines()[1], "'=1+1,-12.5,-3.0,'@me,a=b")
 
 
 if __name__ == "__main__":

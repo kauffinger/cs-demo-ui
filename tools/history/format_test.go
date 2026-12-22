@@ -185,3 +185,16 @@ func TestPutStringCutsAtCharacterBoundary(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+func TestCheckTick(t *testing.T) {
+	for _, tick := range []int{100, 101, 100 + maxDemoTicks - 1} {
+		if err := checkTick(100, tick); err != nil {
+			t.Errorf("tick %d: %v", tick, err)
+		}
+	}
+	for _, tick := range []int{99, 100 + maxDemoTicks, 1 << 31} {
+		if checkTick(100, tick) == nil {
+			t.Errorf("tick %d passed", tick)
+		}
+	}
+}

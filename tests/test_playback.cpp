@@ -337,3 +337,14 @@ TEST_CASE("Tick clock: turns blending on and off with the timescale") {
     CHECK(clock.Update(102, false, 0.1f, 0.04, interval) == doctest::Approx(0.064f).epsilon(0.01));
     CHECK(clock.Update(102, false, 2.f, 0.05, interval) == 1.f);
 }
+
+TEST_CASE("demo watch: another demo is one with another length, and a length not read yet says nothing") {
+    HudDemoWatch watch;
+    CHECK_FALSE(watch.HasChanged(0));
+    CHECK_FALSE(watch.HasChanged(130000));
+    CHECK_FALSE(watch.HasChanged(130000));
+    CHECK_FALSE(watch.HasChanged(0));
+    CHECK_FALSE(watch.HasChanged(130000));
+    CHECK(watch.HasChanged(98000));
+    CHECK_FALSE(watch.HasChanged(98000));
+}

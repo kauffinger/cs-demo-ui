@@ -205,12 +205,30 @@ struct SpectatingConVar {
     float value;
     float previous;
     bool isChanged;
+    bool isKeptFromSaving;
 };
 static SpectatingConVar spectatingConVars[] = {
-    {{"sv_cheats"}, 1.f, 0.f, false},
-    {{"cl_obs_interp_enable"}, 0.f, 0.f, false},
-    {{"spec_freeze_time"}, 60.f, 0.f, false},
+    {{"sv_cheats"}, 1.f, 0.f, false, false},
+    {{"cl_obs_interp_enable"}, 0.f, 0.f, false, false},
+    {{"spec_freeze_time"}, 60.f, 0.f, false, false},
 };
+
+// `quit` saves CS2's convars before the plugin hears of it. Without the flag the file leaves this one out, and the next
+// start has CS2's default.
+static void KeepFromSaving(SpectatingConVar& setting) {
+    ConVarRefAbstract convar(setting.convar.ref);
+    if ((convar.GetFlags() & FCVAR_ARCHIVE) != 0 && setting.previous != setting.value) {
+        convar.RemoveFlags(FCVAR_ARCHIVE);
+        setting.isKeptFromSaving = true;
+    }
+}
+
+static void LetSaveAgain(SpectatingConVar& setting) {
+    if (setting.isKeptFromSaving) {
+        ConVarRefAbstract(setting.convar.ref).AddFlags(FCVAR_ARCHIVE);
+        setting.isKeptFromSaving = false;
+    }
+}
 
 static void QueueConVar(const char* name, float value) {
     char command[64];
@@ -227,6 +245,9 @@ void HudSetSpectatingConVars() {
         bool isFound = ReadConVarFloat(setting.convar, &setting.previous);
         setting.isChanged = isFound;
         uint64 flags = isFound ? ConVarRefAbstract(setting.convar.ref).GetFlags() : 0;
+        if (isFound) {
+            KeepFromSaving(setting);
+        }
         QueueConVar(setting.convar.name, setting.value);
         if (isFound) {
             Log("HUD spectating: %s %g, was %g%s%s", setting.convar.name, setting.value, setting.previous,
@@ -241,6 +262,7 @@ void HudRestoreSpectatingConVarsAtQuit() {
     for (SpectatingConVar& setting : spectatingConVars) {
         if (setting.isChanged) {
             setting.isChanged = false;
+            LetSaveAgain(setting);
             bool isWritten = WriteConVarFloat(setting.convar, setting.previous);
             Log("HUD spectating: %s back to %g at quit%s", setting.convar.name, setting.previous,
                 isWritten ? "" : ", failed");
@@ -253,6 +275,7 @@ void HudRestoreSpectatingConVars() {
         SpectatingConVar& setting = spectatingConVars[i];
         if (setting.isChanged) {
             setting.isChanged = false;
+            LetSaveAgain(setting);
             QueueConVar(setting.convar.name, setting.previous);
             Log("HUD spectating: %s back to %g", setting.convar.name, setting.previous);
         }

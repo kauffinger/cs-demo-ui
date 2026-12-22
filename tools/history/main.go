@@ -76,6 +76,21 @@ type collector struct {
 	freezeEndTick      int
 	isBombPlanted      bool
 	hurts              []collectedHurt
+	err                error
+	stop               context.CancelFunc
+}
+
+// The file holds a record for every tick between the first and the last, and a damaged demo can name any tick.
+const maxDemoTicks = 4 * 60 * 60 * 128
+
+func checkTick(first, tick int) error {
+	if tick < first {
+		return fmt.Errorf("tick %d comes before the demo's first, %d", tick, first)
+	}
+	if tick-first >= maxDemoTicks {
+		return fmt.Errorf("tick %d is over 4 hours after the demo's first, %d", tick, first)
+	}
+	return nil
 }
 
 type collectedHurt struct {
@@ -435,6 +450,13 @@ func clipOf(player *common.Player) (int, bool) {
 
 func (c *collector) onFrameDone() {
 	state := c.parser.GameState()
+	if tick := state.IngameTick(); c.err == nil && c.firstTick >= 0 && tick > 0 {
+		c.err = checkTick(c.firstTick, tick)
+	}
+	if c.err != nil {
+		c.stop()
+		return
+	}
 
 	for _, shot := range c.pending {
 		before, seen := c.lastClip[playerKey(shot.player)]
@@ -616,7 +638,9 @@ func readDemo(in io.Reader, size uint64, name string) (*history, error) {
 	parser := demoinfocs.NewParser(in)
 	defer parser.Close()
 
-	c := &collector{parser: parser, firstTick: -1, lastTick: -1, tracks: map[uint64]*track{}, lastClip: map[uint64]int{},
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	c := &collector{parser: parser, stop: stop, firstTick: -1, lastTick: -1, tracks: map[uint64]*track{}, lastClip: map[uint64]int{},
 		counts: map[string]int{}, freezeEndTick: -1}
 
 	parser.RegisterNetMessageHandler(c.onFireBullets)
@@ -678,7 +702,10 @@ func readDemo(in io.Reader, size uint64, name string) (*history, error) {
 	})
 	parser.RegisterEventHandler(func(events.FrameDone) { c.onFrameDone() })
 
-	parseErr := parser.ParseToEnd(context.Background())
+	parseErr := parser.ParseToEnd(ctx)
+	if c.err != nil {
+		return nil, fmt.Errorf("parsing %s: %w", name, c.err)
+	}
 	if parseErr != nil && !errors.Is(parseErr, demoinfocs.ErrUnexpectedEndOfDemo) {
 		return nil, fmt.Errorf("parsing %s: %w", name, parseErr)
 	}
@@ -773,7 +800,32 @@ func readDemo(in io.Reader, size uint64, name string) (*history, error) {
 		source: source, unmatchedHurts: unmatchedHurts, isCutShort: parseErr != nil}, nil
 }
 
-func run(demoPath, outPath, csvPath string) (err error) {
+// A failure to write the output, not to read the demo.
+var errCantWrite = errors.New("can't write the output")
+
+func save(h *history, outPath, csvPath string) error {
+	partial := outPath + ".partial"
+	out, err := os.Create(partial)
+	if err != nil {
+		return err
+	}
+	err = h.write(out)
+	if closeErr := out.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil && csvPath != "" {
+		err = writeCSV(csvPath, h.header, h.players, h.rows)
+	}
+	if err == nil {
+		err = os.Rename(partial, outPath)
+	}
+	if err != nil {
+		os.Remove(partial)
+	}
+	return err
+}
+
+func run(demoPath, outPath, csvPath string) error {
 	started := time.Now()
 	in, err := os.Open(demoPath)
 	if err != nil {
@@ -788,31 +840,10 @@ func run(demoPath, outPath, csvPath string) (err error) {
 	if err != nil {
 		return err
 	}
-	header, players, rows, table, kills, kicks := h.header, h.players, h.rows, h.table, h.kills, h.kicks
+	header, players, table, kills, kicks := h.header, h.players, h.table, h.kills, h.kicks
 	c, source, unmatchedHurts := h.c, h.source, h.unmatchedHurts
-
-	partial := outPath + ".partial"
-	out, err := os.Create(partial)
-	if err != nil {
-		return err
-	}
-	writeErr := h.write(out)
-	if closeErr := out.Close(); writeErr == nil {
-		writeErr = closeErr
-	}
-	if writeErr != nil {
-		os.Remove(partial)
-		return writeErr
-	}
-	if csvPath != "" {
-		if err := writeCSV(csvPath, header, players, rows); err != nil {
-			os.Remove(partial)
-			return err
-		}
-	}
-	if err := os.Rename(partial, outPath); err != nil {
-		os.Remove(partial)
-		return err
+	if err := save(h, outPath, csvPath); err != nil {
+		return fmt.Errorf("%w: %w", errCantWrite, err)
 	}
 
 	switch source {

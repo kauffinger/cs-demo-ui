@@ -137,10 +137,18 @@ HudKillShot HudKillShotOf(const HudHistoryFile& file, const HudFileKill& kill,
     if (!file.Read(kill.killer, tick, tick, &records) || records.empty() || !records[0].hasVelocity) {
         return shot;
     }
-    const HudFileRecord& record = records[0];
+    const HudFileRecord record = records[0];
     shot.fileTick = tick;
     shot.speed = std::hypot(record.vx, record.vy);
-    HudWeaponLimit limit = HudWeaponLimitOf(FindHudWeapon(record.itemDef), record.weaponMode, record.isScoped);
+
+    // A scoped shot can end its own tick unscoped: the game's record says how it was fired, else the tick before does.
+    const HudFileShot* fired = file.ShotAt(kill.killer, tick);
+    bool hasBefore = file.Read(kill.killer, tick - 1, tick - 1, &records) && !records.empty() && records[0].isAlive &&
+                     records[0].itemDef == (fired != nullptr && fired->itemDef != 0 ? fired->itemDef : record.itemDef);
+    const HudFileRecord& held = hasBefore ? records[0] : record;
+    HudWeaponLimit limit = fired != nullptr && fired->itemDef != 0 && fired->record.mode >= 0
+                               ? HudWeaponLimitOf(FindHudWeapon(fired->itemDef), fired->record.mode, -1)
+                               : HudWeaponLimitOf(FindHudWeapon(held.itemDef), held.weaponMode, held.isScoped);
     shot.hasThreshold = limit.showsThreshold;
     shot.threshold = limit.threshold;
     return shot;

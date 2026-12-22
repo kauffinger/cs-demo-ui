@@ -9,6 +9,7 @@ on:
       - "docs/**"
       - "README.md"
       - "CLAUDE.md"
+      - "CONTRIBUTING.md"
       - "UPSTREAM.md"
       - ".github/workflows/site.yml"
       - ".github/workflows/report.yml"

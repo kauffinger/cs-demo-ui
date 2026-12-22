@@ -447,6 +447,42 @@ TEST_CASE("a playable copy beside its demo that can't be deleted yet stays noted
     CHECK(ListFolder(copies).empty());
 }
 
+TEST_CASE("a playable copy beside its demo never takes the player's own file") {
+    Fixture f;
+    std::wstring copies = f.base + L"\\appdata\\cs-demo-ui\\playable";
+    std::wstring demo = f.base + L"\\a.dem";
+    std::string error;
+    REQUIRE(CreateFolderTree(copies, &error));
+    CHECK(UnusedCopyBesideDemo(demo) == f.base + L"\\a.playable.dem");
+    WriteFile(f.base + L"\\a.playable.dem", "the player's own");
+    CHECK(UnusedCopyBesideDemo(demo) == f.base + L"\\a.playable-2.dem");
+
+    std::wstring other = f.base + L"\\b.playable.dem";
+    REQUIRE_MESSAGE(NoteCopyBesideDemo(copies, f.base + L"\\a.playable-2.dem", &error), error);
+    REQUIRE_MESSAGE(NoteCopyBesideDemo(copies, other, &error), error);
+    ForgetCopyBesideDemo(copies, f.base + L"\\a.playable-2.dem");
+    CHECK(ReadFile(copies + L"\\beside-demos.txt") == Narrow(other) + "\n");
+    ForgetCopyBesideDemo(copies, other);
+    CHECK(ListFolder(copies).empty());
+}
+
+TEST_CASE("a session journal that can't be opened now stays for the next start, a broken one is set aside") {
+    Fixture f;
+    std::string id = f.Install();
+    std::wstring path = f.env.journalFolder + L"\\" + Widen(id) + L".journal";
+    HANDLE held = CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    REQUIRE(held != INVALID_HANDLE_VALUE);
+    CHECK(JournaledGameRoots(f.env).empty());
+    CloseHandle(held);
+    CHECK(FileExists(path));
+    CHECK(JournaledGameRoots(f.env).size() == 1);
+
+    WriteFile(path, "not a journal");
+    CHECK(JournaledGameRoots(f.env).empty());
+    CHECK_FALSE(FileExists(path));
+    CHECK(FileExists(path + L".bad"));
+}
+
 TEST_CASE("UnusedPath counts up past what exists") {
     Fixture f;
     std::wstring path = f.base + L"\\clip";

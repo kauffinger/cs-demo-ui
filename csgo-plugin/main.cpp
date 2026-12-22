@@ -119,26 +119,32 @@ void LoadSequencesFile(string demoPath) {
 
     string demoJsonPath = demoPath + ".json";
     if (FileExists(demoJsonPath)) {
-        std::ifstream jsonFile(demoJsonPath);
-        json jsonSequences = json::parse(jsonFile);
-        if (jsonSequences.size() == 0) {
-            Log("No sequences found in JSON file");
-            return;
-        }
-
-        for (auto jsonSequence : jsonSequences) {
-            Sequence sequence;
-            for (auto jsonAction : jsonSequence["actions"]) {
-                Action action;
-                action.tick = jsonAction["tick"];
-                action.cmd = jsonAction["cmd"];
-                action.executed = false;
-                sequence.actions.push_back(action);
+        // Uncaught, a broken file would end the game while it loads the plugin.
+        try {
+            std::ifstream jsonFile(demoJsonPath);
+            json jsonSequences = json::parse(jsonFile);
+            if (jsonSequences.size() == 0) {
+                Log("No sequences found in JSON file");
+                return;
             }
-            sequences.push(sequence);
-        }
 
-        Log("JSON sequences file loaded: %s", demoJsonPath.c_str());
+            for (auto jsonSequence : jsonSequences) {
+                Sequence sequence;
+                for (auto jsonAction : jsonSequence["actions"]) {
+                    Action action;
+                    action.tick = jsonAction["tick"];
+                    action.cmd = jsonAction["cmd"];
+                    action.executed = false;
+                    sequence.actions.push_back(action);
+                }
+                sequences.push(sequence);
+            }
+
+            Log("JSON sequences file loaded: %s", demoJsonPath.c_str());
+        } catch (const std::exception& exception) {
+            sequences = {};
+            Log("JSON sequences file %s can't be read: %s", demoJsonPath.c_str(), exception.what());
+        }
     }
     else {
         Log("JSON sequences file not found at %s", demoJsonPath.c_str());

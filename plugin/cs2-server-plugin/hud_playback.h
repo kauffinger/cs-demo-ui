@@ -71,6 +71,15 @@ class HudTickStepper {
     double seekStart_ = 0.0;
 };
 
+// `playdemo` from a demo loads the other one without a frame in between that plays none. A demo cut short has 0 ticks.
+class HudDemoWatch {
+   public:
+    bool HasChanged(int totalTicks);
+
+   private:
+    int totalTicks_ = 0;
+};
+
 // CS2's play button sets the timescale to 1, then unpauses, in one frame (huddemocontroller's OnPlayClicked). A pause
 // keeps the timescale.
 class HudResumeSpeed {

@@ -76,13 +76,13 @@ TEST_CASE("launcher status: what a CS2 update broke, by feature") {
 
     HudLogWatch jumped;
     said = jumped.Feed(
-        "HUD: follow: player 76561198610730112 (HUD_FOLLOW_PLAYER)\n"
-        "HUD: follow: player 76561198610730112 isn't in this demo; the camera is left as it is\n"
+        "HUD: follow: player 76561201960265730 (HUD_FOLLOW_PLAYER)\n"
+        "HUD: follow: player 76561201960265730 isn't in this demo; the camera is left as it is\n"
         "HUD: follow: now player 76561197960690195: a jump to their kill\n"
         "HUD: follow: player 76561197960690195 is in this demo (slot 8)\n");
     REQUIRE(said.size() == 1);
     CHECK(said[0].text == "The followed player isn't in this demo: the camera is left to CS2.");
-    said = jumped.Feed("HUD: follow: player 76561198610730112 is in this demo (slot 9)\n");
+    said = jumped.Feed("HUD: follow: player 76561201960265730 is in this demo (slot 9)\n");
     REQUIRE(said.size() == 1);
     CHECK(said[0].text.find("The followed player has joined the demo after all") == 0);
 }
@@ -185,21 +185,43 @@ TEST_CASE("launcher player: auto, off or a SteamID64, in any case") {
 }
 
 TEST_CASE("launcher player: the Steam account signed in, one set, or nobody") {
-    FollowChoice me = ChooseFollowPlayer(Follow(""), "hud-launcher.ini", 37106623);
-    CHECK(me.steamId == kSteamId64Base + 37106623);
-    CHECK(me.steamId == 76561197997372351ULL);
-    CHECK(ChooseFollowPlayer(Follow("AUTO"), "--player", 37106623).steamId == 76561197997372351ULL);
+    FollowChoice me = ChooseFollowPlayer(Follow(""), "hud-launcher.ini", 4000000001);
+    CHECK(me.steamId == kSteamId64Base + 4000000001);
+    CHECK(me.steamId == 76561201960265729ULL);
+    CHECK(ChooseFollowPlayer(Follow("AUTO"), "--player", 4000000001).steamId == 76561201960265729ULL);
     CHECK(ChooseFollowPlayer(Follow(""), "hud-launcher.ini", 0).steamId == 0);
-    CHECK(ChooseFollowPlayer(Follow("off"), "--player", 37106623).steamId == 0);
-    FollowChoice set = ChooseFollowPlayer(Follow("76561198200982290"), "hud-launcher.ini", 37106623);
+    CHECK(ChooseFollowPlayer(Follow("off"), "--player", 4000000001).steamId == 0);
+    FollowChoice set = ChooseFollowPlayer(Follow("76561198200982290"), "hud-launcher.ini", 4000000001);
     CHECK(set.steamId == 76561198200982290ULL);
     CHECK(set.how == "player 76561198200982290 (hud-launcher.ini)");
     CHECK(me.isYou);
     CHECK_FALSE(set.isYou);
-    FollowChoice mine = ChooseFollowPlayer(Follow("76561197997372351"), "--player", 37106623);
+    FollowChoice mine = ChooseFollowPlayer(Follow("76561201960265729"), "--player", 4000000001);
     CHECK(mine.isYou);
-    CHECK(mine.how == "you (76561197997372351, --player)");
-    CHECK_FALSE(ChooseFollowPlayer(Follow("76561197997372351"), "--player", 0).isYou);
+    CHECK(mine.how == "you (76561201960265729, --player)");
+    CHECK_FALSE(ChooseFollowPlayer(Follow("76561201960265729"), "--player", 0).isYou);
+}
+
+TEST_CASE("launcher player: Steam's account file when ActiveUser reads 0 while signed in") {
+    CHECK(SignedInAccount(4000000001, "") == 4000000001);
+    CHECK(SignedInAccount(0, "") == 0);
+    CHECK(SignedInAccount(0, "\"users\" { broken") == 0);
+    CHECK(SignedInAccount(0, "\"users\"\n{\n}\n") == 0);
+    CHECK(SignedInAccount(0, "\"users\" { \"not an id\" { \"MostRecent\" \"1\" } }") == 0);
+
+    auto user = [](const char* steamId, const char* fields) {
+        return std::string("\t\"") + steamId + "\"\n\t{\n\t\t\"AccountName\"\t\t\"a\"\n" + fields + "\t}\n";
+    };
+    // As Steam wrote it on 14 Dec 2026: no MostRecent, the timestamp is the sign-in.
+    std::string older = user("76561201960265729", "\t\t\"AutoLogin\"\t\t\"1\"\n\t\t\"timestamp\"\t\t\"1797000000\"\n");
+    std::string newer = user("76561201960265730", "\t\t\"AutoLogin\"\t\t\"0\"\n\t\t\"timestamp\"\t\t\"1797227825\"\n");
+    CHECK(SignedInAccount(0, "\"users\"\n{\n" + older + "}\n") == 4000000001);
+    CHECK(SignedInAccount(0, "\"users\"\n{\n" + older + newer + "}\n") == 4000000002);
+    CHECK(SignedInAccount(0, "\"users\"\n{\n" + newer + older + "}\n") == 4000000002);
+    CHECK(SignedInAccount(4000000001, "\"users\"\n{\n" + newer + "}\n") == 4000000001);
+    std::string recent =
+        user("76561201960265731", "\t\t\"MostRecent\"\t\t\"1\"\n\t\t\"timestamp\"\t\t\"1700000000\"\n");
+    CHECK(SignedInAccount(0, "\"users\"\n{\n" + newer + recent + "}\n") == 4000000003);
 }
 
 namespace {
@@ -215,6 +237,16 @@ HudIndexedBurst Burst(HudShotVerdict verdict, int until = -1, HudMoveKeys keys =
 }
 
 }  // namespace
+
+TEST_CASE("launcher summary: the median of an even count is halfway between the middle two") {
+    std::vector<HudIndexedBurst> bursts;
+    for (int ticks : {40, 2, 5, 1}) {
+        bursts.push_back(Burst(HudShotVerdict::Moving, ticks, HudMoveKeys::CounterStrafing));
+    }
+    DemoSummary s = SummarizeBursts(bursts, 1.f / 64.f);
+    CHECK(s.medianTooEarlyMs == 55);
+    CHECK(s.medianCounterStrafingMs == 55);
+}
 
 TEST_CASE("launcher summary: the panel's verdicts counted, warmup left out, how early as a median") {
     std::vector<HudIndexedBurst> bursts;
@@ -338,20 +370,20 @@ TEST_CASE("launcher summary: progress.csv rows, pooled over the player's last de
     s.firstShots = 46;
     s.accurate = 31;
     std::string text = ProgressCsvHeader();
-    text += ProgressCsvRow("2026-11-01", "faceit1.dem", "de_mirage", 76561197997372351ULL, s);
+    text += ProgressCsvRow("2026-11-01", "faceit1.dem", "de_mirage", 76561201960265729ULL, s);
     s.firstShots = 50;
     s.accurate = 25;
-    text += ProgressCsvRow("2026-11-02", "faceit2.dem", "de_inferno", 76561197997372351ULL, s);
+    text += ProgressCsvRow("2026-11-02", "faceit2.dem", "de_inferno", 76561201960265729ULL, s);
     text += ProgressCsvRow("2026-11-02", "pro, demo.dem", "de_nuke", 76561198000000001ULL, s);
     CHECK(text.find("pro  demo.dem") != std::string::npos);
 
-    PooledProgress pooled = PoolProgress(text, 76561197997372351ULL, "faceit3.dem", 5);
+    PooledProgress pooled = PoolProgress(text, 76561201960265729ULL, "faceit3.dem", 5);
     CHECK(pooled.demos == 2);
     CHECK(pooled.firstShots == 96);
     CHECK(pooled.accurate == 56);
-    CHECK(PoolProgress(text, 76561197997372351ULL, "faceit2.dem", 5).demos == 1);
-    CHECK(PoolProgress(text, 76561197997372351ULL, "faceit3.dem", 1).firstShots == 50);
-    CHECK(PoolProgress("", 76561197997372351ULL, "x.dem", 5).demos == 0);
+    CHECK(PoolProgress(text, 76561201960265729ULL, "faceit2.dem", 5).demos == 1);
+    CHECK(PoolProgress(text, 76561201960265729ULL, "faceit3.dem", 1).firstShots == 50);
+    CHECK(PoolProgress("", 76561201960265729ULL, "x.dem", 5).demos == 0);
     CHECK(PooledLine(pooled) == "Your last 2 other demos together: 58% accurate of 96 first shots.");
     PooledProgress one;
     one.demos = 1;
@@ -362,7 +394,7 @@ TEST_CASE("launcher summary: progress.csv rows, pooled over the player's last de
 }
 
 TEST_CASE("launcher summary: a rerun replaces its row, each demo pools once, the file is kept whole") {
-    constexpr uint64_t kMe = 76561197997372351ULL;
+    constexpr uint64_t kMe = 76561201960265729ULL;
     constexpr uint64_t kOther = 76561198000000001ULL;
     DemoSummary s;
     s.firstShots = 40;
@@ -374,8 +406,8 @@ TEST_CASE("launcher summary: a rerun replaces its row, each demo pools once, the
     text = ProgressCsvWith(text, ProgressCsvRow("2026-11-02", "b.dem", "de_mirage", kMe, s), kMe, "b.dem");
     s.firstShots = 44;
     text = ProgressCsvWith(text, ProgressCsvRow("2026-11-03", "a.dem", "de_nuke", kMe, s), kMe, "a.dem");
-    CHECK(text.find("2026-11-01,a.dem,de_nuke,76561197997372351") == std::string::npos);
-    CHECK(text.find("2026-11-03,a.dem,de_nuke,76561197997372351,44") != std::string::npos);
+    CHECK(text.find("2026-11-01,a.dem,de_nuke,76561201960265729") == std::string::npos);
+    CHECK(text.find("2026-11-03,a.dem,de_nuke,76561201960265729,44") != std::string::npos);
     CHECK(text.find("2026-11-01,a.dem,de_nuke,76561198000000001") != std::string::npos);
     PooledProgress pooled = PoolProgress(text, kMe, "c.dem", 5);
     CHECK(pooled.demos == 2);
@@ -392,14 +424,14 @@ TEST_CASE("launcher summary: a rerun replaces its row, each demo pools once, the
     CHECK(PoolProgress(comma, kMe, "a,b.dem", 5).demos == 0);
     CHECK(ProgressCsvWith(comma, ProgressCsvRow("2026-11-02", "a,b.dem", "m", kMe, s), kMe, "a,b.dem")
               .find("2026-11-01") == std::string::npos);
-    std::string byHand = "date,demo\r\n2026-10-30,x.dem,m,76561197997372351,30,15";
+    std::string byHand = "date,demo\r\n2026-10-30,x.dem,m,76561201960265729,30,15";
     std::string fixed = ProgressCsvWith(byHand, ProgressCsvRow("2026-11-05", "y.dem", "m", kMe, s), kMe, "y.dem");
-    CHECK(fixed.find("2026-10-30,x.dem,m,76561197997372351,30,15\n2026-11-05,y.dem") != std::string::npos);
+    CHECK(fixed.find("2026-10-30,x.dem,m,76561201960265729,30,15\n2026-11-05,y.dem") != std::string::npos);
     CHECK(PoolProgress(fixed, kMe, "z.dem", 5).demos == 2);
 }
 
 TEST_CASE("launcher summary: progress.csv counts recovering, and a file from before that column still reads") {
-    constexpr uint64_t kMe = 76561197997372351ULL;
+    constexpr uint64_t kMe = 76561201960265729ULL;
     DemoSummary s;
     s.firstShots = 40;
     s.accurate = 20;
@@ -409,7 +441,7 @@ TEST_CASE("launcher summary: progress.csv counts recovering, and a file from bef
     std::string row = ProgressCsvRow("2026-11-06", "b.dem", "m", kMe, s);
     CHECK(row.substr(row.size() - 5) == ",2,3\n");
 
-    const std::string oldRow = "2026-11-01,a.dem,m,76561197997372351,30,15,0,0,-1,0,0,0,0,0,0,0,0\n";
+    const std::string oldRow = "2026-11-01,a.dem,m,76561201960265729,30,15,0,0,-1,0,0,0,0,0,0,0,0\n";
     std::string old =
         "date,demo,map,steamid,first_shots,accurate,tagged,too_early,median_too_early_ms,kept_moving,moving_other,"
         "in_air,at_limit,unknown,holding,gliding,counter_strafing\n" +

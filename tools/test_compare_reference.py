@@ -113,7 +113,7 @@ def write_commands(path, offsets):
 
 def write_game(path, offset=-2, key_lead=0, speed_error=None, spike_tick=None, weapon_error_tick=None,
                shot_ticks=SHOT_TICKS, verdict_errors=(), ground_error_ticks=(), threshold=THRESHOLD, hit_ticks=None,
-               shown_modifier=None, connected=None, impact_back=None, latency=None):
+               shown_modifier=None, connected=None, impact_back=None, latency=None, unknown=(), ground_unread=False):
     with open(path, "w", newline="", encoding="utf-8") as handle:
         w = csv.writer(handle)
         w.writerow(GAME_HEADER + (["is_hit"] if hit_ticks is not None else [])
@@ -138,6 +138,10 @@ def write_game(path, offset=-2, key_lead=0, speed_error=None, spike_tick=None, w
             on_ground = not airborne_at(server_tick)
             if server_tick in ground_error_ticks:
                 on_ground = not on_ground
+            if shots and (ground_unread or verdict in unknown):
+                verdict = "unknown"
+            if ground_unread:
+                on_ground = -1
             w.writerow([demo_tick, 0, "1.000", 0, STEAMID, 1, f"{speed:.3f}", "networked", weapon, 0, threshold, 1,
                         int(is_above(speed)), buttons_at(server_tick + key_lead), 1, int(on_ground), shots, verdict]
                        + ([int(server_tick in hit_ticks)] if hit_ticks is not None else [])
@@ -147,11 +151,12 @@ def write_game(path, offset=-2, key_lead=0, speed_error=None, spike_tick=None, w
                        + ([latency(server_tick), server_tick, server_tick, -1] if latency is not None else []))
 
 
-def run(reference, game, shots=None, limits=None, hurts=None, commands=None):
+def run(reference, game, shots=None, limits=None, hurts=None, commands=None, more=()):
     output = io.StringIO()
     arguments = [str(reference), str(game)] + (["--shots", str(shots)] if shots else [])
     arguments += ["--hurts", str(hurts)] if hurts else []
     arguments += ["--commands", str(commands)] if commands else []
+    arguments += [str(argument) for argument in more]
     arguments += ["--limits", str(limits if limits else Path(reference).parent / "limits.json")]
     with redirect_stdout(output):
         code = compare_reference.main(arguments)
@@ -305,6 +310,46 @@ class CompareReferenceTest(unittest.TestCase):
         code, output = run(self.reference, self.game)
         self.assertEqual(self.check(output, "weapon"), "PASS", output)
 
+
+    def test_unknown_shots_fail_when_the_log_has_their_ground_speed_and_limit(self):
+        shots = self.folder / "shots.csv"
+        write_shots(shots)
+        for unknown in (("accurate", "moving", "in_air"), ("moving",)):
+            write_game(self.game, unknown=unknown)
+            code, output = run(self.reference, self.game, shots)
+            self.assertEqual(code, 1, output)
+            self.assertEqual(self.check(output, "shot known"), "FAIL", output)
+            self.assertIn("HUD unknown, but its ground, speed and limit were read", output)
+        write_game(self.game)
+        code, output = run(self.reference, self.game, shots)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.check(output, "shot known"), "PASS", output)
+
+    def test_ground_never_read_fails_unless_the_run_hid_it(self):
+        shots = self.folder / "shots.csv"
+        write_shots(shots)
+        write_game(self.game, ground_unread=True)
+        code, output = run(self.reference, self.game, shots)
+        self.assertEqual(code, 1, output)
+        self.assertEqual(self.check(output, "ground read"), "FAIL", output)
+        code, output = run(self.reference, self.game, shots, more=["--ground-hidden"])
+        self.assertEqual(code, 0, output)
+
+    def test_a_log_without_data_fails_the_total(self):
+        write_game(self.game)
+        empty = self.folder / "empty.csv"
+        with open(self.game, encoding="utf-8") as f:
+            empty.write_text(f.readline(), encoding="utf-8")
+        code, output = run(self.reference, self.game, more=[empty])
+        self.assertEqual(code, 1, output)
+        self.assertIn("All files (1 of 2 with data): FAIL", output)
+
+    def test_ticks_the_reference_lacks_fail(self):
+        write_reference(self.reference, last=1200)
+        write_game(self.game)
+        code, output = run(self.reference, self.game)
+        self.assertEqual(code, 1, output)
+        self.assertEqual(self.check(output, "reference"), "FAIL", output)
 
     def test_shots_and_ground_pass_when_they_match(self):
         write_game(self.game, offset=-2)

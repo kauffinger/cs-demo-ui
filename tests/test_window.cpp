@@ -167,6 +167,16 @@ TEST_CASE("window: refusals, stops and what's left behind") {
     CHECK(rows[0].mark == RowMark::Problem);
     CHECK(rows[0].text == "Windows Smart App Control blocked server.dll.");
 
+    SessionView outside = Feed({{kEventRunning, "CS2 is running."},
+                                {kEventRefused, "CS2 was started outside cs-demo-ui, so it was closed."},
+                                {kEventClosed, "Removing the HUD."},
+                                {kEventClean, "CS2 is back to normal."}});
+    outside.Finish(1);
+    rows = OutcomeRows(outside, "CS2", false);
+    REQUIRE(rows.size() == 1);
+    CHECK(rows[0].mark == RowMark::Problem);
+    CHECK(rows[0].text == "CS2 was started outside cs-demo-ui, so it was closed.");
+
     SessionView stopped =
         Feed({{kEventWait, "CS2 is already open. Close it first."}, {kEventStep, "Stopped before CS2 started."}});
     CHECK(stopped.wait.empty());

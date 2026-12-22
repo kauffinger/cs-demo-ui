@@ -25,7 +25,7 @@ Manifest (relative paths resolve against its folder):
     {"label": "Pro", "demos": ["../demos/hltv/*.dem"]}
   ],
   "players": [
-    {"label": "Me", "steamids": ["76561197997372351"]},
+    {"label": "Me", "steamids": ["<your steamid64>"]},
     {"label": "donk", "steamids": ["<his steamid64>"]}
   ]
 }
@@ -100,7 +100,8 @@ The ticks are the server's, a few behind the demo's own count; the lead-in cover
   `ms_too_early`, how long until under it; `kept_moving` when not within 0.5 s; empty when they died first. No timing
   for `at_limit`, and an at-limit tick doesn't count as under the line. Every tick is judged against one line, the tick
   before the shot's; only the verdict takes the record's mode (finding 49). The HUD takes each tick's own line while
-  the gun is in hand and this one after a switch (finding 73); they differ only around a scope change.
+  the gun is in hand and this one after a switch (finding 73). They differ around a scope change, when a new burst
+  starts within 0.5 s, and for shots on the tick the shooter died.
 - **Speed bands** for shots over the line: `to_walk` (up to 52% of max speed: shift-walking peaks there in every demo,
   as in CS:GO), `fast` (to 95%), `full` (95% and over, where movement inaccuracy peaks), `in_air`. Others:
   `under_line`, `at_limit`.

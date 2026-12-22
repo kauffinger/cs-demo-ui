@@ -19,6 +19,14 @@ class HistoryExitCodeInSync(unittest.TestCase):
         self.assertEqual(written.group(1), expected.group(1))
         self.assertIn(f"exit code {written.group(1)} when it plays as it is", history)
 
+    def test_cant_write_code(self):
+        history = read(ROOT / "tools" / "history" / "main_cli.go")
+        written = re.search(r"errors\.Is\(err,\s*errCantWrite\)\s*\{\s*os\.Exit\((\d+)\)", history)
+        self.assertTrue(written, "errCantWrite's os.Exit not found in tools/history/main_cli.go")
+        expected = re.search(r"\bkHistoryCantWriteCode\s*=\s*(\d+)\s*;", read(ROOT / "launcher" / "src" / "main.cpp"))
+        self.assertTrue(expected, "kHistoryCantWriteCode not found in launcher/src/main.cpp")
+        self.assertEqual(written.group(1), expected.group(1))
+
 
 if __name__ == "__main__":
     unittest.main()

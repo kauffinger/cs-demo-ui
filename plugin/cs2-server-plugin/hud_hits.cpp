@@ -29,7 +29,8 @@ const HudHitDetector::Reading* HudHitDetector::Before(int stateTick) const {
 void HudHitDetector::Keep(int stateTick, float modifier) {
     for (int i = 0; i < readingCount_; i++) {
         if (readings_[i].tick == stateTick) {
-            readings_[i].modifier = modifier;
+            // A later frame can pair an older tick with a newer, recovered modifier: the lowest is the tick's.
+            readings_[i].modifier = modifier < readings_[i].modifier ? modifier : readings_[i].modifier;
             return;
         }
     }
@@ -135,7 +136,11 @@ bool HudHitDetector::Update(int tick, int pawnIndex, bool isAlive, bool hasModif
         float expected = LineAt(readingTick, interval);
         if (modifier < expected - kHudHitMinDrop) {
             const Reading* before = Before(readingTick);
-            isDetected = before == nullptr || modifier < before->modifier - kHudHitMinDrop;
+            // A line at full says nothing of earlier ticks: they may still have been recovering up to it.
+            float sinceFull = kHudModifierRecoveryPerSecond * interval * (float)(lineTick_ - readingTick);
+            bool wasRecovering =
+                lineModifier_ >= 1.f && readingTick < lineTick_ && modifier >= 1.f - sinceFull - kHudHitMinDrop;
+            isDetected = !wasRecovering && (before == nullptr || modifier < before->modifier - kHudHitMinDrop);
             Anchor(readingTick, modifier);
             if (isDetected) {
                 ForgetAfter(readingTick);

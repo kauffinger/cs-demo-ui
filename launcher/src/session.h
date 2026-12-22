@@ -60,4 +60,8 @@ inline constexpr const wchar_t* kDemoSideFiles[] = {L".json", L".timeline.json",
 
 bool NoteCopyBesideDemo(const std::wstring& copiesFolder, const std::wstring& copy, std::string* error);
 
+void ForgetCopyBesideDemo(const std::wstring& copiesFolder, const std::wstring& copy);
+// <demo>.playable.dem, or a numbered name when the player has a file of that name.
+std::wstring UnusedCopyBesideDemo(const std::wstring& demo);
+
 void SweepPlayableCopies(const std::wstring& copiesFolder, const std::wstring& demo);

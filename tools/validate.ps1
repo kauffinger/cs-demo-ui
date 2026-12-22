@@ -1,12 +1,14 @@
 <#
 .SYNOPSIS
   M4 validation of one demo: plays segments of it in the CS2 test copy with the HUD logging every tick
-  (testbench.ps1 -Csv), then checks the logs against the offline reference (compare_reference.py).
+  (testbench.ps1 -Csv), then checks the logs against the offline reference: compare_reference.py for the tick on
+  screen, check_player_clock.py for the panel on the player's own tick (it must follow with -HistoryFile and
+  '+cl_demo_predict','2'). The exit code is 1 when either fails.
 
   A segment is "tick:player": seek to that tick and spectate that controller entity index (the shot report's "slot").
   spec_player takes no names and doesn't switch to a dead player, so seek to a round start. The logs
-  (<demo>-<tick>[-p<N>].*), the reference and the results (summary.json, report.txt) go to -OutDir. Steam must be
-  running.
+  (<demo>-<tick>[-p<N>].*), the reference and the results (summary.json, report.txt, clock.txt) go to -OutDir. Steam
+  must be running.
 
 .EXAMPLE
   powershell -NoProfile -File tools\validate.ps1 -Demo ..\demos\match.dem -OutDir ..\m4\match -Segments 20000:1,60000:4
@@ -91,5 +93,16 @@ foreach ($segment in $Segments) {
 
 $compare = @($Reference) + $logs + @('--shots', $shots, '--rounds', $rounds, '--hurts', $hurts, '--commands', $userCommands,
     '--json', (Join-Path $OutDir 'summary.json'))
+if ($ForceGroundUnknown) { $compare += '--ground-hidden' }
 & python -I (Join-Path $PSScriptRoot 'compare_reference.py') @compare | Write-Utf8Tee (Join-Path $OutDir 'report.txt')
-exit $LASTEXITCODE
+$failed = $LASTEXITCODE -ne 0
+
+$follows = $HistoryFile -and (($GameArgs -join ' ') -match '\+cl_demo_predict\s+2')
+$clock = foreach ($log in $logs) {
+    "== $([IO.Path]::GetFileName($log))"
+    [string[]]$options = if (-not $follows) { '--may-not-follow' }
+    & python -I (Join-Path $PSScriptRoot 'check_player_clock.py') $Reference $log $shots @options
+    if ($LASTEXITCODE) { $failed = $true }
+}
+$clock | Write-Utf8Tee (Join-Path $OutDir 'clock.txt')
+exit [int]$failed
