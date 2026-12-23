@@ -13,6 +13,7 @@ per-shot values. What each number means and what checks it: [measurement-spec.md
 - **CS2 1.41.9.7** (11 Nov 2026): plays with CSDM's fix; two demos rechecked ([58](#58-cs2-14197-crashed-with-the-plugin)).
 - **CS2 1.42.0.1** (7 Dec 2026): needs no change; the same two demos rechecked ([68](#68-cs2-14201-needs-no-change)).
 - **CS2 1.42.0.2** (16 Dec 2026): needs no change; the same two demos rechecked ([76](#76-cs2-14202-needs-no-change)).
+- **Hit marks** (17 Dec 2026, CS2 1.42.0.2, a Linux build and a Windows run): segments of four matchmaking demos pass every check but one limit tick ([78](#78-a-state-read-ahead-gave-the-detector-false-hits)).
 - **Tests:** T3, T5, T6, T8 pass. T10 isn't covered ([9](#9-no-corpus-demo-tests-t10)).
 - **Open:** [38](#38-in-slow-motion-the-word-reads-in-air-a-fraction-of-a-tick-early) IN AIR a frame early in slow motion; [44](#44-how-long-a-punch-costs-the-shot) first-shot count after the camera leaves a dead
   player (also in v1.5.0); [52](#52-on-cs2-14196-the-hud-misread-the-aim-punch-of-live-judged-shots) state shown 4 ticks off on a FACEIT segment; [55](#55-the-panel-on-the-players-own-clock) hits and deaths early on
@@ -255,6 +256,7 @@ Test runs that aren't a finding's proof.
 | [75](#75-fullscreen-windowed-below-the-monitors-resolution-hid-the-panel) | Fullscreen Windowed below the monitor's resolution hid the panel | Fixed | `overlay_windows.cpp` |
 | [76](#76-cs2-14202-needs-no-change) | CS2 1.42.0.2 needs no change | Checked | |
 | [77](#77-with-a-knife-or-grenade-out-the-graph-lost-its-limit-line) | With a knife or grenade out the graph lost its limit line | Fixed | `hud_panel_model.cpp`, launcher `main.cpp` |
+| [78](#78-a-state-read-ahead-gave-the-detector-false-hits) | A state read ahead gave the detector false hits | Fixed | `hud_hits.cpp` |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -1376,3 +1378,40 @@ M4A4's ticks still on the graph; it comes back with the M4A4.
   anything, and CS2 didn't start (`run-e-missing`). With the read ended once CS2 ran, it ended CS2 within 5 s, said why,
   removed the HUD and exited with 1 (`run-f-late`). The normal run read the demo in 17 s, with "TrueView: Active - old
   demo", TeSeS's hits green and the M4A4's 77 kept with the smoke out (`run-d-normal`, `normal-d.png`).
+
+### 78. A state read ahead gave the detector false hits
+
+Fixed, 17 Dec 2026, found running the checks on a Linux build of the plugin (not part of this change).
+
+- **Runs:** the Linux build, CS2 1.42.0.2, matchmaking demos, `HUD_CSV=1` at 1x, `compare_reference.py` with
+  shots, rounds, hurts and user commands.
+
+  | Demo (SHA-256) | Map, protocol | Ticks | Eligible | Hits |
+  | --- | --- | --- | --- | --- |
+  | `2b33859ea29f6c2d...` | Nuke, 14201 | 6365 to 25565 | 17,880 | 5 |
+  | `031bfca0069d0bda...` | Mirage, 14194 | 8845 to 47245 | 31,675 | 27 |
+  | `1b4e74f5fe45a160...` | Cache, 14190 | 80648 to 119048 | 21,043 | 25 |
+  | `a3b281c03d328954...` | Anubis, 14194 | 80276 to 117860 | 22,761 | 21 |
+
+- **Before:** on Nuke, hits real, cause and impact 5 of 8: the detector called ticks 9107 to 9109 hits, at the end of
+  a recovery, with no damage and no drop of the reference's modifier.
+- **On screen:** very likely not drawn in these runs. While the panel follows the player's clock
+  ([55](#55-the-panel-on-the-players-own-clock)) it takes hits from the history file, not the detector (from the code).
+  Without the file the detector's hits are drawn (not tested). The log's `is_hit` is the detector's.
+- **Causes,** both from logging every frame the detector read:
+  - A later frame reads a state 4 ticks ahead, already recovered to 1.0, and the recovery line is set there. A line at
+    1.0 was taken to be 1.0 on earlier ticks too, so the next tick's own reading (0.982207) looked like a drop.
+  - A later frame pairs the tick's state tick with a newer modifier. In the air the modifier holds, the state ahead has
+    landed, and the next reading looked lower than the one before (Anubis, tick 102433).
+- **Change** ([`hud_hits.cpp`](../plugin/cs2-server-plugin/hud_hits.cpp)): a reading that could still be recovering up
+  to a full line isn't a hit, and a state tick keeps the lowest modifier read for it. Each has a test with the logged
+  frames.
+- **After:** all four segments: hits real and found 78 of 78. Frames logged on Anubis, ticks 101600 to 102700, fed to
+  the detector: 6 false hits without the change, none with it, the 4 real hits in both.
+- **Still failing:** one limit tick on Anubis (8,900 of 8,901), tick 115088: the log has the AWP's unscoped limit with a
+  scoped speed. The pawn's scope flag showed the player's tick, 4 ahead of the speed's, and the shot that unscoped is on
+  115092. The panel was following the player's clock ([55](#55-the-panel-on-the-players-own-clock)) and showed tick
+  115092 (speed logged; limit from the code, not logged). The check ignores 3 ticks either side of a scope change.
+  Without the history file the panel would use the logged pair (not tested). Panel and check unchanged.
+- **Windows:** CS2 1.42.0.2, Nuke ticks 8500 to 9300, two runs a build: `is_hit` on 8980, 8990 and 9107 to 9109
+  without the change, 8980 and 8990 with it.
