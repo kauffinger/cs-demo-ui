@@ -9,6 +9,8 @@ numbered finding in `docs/validation.md` with its numbers.
 - `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1` builds the plugin, history reader, launcher and
   unit tests, in that order (the launcher embeds the other two's hashes). Add `-Ci` for every CI step before a push,
   and `-Clean` when comparing DLL hashes: only clean builds match CI.
+- Linux: `tools/build.sh` builds everything into `out/linux/dist/` and runs the unit tests (`launcher/linux/README.md`).
+  A change to code both platforms share needs both builds.
 - `python -I tools\format.py` formats our C++ with the pinned clang-format 23. CI fails on unformatted files.
 - Our C++ builds at /W4 /WX; the unit tests run under ASan.
 - MSVC LTCG may move large statics into .rdata: after a struct grows, check memcpy targets with dumpbin.

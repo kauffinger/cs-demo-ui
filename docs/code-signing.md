@@ -8,6 +8,7 @@ Releases aren't code-signed yet, so Windows SmartScreen may warn the first time 
 - Every input is pinned: Actions and submodules by commit, the Go toolchain by version (`GOTOOLCHAIN`, downloaded and checked against Go's checksum database), Go modules by `go.sum`. Each was at least 3 days old when adopted.
 - Every build runs twice, in two folders, and must produce byte-identical `server.dll`, `hud-csgo.dll`, `cs-demo-ui.exe`, `hud-launcher.exe` and `hud-history.exe`. Nothing in them depends on the machine or folder: the same tag with the same compilers gives the same bytes.
 - Each release lists what built it: commit, runner image, MSVC, Windows SDK and Go versions, weapon data, and the five binaries' hashes.
+- The Linux download, `cs-demo-ui-linux-x64.tar.gz`, is built by the same workflow in Valve's Steam Runtime container. It's built once, and its binaries aren't listed with the Windows ones.
 - Releases start as drafts. A person reviews and publishes each one.
 
 ## Checking a download

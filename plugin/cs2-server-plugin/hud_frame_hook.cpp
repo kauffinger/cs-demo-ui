@@ -7,6 +7,9 @@
 #include "hud_events.h"
 #include "hud_frame_stage.h"
 #include "log.h"
+#ifndef _WIN32
+#include "overlay.h"
+#endif
 #include "vtable.h"
 
 typedef void (*FrameStageNotifyFn)(void* thisptr, ClientFrameStage_t curStage);
@@ -51,6 +54,9 @@ static void HudFrameStageNotify(void* thisptr, ClientFrameStage_t stage) {
     NewFrameStageNotify(thisptr, stage);
 
     if (stage == ClientFrameStage_t::FRAME_START) {
+#ifndef _WIN32
+        OverlayPollCursor();
+#endif
         HudOnFrameStart();
     } else if (stage == ClientFrameStage_t::FRAME_NET_UPDATE_POSTDATAUPDATE_END) {
         HudOnNetworkUpdate();

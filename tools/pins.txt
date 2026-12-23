@@ -4,6 +4,10 @@
 # The Go toolchain every Go build and check runs on (GOTOOLCHAIN); hud-history.exe must be built with it.
 go_toolchain = go1.27.3
 
+# pkg/demoinfocs/parser.go of the demo parser, which every build of the history reader patches: the SHA-256 the patch
+# was written for.
+demoinfocs_parser_sha256 = cfa9210066c7358fef1f4938fa5b460c425a3abf726dc2bc6b4fe714f63eed31
+
 # The CS Demo Manager commit plugin/ was last synced from (UPSTREAM.md), named in THIRD-PARTY-NOTICES.md.
 upstream_commit = b46fe0d8879a07210359df47756e4ce99644187d
 

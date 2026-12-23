@@ -1,0 +1,39 @@
+name: build-linux
+
+# The Linux build and its unit tests. Website and documentation edits don't affect them.
+on:
+  push:
+    branches: [main]
+    paths-ignore: &skip
+      - "site/**"
+      - "docs/**"
+      - "**.md"
+  pull_request:
+    paths-ignore: *skip
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux
+    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Build and test
+        run: tools/build.sh
+
+      # The download's script, so a broken one shows before a release.
+      - name: Package
+        run: tools/package_linux.sh

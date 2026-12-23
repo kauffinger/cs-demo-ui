@@ -1,5 +1,6 @@
 #include "window_ui.h"
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -7,6 +8,9 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#else
+#include <cstdio>
+#endif
 
 #include <string>
 
@@ -48,6 +52,7 @@ static void Drawn(const char* kind, const std::string& text) {
     }
 }
 
+#ifdef _WIN32
 static bool FindEmbeddedFont(int id, void** data, int* size) {
     HMODULE module = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -84,6 +89,46 @@ static void ReadWindowsFont(const wchar_t* name, std::string* bytes) {
     CloseHandle(file);
 }
 
+#else
+// The faces of hud_fonts.rc, in the binary. The build passes their folder to the assembler.
+#define HUD_EMBED_FONT(name, file)                                                                               \
+    __asm__(".pushsection .rodata\n.balign 16\n" #name ":\n.incbin \"" file "\"\n" #name "End:\n.popsection\n"); \
+    extern "C" const char name[], name##End[]
+HUD_EMBED_FONT(hudWindowSemiBold, "SairaSemiCondensed-SemiBold.ttf");
+HUD_EMBED_FONT(hudWindowBold, "SairaSemiCondensed-Bold.ttf");
+
+static bool FindEmbeddedFont(int id, void** data, int* size) {
+    bool isBold = id == IDR_HUD_FONT_BOLD;
+    const char* start = isBold ? hudWindowBold : hudWindowSemiBold;
+    *data = (void*)start;
+    *size = (int)((isBold ? hudWindowBoldEnd : hudWindowSemiBoldEnd) - start);
+    return true;
+}
+
+// The font fontconfig picks for a pattern: for what Saira has no glyphs for, e.g. in a demo's name.
+static void ReadSystemFont(const char* pattern, std::string* bytes) {
+    std::string command = std::string("fc-match -f '%{file}' '") + pattern + "' 2>/dev/null";
+    std::string path;
+    if (FILE* match = popen(command.c_str(), "r")) {
+        char buffer[512];
+        while (fgets(buffer, sizeof(buffer), match) != nullptr) {
+            path += buffer;
+        }
+        pclose(match);
+    }
+    FILE* file = path.empty() ? nullptr : fopen(path.c_str(), "rb");
+    if (file == nullptr) {
+        return;
+    }
+    char buffer[65536];
+    size_t read;
+    while (bytes->size() < (64u << 20) && (read = fread(buffer, 1, sizeof(buffer), file)) > 0) {
+        bytes->append(buffer, read);
+    }
+    fclose(file);
+}
+#endif
+
 static ImFont* LoadFace(int id) {
     void* data = nullptr;
     int size = 0;
@@ -105,9 +150,15 @@ static ImFont* LoadFace(int id) {
 }
 
 void SetUpWindowFonts() {
+#ifdef _WIN32
     ReadWindowsFont(L"segoeui.ttf", &g_segoe);
     ReadWindowsFont(L"msyh.ttc", &g_yahei);
     ReadWindowsFont(L"seguisym.ttf", &g_symbol);
+#else
+    ReadSystemFont("sans-serif", &g_segoe);
+    ReadSystemFont("sans-serif:lang=zh-cn", &g_yahei);
+    ReadSystemFont("sans-serif:charset=2713", &g_symbol);
+#endif
     g_semiBold = LoadFace(IDR_HUD_FONT_SEMIBOLD);
     g_bold = LoadFace(IDR_HUD_FONT_BOLD);
     if (g_semiBold == nullptr) {

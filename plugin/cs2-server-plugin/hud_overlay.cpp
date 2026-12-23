@@ -1,8 +1,10 @@
 #include "hud_overlay.h"
 
+#ifdef _WIN32
 #include <windows.h>
 // After windows.h, which it needs.
 #include <shellapi.h>
+#endif
 
 #include <atomic>
 #include <cmath>
@@ -200,6 +202,9 @@ static void SetTimeScale(float timeScale) {
     ApplyPlaybackAction(action);
 }
 
+static constexpr const char* kCreditUrl = "https://www.youtube.com/@HOUNGOUNGAGNE69";
+
+#ifdef _WIN32
 static void OpenCreditLink() {
     HRESULT com = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     INT_PTR result =
@@ -211,6 +216,7 @@ static void OpenCreditLink() {
         CoUninitialize();
     }
 }
+#endif
 
 static bool DockButtonsPanelIfNear() {
     std::lock_guard<std::mutex> lock(layoutMutex);
@@ -375,7 +381,11 @@ static void Press(HudControl control) {
             break;
         case HudControl::Credit:
             Log("HUD: %s pressed, opening the YouTube channel", HudControlName(control));
+#ifdef _WIN32
             std::thread(OpenCreditLink).detach();
+#else
+            OverlayOpenUrl(kCreditUrl);
+#endif
             break;
         case HudControl::PanelSmaller:
         case HudControl::PanelBigger: {

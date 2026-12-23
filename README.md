@@ -4,7 +4,7 @@ See whether your shots were accurate. cs-demo-ui adds a panel to CS2 demos that 
 
 ![CS2 playing a demo, with the cs-demo-ui panel at the right edge of the screen](docs/images/how-to-use/demo-with-panel.jpg)
 
-Free and open source, for Windows. Plays CS2 demos, and old CS:GO demos too. On the web as COPE: [cope.run](https://cope.run).
+Free and open source, for Windows and [Linux](#linux). Plays CS2 demos, and old CS:GO demos too. On the web as COPE: [cope.run](https://cope.run).
 
 **[Download the latest version](https://github.com/kauffinger/cs-demo-ui/releases/latest)** · **[Full guide with screenshots](docs/how-to-use.md)**
 
@@ -90,6 +90,17 @@ More answers: [If something goes wrong](docs/how-to-use.md#if-something-goes-wro
 ## How accurate is it?
 
 The panel's numbers are checked tick by tick against a separate demo parser, on demos from HLTV, matchmaking and FACEIT. What each value means: [measurement spec](docs/measurement-spec.md). How it's checked, with the results: [validation](docs/validation.md).
+
+## Linux
+
+The panel also runs in CS2's native Linux client. CS2 demos only.
+
+1. **Use the release:** download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/kauffinger/cs-demo-ui/releases/latest/download/cs-demo-ui-linux-x64.tar.gz)
+   (older ones: [releases page](https://github.com/kauffinger/cs-demo-ui/releases)), unpack it with `tar xf cs-demo-ui-linux-x64.tar.gz`, then
+   run `cs-demo-ui/cs-demo-ui`.
+2. **Or build it yourself:** run `tools/build.sh`, then `out/linux/dist/cs-demo-ui`.
+
+Requirements and differences: [cs-demo-ui on Linux](launcher/linux/README.md).
 
 ## For developers
 

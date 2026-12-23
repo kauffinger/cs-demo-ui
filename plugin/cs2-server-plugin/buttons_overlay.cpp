@@ -210,6 +210,13 @@ void GetButtonsOverlayPosition(float* fractionX, float* fractionY) {
 
 #include <cstdint>
 
+#ifdef HUD_MINIMAL
+// cs-demo-ui: as on Windows, the HUD's panels take this panel's place and its mouse input.
+#include "hud_layer.h"
+#include "hud_overlay.h"
+#include "hud_overlay_linux.h"
+#endif
+
 typedef void (*OverlaySetVisibleFn)(int isVisible);
 typedef void (*OverlaySetPressedButtonsFn)(uint64_t buttons);
 typedef void (*OverlaySetSpeedFn)(float speed);
@@ -279,6 +286,9 @@ static void MovePanelTo(float x, float y, float panelWidth, float panelHeight, f
 }
 
 bool ButtonsOverlayHandleMouseDown(float x, float y) {
+#ifdef HUD_MINIMAL
+    return isOverlayVisible && HudOverlayMouseDown(x, y);
+#endif
     if (!isOverlayVisible || !IsPointInPanel(x, y)) {
         return false;
     }
@@ -295,6 +305,9 @@ bool ButtonsOverlayHandleMouseDown(float x, float y) {
 }
 
 bool ButtonsOverlayHandleMouseMove(float x, float y, bool isLeftButtonHeld) {
+#ifdef HUD_MINIMAL
+    return HudOverlayMouseMove(x, y, isLeftButtonHeld);
+#endif
     if (!isDraggingPanel) {
         return false;
     }
@@ -315,6 +328,9 @@ bool ButtonsOverlayHandleMouseMove(float x, float y, bool isLeftButtonHeld) {
 }
 
 bool ButtonsOverlayHandleMouseUp(float x, float y) {
+#ifdef HUD_MINIMAL
+    return HudOverlayMouseUp(x, y);
+#endif
     if (!isDraggingPanel) {
         return false;
     }
@@ -325,13 +341,40 @@ bool ButtonsOverlayHandleMouseUp(float x, float y) {
     return true;
 }
 
-void ButtonsOverlayCancelDrag() { isDraggingPanel = false; }
+void ButtonsOverlayCancelDrag() {
+    isDraggingPanel = false;
+#ifdef HUD_MINIMAL
+    HudOverlayCancelDrag();
+#endif
+}
+
+bool ButtonsOverlayHandleMouseWheel(float x, float y, float notches) {
+#ifdef HUD_MINIMAL
+    return isOverlayVisible && HudOverlayMouseWheel(x, y, notches);
+#else
+    (void)x;
+    (void)y;
+    (void)notches;
+    return false;
+#endif
+}
+
+#ifdef HUD_MINIMAL
+static HudLayerSetDrawFn layerSetHudDraw = NULL;
+
+void ButtonsOverlayDrawFrame(float width, float height) {
+    HudOverlayDrawFrame(width, height, isOverlayVisible && isPlaybackActive);
+}
+#endif
 
 void ButtonsOverlayUpdateHighlight(bool isMouseUsable, float x, float y) {
     SetPanelHighlighted(isMouseUsable && IsPointInPanel(x, y));
 }
 
 bool ButtonsOverlayIsMouseBusy(float x, float y) {
+#ifdef HUD_MINIMAL
+    return HudOverlayIsMouseBusy(isOverlayVisible);
+#endif
     if (isDraggingPanel) {
         return true;
     }
@@ -347,6 +390,15 @@ static void PushVisibilityToLayer() {
 }
 
 bool ButtonsOverlayConnectLayer(void* layerLib) {
+#ifdef HUD_MINIMAL
+    // The layer's own buttons panel is left hidden: nothing is pushed to it.
+    layerSetHudDraw = (HudLayerSetDrawFn)dlsym(layerLib, "CsdmOverlaySetHudDraw");
+    if (layerSetHudDraw == NULL) {
+        return false;
+    }
+    layerSetHudDraw(&HudLayerDraw);
+    return true;
+#endif
     layerSetVisible = (OverlaySetVisibleFn)dlsym(layerLib, "CsdmOverlaySetVisible");
     layerSetPressedButtons = (OverlaySetPressedButtonsFn)dlsym(layerLib, "CsdmOverlaySetPressedButtons");
     layerSetSpeed = (OverlaySetSpeedFn)dlsym(layerLib, "CsdmOverlaySetSpeed");
@@ -368,6 +420,12 @@ bool ButtonsOverlayConnectLayer(void* layerLib) {
 }
 
 void ButtonsOverlayDisconnectLayer() {
+#ifdef HUD_MINIMAL
+    if (layerSetHudDraw != NULL) {
+        layerSetHudDraw(NULL);
+        layerSetHudDraw = NULL;
+    }
+#endif
     if (layerSetVisible != NULL) {
         layerSetVisible(0);
     }

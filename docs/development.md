@@ -76,6 +76,20 @@ Example preview:
 hud_preview --game <CS2>\game --csv hud-ticks.csv --backdrop screenshot.png --crop --at 69672 panel.png
 ```
 
+## Build (Linux)
+
+Needs podman (or Docker), Go 1.21+, python3 and git.
+
+```bash
+tools/build.sh
+```
+
+It builds the history reader on the host, then the plugin, the Vulkan layer, the launcher, its window and the unit
+tests in the Steam Runtime "sniper" SDK, into `out/linux/dist/`. Options and what differs from the Windows build:
+[launcher/linux/README.md](../launcher/linux/README.md). [`build-linux.yml`](../.github/workflows/build-linux.yml) runs it on pushes to `main` and on pull requests.
+
+`tools/format.py` covers the Linux files too.
+
 ## Release
 
 Only [`release.yml`](../.github/workflows/release.yml) builds release files, never a local machine.
@@ -88,3 +102,5 @@ git push origin v1.0.0
 Or a draft from `main`, tagged on publishing: `gh workflow run release.yml -f version=1.0.0-rc.1`.
 
 Before building, the workflow copies the clean source tree to a deeper folder on the runner. It builds in both folders and requires identical binaries. It runs the tests, packages zip, symbols, SBOM and `SHA256SUMS.txt`, attests them (public repo only), and saves a **draft**. Review, then publish on GitHub. The zip's `README.txt` is [release-readme.txt](release-readme.txt). Verifying a download: [code-signing.md](code-signing.md).
+
+A second job then builds the Linux download with `tools/build.sh` and adds `cs-demo-ui-linux-x64.tar.gz` to the draft and to `SHA256SUMS.txt`. Publish once it has finished.

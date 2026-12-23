@@ -16,7 +16,12 @@
 
 // The plugin draws nothing on Linux: each panel module forwards its state to the Vulkan layer, the only place with a
 // handle on the device the game renders with, see vulkan-layer/.
+#ifdef HUD_MINIMAL
+// cs-demo-ui: its own plugin folder, the launcher's (shared/gameinfo_session.h).
+#define VULKAN_LAYER_LIB_PATH "/csgo/cs_demo_ui/vulkan/libcsdm_vulkan_layer.so"
+#else
 #define VULKAN_LAYER_LIB_PATH "/csgo/csdm/vulkan/libcsdm_vulkan_layer.so"
+#endif
 
 static void* layerLib = NULL;
 
@@ -215,6 +220,109 @@ static bool IsMouseUsable(SdlWindowId windowId) {
     return window == NULL || !sdlGetWindowRelativeMouseMode(window);
 }
 
+#ifdef HUD_MINIMAL
+// cs-demo-ui: the HUD's panels are laid out in back buffer pixels, SDL reports the mouse in window coordinates, which
+// differ with display scaling and in fullscreen windowed below the monitor's resolution.
+typedef void* (*SdlGetFocusFn)();
+typedef uint32_t (*SdlGetMouseStateFn)(float* x, float* y);
+typedef bool (*SdlGetWindowSizeFn)(void* window, int* width, int* height);
+typedef bool (*SdlOpenUrlFn)(const char* url);
+static SdlGetFocusFn sdlGetMouseFocus = NULL;
+static SdlGetFocusFn sdlGetKeyboardFocus = NULL;
+static SdlGetMouseStateFn sdlGetMouseState = NULL;
+static SdlGetWindowSizeFn sdlGetWindowSize = NULL;
+static SdlOpenUrlFn sdlOpenUrl = NULL;
+static std::atomic<float> frameWidth{0.f};
+static std::atomic<float> frameHeight{0.f};
+static std::atomic<float> cursorX{0.f};
+static std::atomic<float> cursorY{0.f};
+static std::atomic<bool> isCursorUsable{false};
+
+void OverlaySetFrameSize(float width, float height) {
+    frameWidth = width;
+    frameHeight = height;
+}
+
+static void WindowToFrame(void* window, float* x, float* y) {
+    int width = 0;
+    int height = 0;
+    if (window == NULL || sdlGetWindowSize == NULL || !sdlGetWindowSize(window, &width, &height) || width <= 0 ||
+        height <= 0 || frameWidth <= 0.f || frameHeight <= 0.f) {
+        return;
+    }
+    *x *= frameWidth / (float)width;
+    *y *= frameHeight / (float)height;
+}
+
+static void SetCursor(void* window, float x, float y, bool isUsable) {
+    WindowToFrame(window, &x, &y);
+    cursorX = x;
+    cursorY = y;
+    isCursorUsable = isUsable;
+}
+
+void OverlayPollCursor() {
+    if (sdlGetMouseFocus == NULL || sdlGetKeyboardFocus == NULL || sdlGetMouseState == NULL) {
+        return;
+    }
+    void* window = sdlGetMouseFocus();
+    if (window == NULL || window != sdlGetKeyboardFocus() || sdlGetWindowRelativeMouseMode == NULL ||
+        sdlGetWindowRelativeMouseMode(window)) {
+        isCursorUsable = false;
+        return;
+    }
+    float x = 0.f;
+    float y = 0.f;
+    sdlGetMouseState(&x, &y);
+    SetCursor(window, x, y, true);
+}
+
+bool OverlayGetCursorPositionInFrame(float* x, float* y) {
+    if (!isCursorUsable) {
+        return false;
+    }
+    *x = cursorX;
+    *y = cursorY;
+    return true;
+}
+
+void OverlayOpenUrl(const char* url) {
+    if (sdlOpenUrl == NULL || !sdlOpenUrl(url)) {
+        Log("Overlay: the link didn't open");
+    }
+}
+
+// The event with its mouse position in frame pixels, and the cursor taken from it. The game's copy stays as it is.
+static SdlEvent InFrame(const SdlEvent& event) {
+    SdlEvent scaled = event;
+    float* x = NULL;
+    float* y = NULL;
+    SdlWindowId id = 0;
+    if (event.type == SDL_EVENT_MOUSE_MOTION) {
+        x = &scaled.motion.x;
+        y = &scaled.motion.y;
+        id = event.motion.windowId;
+    } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+        x = &scaled.button.x;
+        y = &scaled.button.y;
+        id = event.button.windowId;
+    } else if (event.type == SDL_EVENT_MOUSE_WHEEL) {
+        x = &scaled.wheel.mouseX;
+        y = &scaled.wheel.mouseY;
+        id = event.wheel.windowId;
+    }
+    if (x == NULL || sdlGetWindowFromId == NULL) {
+        return scaled;
+    }
+    void* window = sdlGetWindowFromId(id);
+    float windowX = *x;
+    float windowY = *y;
+    WindowToFrame(window, x, y);
+    SetCursor(window, windowX, windowY, window != NULL && IsMouseUsable(id));
+    return scaled;
+}
+#endif
+
 static bool ForwardToGame(SdlEvent* event) {
     return originalSdlEventFilter == NULL || originalSdlEventFilter(originalSdlEventFilterUserData, event);
 }
@@ -330,6 +438,12 @@ static bool CsdmSdlEventFilter(void* userData, SdlEvent* event) {
         return ForwardToGame(event);
     }
 
+#ifdef HUD_MINIMAL
+    SdlEvent* gameEvent = event;
+    SdlEvent scaled = InFrame(*event);
+    event = &scaled;
+#endif
+
     switch (event->type) {
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             if (event->button.button != SDL_BUTTON_LEFT) {
@@ -401,6 +515,13 @@ static bool CsdmSdlEventFilter(void* userData, SdlEvent* event) {
             break;
 
         case SDL_EVENT_MOUSE_WHEEL:
+#ifdef HUD_MINIMAL
+            // direction 1 is SDL_MOUSEWHEEL_FLIPPED: the values are inverted.
+            if (ButtonsOverlayHandleMouseWheel(event->wheel.mouseX, event->wheel.mouseY,
+                                               event->wheel.direction == 1 ? -event->wheel.y : event->wheel.y)) {
+                return false;
+            }
+#endif
             if (IsMouseOnAnyPanel(event->wheel.windowId, event->wheel.mouseX, event->wheel.mouseY)) {
                 return false;
             }
@@ -442,7 +563,11 @@ static bool CsdmSdlEventFilter(void* userData, SdlEvent* event) {
             break;
     }
 
+#ifdef HUD_MINIMAL
+    return ForwardToGame(gameEvent);
+#else
     return ForwardToGame(event);
+#endif
 }
 
 static void InstallSdlEventFilter() {
@@ -461,6 +586,13 @@ static void InstallSdlEventFilter() {
     sdlGetWindowFromId = (SdlGetWindowFromIdFn)dlsym(sdlLib, "SDL_GetWindowFromID");
     sdlGetWindowRelativeMouseMode = (SdlGetWindowRelativeMouseModeFn)dlsym(sdlLib, "SDL_GetWindowRelativeMouseMode");
     sdlGetKeyFromScancode = (SdlGetKeyFromScancodeFn)dlsym(sdlLib, "SDL_GetKeyFromScancode");
+#ifdef HUD_MINIMAL
+    sdlGetMouseFocus = (SdlGetFocusFn)dlsym(sdlLib, "SDL_GetMouseFocus");
+    sdlGetKeyboardFocus = (SdlGetFocusFn)dlsym(sdlLib, "SDL_GetKeyboardFocus");
+    sdlGetMouseState = (SdlGetMouseStateFn)dlsym(sdlLib, "SDL_GetMouseState");
+    sdlGetWindowSize = (SdlGetWindowSizeFn)dlsym(sdlLib, "SDL_GetWindowSize");
+    sdlOpenUrl = (SdlOpenUrlFn)dlsym(sdlLib, "SDL_OpenURL");
+#endif
     dlclose(sdlLib);
 
     if (sdlSetEventFilter == NULL || sdlGetEventFilter == NULL) {

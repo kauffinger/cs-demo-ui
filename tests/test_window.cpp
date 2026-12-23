@@ -193,6 +193,8 @@ TEST_CASE("window: refusals, stops and what's left behind") {
     CHECK(OutcomeRows(failed, "CS2", false)[0].text == "Stopped with an error: see Details.");
 }
 
+// Once each ignoring case, as Windows' file names do (launcher/core/recent.cpp).
+#ifdef _WIN32
 TEST_CASE("window: recent demos, newest first, once each") {
     std::vector<std::wstring> demos = ParseRecent(
         "\xEF\xBB\xBF"
@@ -208,6 +210,7 @@ TEST_CASE("window: recent demos, newest first, once each") {
     CHECK(demos[0] == L"C:\\7.dem");
     CHECK(ParseRecent(FormatRecent(demos)) == demos);
 }
+#endif
 
 TEST_CASE("window: the map from a demo's first bytes") {
     // CS2: "PBDEMS2\0", two offsets, then DEM_FileHeader (1), tick 0, size, and CDemoFileHeader with map_name (5).

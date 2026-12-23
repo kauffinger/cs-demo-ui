@@ -1,9 +1,10 @@
 #include "hud_memory_probe.h"
 
-#include <windows.h>
-
 #include <atomic>
 #include <cstdint>
+
+#ifdef _WIN32
+#include <windows.h>
 
 constexpr uintptr_t kPageSize = 0x1000;
 
@@ -45,5 +46,14 @@ bool HudProbeReadable(const void* address, size_t size) {
         return false;
     }
 }
+
+#else
+
+// Linux: IsReadableMemory probes with write() (memory.cpp), only the count is kept here.
+static std::atomic<int> probeFaults{0};
+
+void HudCountProbeFault() { probeFaults.fetch_add(1, std::memory_order_relaxed); }
+
+#endif
 
 int HudTakeProbeFaultCount() { return probeFaults.exchange(0, std::memory_order_relaxed); }

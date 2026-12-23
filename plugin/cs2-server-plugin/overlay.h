@@ -27,10 +27,18 @@ void ShowOverlayToast(const char* text);
 // Whether the panels are drawn in the frames the game captures (startmovie).
 void SetOverlayDrawnInCaptures(bool isDrawn);
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(HUD_MINIMAL)
 // The cursor can only point at a panel while it is visible, which is when a menu or the demo playback UI is open and
 // the mouse isn't driving the camera.
 bool OverlayIsCursorVisible();
 
 bool OverlayGetCursorPositionInFrame(float* x, float* y);
+#endif
+
+#if !defined(_WIN32) && defined(HUD_MINIMAL)
+// The back buffer's size, which mouse positions are scaled to. Set by the drawing thread.
+void OverlaySetFrameSize(float width, float height);
+// Reads where the cursor is, also when it hasn't moved since a menu opened. Game thread only.
+void OverlayPollCursor();
+void OverlayOpenUrl(const char* url);
 #endif
